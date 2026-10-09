@@ -1,0 +1,23 @@
+# IF · 手机前端 1.0
+
+唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
+
+`index.html` 为入口；`room.css` 为房间与移门；`phone.css` 为透明磨砂主屏、双星底栏与 CD 模块；`app-panels.css` 为浅绿实底应用页；`phone.js` 为手势、时钟、天空和应用预览。
+
+`assets/` 包含最终背景、历史候选、木门及实拍天空；完整生成提示词与图源见 `assets/ART.md`。已有 `reference.jpg` 保持原样，不进入 Git 快照。
+
+预览地址：<http://127.0.0.1:4181/>。使用现有服务管理入口启动，端口占用时不会重复启动：
+
+```powershell
+& D:\conda_envs\ai_api_env\python.exe -X utf8 D:\mydsproject\scripts\home_services.py serve 4181 D:\RPphone-IF
+```
+
+启动器沿用已有家中工具，网页和素材均从本目录提供，不需要安装依赖。浏览器固定预览会话为 `rp-phone`。
+
+后续 IF 计划入口：`docs/2026-10-09-rp-phone-pomodoro.md`。其中旧目录、早期视觉与家庭番茄钟内容为原始讨论记录，当前 IF 源码路径以本页和计划的迁移说明为准。
+
+`verification/` 保留专属检查脚本、截图和迁移指纹。最终验收脚本 `verification/verify-if-1-final.js` 可用现有 Playwright CLI 运行；旧辅助脚本只是历史记录，含旧路径时不直接执行。
+
+前端 1.0 视觉完成：双移门、方形美式格子窗、实拍天空、薄荷绿柜与黑台面、透明磨砂深度凝实、五个应用预览、白透明 CD 模块、双星底栏。应用后台、真实音乐、设置存储、原生 APP 和 Safari 真机验收仍未完成。
+
+迁移后的版本保存在本目录本地 Git，不配置远端。迁移前历史仍可在家里仓库查到：`417fa31`、`c851982`、`6f41d52`、`a473feb`；不把家中完整仓库或资料带入独立项目。

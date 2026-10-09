@@ -1,0 +1,32 @@
+:root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; color: #3b2923; background: #dce3df; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; outline-offset: 4px; }
+.little-room { position: relative; width: min(100%, 430px); height: 100svh; min-height: 560px; max-height: 960px; overflow: clip; isolation: isolate; container-type: size; }
+.room-camera { position: absolute; inset: 0; transform-origin: 50% 65%; transition: transform 1.6s cubic-bezier(.2,.7,.2,1), filter 1.6s; }
+.room-picture { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100cqh * .529)); aspect-ratio: 912 / 1724; transform: translate(-50%, -50%); }
+.room-art { position: absolute; width: 100%; height: 100%; }
+[data-time="night"] .room-art { filter: brightness(.52) saturate(.85); }
+[data-time="dusk"] .room-art { filter: brightness(.86); }
+.window-sky { position: absolute; left: 14.583%; top: 13.457%; width: 71.491%; height: 38.689%; object-fit: cover; clip-path: url(#window-panes); opacity: .86; }
+.sky-mask { position: absolute; }
+.doorway { position: absolute; inset: 0; pointer-events: none; }
+.door { position: absolute; top: 0; width: 50.5%; height: 100%; background: url("assets/door.svg") center / 100% 100%; transition: transform 1.15s cubic-bezier(.65,0,.25,1); }
+.door-left { left: 0; }.door-right { right: 0; transform: scaleX(-1); }
+.door-frame { position: absolute; inset: 0; border: 12px solid #33231c; border-top-width: 21px; border-bottom-width: 15px; box-shadow: inset 0 0 0 2px #b495653b, inset 0 10px 20px #150d0b50; }
+.entrance-heading { position: absolute; top: 10%; left: 0; width: 100%; text-align: center; color: #f1eee2; text-shadow: 0 2px 16px #2a211e80; transition: opacity .4s; pointer-events: none; }
+.eyebrow { font-size: 9px; letter-spacing: 2.5px; font-weight: 500; }
+.entrance-heading h1 { font-family: "Songti SC", "SimSun", serif; font-size: 31px; font-weight: 400; letter-spacing: 8px; margin: 20px 0 12px; }
+.entrance-date { font-size: 10px; letter-spacing: 2px; opacity: .7; }
+.entrance-gesture { position: absolute; inset: 0; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gesture-hint { position: absolute; bottom: 12%; width: 100%; text-align: center; color: #f3f3e8b3; font-size: 10px; letter-spacing: 2px; text-shadow: 0 1px 10px #21140c; }
+.preview-caption { position: absolute; bottom: 4%; width: 100%; text-align: center; color: #eee8dd9c; font-size: 7px; letter-spacing: 2.2px; pointer-events: none; transition: opacity .4s; }.preview-caption span { padding: 0 7px; }
+[data-phase="opening"] .door-left, [data-phase="open"] .door-left { transform: translateX(-103%); }
+[data-phase="opening"] .door-right, [data-phase="open"] .door-right { transform: translateX(103%) scaleX(-1); }
+[data-phase="opening"] .entrance-heading, [data-phase="open"] .entrance-heading, [data-phase="opening"] .entrance-gesture, [data-phase="open"] .entrance-gesture { opacity: 0; pointer-events: none; }
+[data-phase="open"] .room-camera { transform: scale(1.12); filter: blur(2px); }
+[data-phase="open"] .preview-caption { opacity: 0; }
+[data-phase="open"] .door-frame { opacity: 0; transition: opacity 1s; }
+@media (min-width: 600px) { body { padding: 24px; }.little-room { height: min(860px,calc(100svh - 48px)); border-radius: 34px; box-shadow: 0 32px 90px #31443640,0 0 0 1px #ffffff6b; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }

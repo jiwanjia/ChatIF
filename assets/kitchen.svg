@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 860" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f5f3e7"/><stop offset="1" stop-color="#d1d8cb"/></linearGradient>
+    <linearGradient id="mint" x2="1" y2="1"><stop stop-color="#becfc2"/><stop offset=".55" stop-color="#a4bcad"/><stop offset="1" stop-color="#809e8c"/></linearGradient>
+    <linearGradient id="stone" x2=".1" y2="1"><stop stop-color="#333d38"/><stop offset=".5" stop-color="#172322"/><stop offset="1" stop-color="#0c1718"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#bcc5b6"/><stop offset="1" stop-color="#dbe0cf"/></linearGradient>
+    <linearGradient id="metal" x2="1"><stop stop-color="#938773"/><stop offset=".5" stop-color="#e1d3b7"/><stop offset="1" stop-color="#8b7c65"/></linearGradient>
+    <pattern id="tile" width="60" height="36" patternUnits="userSpaceOnUse"><rect width="60" height="36" fill="url(#wall)"/><path d="M0 0h60v36" fill="none" stroke="#b5bdb24d" stroke-width="1"/><path d="M2 2h56" stroke="#ffffff8c"/></pattern>
+    <pattern id="crystal" width="67" height="48" patternUnits="userSpaceOnUse"><path d="m0 25 19-6 17 9 31-18M21 0l-2 19 15 29M36 28l20 8 11-3" fill="none" stroke="#a4bbaf" stroke-opacity=".13" stroke-width=".6"/><path d="m7 33 5-3 2 3-5 3zm39-23 3-2 2 4-2 2z" fill="#c6d6c1" opacity=".14"/></pattern>
+    <pattern id="floor-lines" width="105" height="85" patternUnits="userSpaceOnUse"><path d="M0 0h105v85" stroke="#788b7940" fill="none"/></pattern>
+    <filter id="shadow"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <!-- The open window is transparent; its sky is supplied by the clock-driven CSS layer. -->
+  <path d="M0 0H430V620H0ZM108 164V420H327V164Z" fill="url(#tile)" fill-rule="evenodd"/>
+  <path d="M0 0h430v86H0z" fill="#899d89"/><path d="M0 76h430v12H0z" fill="#5f76624d"/>
+  <path d="M0 85h67v503L0 632z" fill="#f1f0e4"/><path d="M0 85h67v503L0 632z" fill="url(#tile)" opacity=".6"/>
+  <path d="M363 85h67v547l-67-44z" fill="#d7dfd3"/><path d="M363 85h67v503l67 44V85z" fill="url(#tile)" opacity=".5"/>
+  <path d="M72 102h35v244H72zM328 102h35v244h-35z" fill="url(#mint)" stroke="#6a857367" stroke-width="2"/>
+  <path d="M79 110h20v226H79zM336 110h19v226h-19z" fill="none" stroke="#d4e0d055"/>
+  <path d="M93 240v36M341 240v36" stroke="url(#metal)" stroke-width="3"/>
+  <path d="M106 163h223v260H106zM116 173v240h203V173z" fill="#eee9d8" fill-rule="evenodd"/>
+  <path d="M109 166h217v254H109z" stroke="#6b8173" stroke-width="2" fill="none"/>
+  <path d="M217 173v240M116 292h203" stroke="#e7e5d1" stroke-width="7"/><path d="M219 173v240M116 294h203" stroke="#6e847332" stroke-width="1"/>
+  <path d="M98 419h239v12H98z" fill="#dadbca"/><path d="M98 431h239" stroke="#7f92855c" stroke-width="3"/>
+  <path d="M121 402c-12-18-25-18-27-37 19-2 30 11 27 37zm4-3c-4-21 1-35 17-43 12 18 0 31-17 43z" fill="#6b8970"/><path d="M121 402v-23" stroke="#476e52" stroke-width="2"/><path d="M109 401h29l-4 20h-21z" fill="#a8876b"/>
+  <path d="M267 404h26l-4 17h-19z" fill="#e9e6d5"/><path d="M276 406c-5-15-16-23-18-31 12-2 20 13 18 31zm3 0c0-13 4-27 13-32 6 13-3 24-13 32z" fill="#8aab84"/>
+  <rect x="66" y="464" width="300" height="188" fill="url(#mint)"/>
+  <g stroke="#718d7c" stroke-width="1.4"><rect x="78" y="478" width="82" height="159" rx="1" fill="none"/><rect x="166" y="478" width="82" height="159" rx="1" fill="none"/><path d="M254 480h98v43h-98zm0 49h98v49h-98zm0 55h98v54h-98z" fill="none"/></g>
+  <g stroke="#dbe5d45a" fill="none"><path d="M82 484h72v145H82zm90 0h70v145h-70zM259 484h87M259 534h87M259 589h87"/></g>
+  <g stroke="url(#metal)" stroke-width="3" stroke-linecap="round"><path d="M150 524v26M178 524v26M283 501h36M283 552h36M283 609h36"/></g>
+  <path d="M65 637h301v20H65z" fill="#5e7662"/>
+  <path d="M0 433 65 449h301l64-16v33l-64 8H65l-65-8z" fill="url(#stone)"/>
+  <path d="M0 433 65 449h301l64-16-47-15H46z" fill="#263a34"/><path d="M0 433 65 449h301l64-16-47-15H46z" fill="url(#crystal)"/>
+  <path d="M65 452h301" stroke="#c4d1bf45" stroke-width="1"/>
+  <ellipse cx="180" cy="432" rx="42" ry="7" fill="#0b1e1c" stroke="#69857a" stroke-width="2"/><path d="M181 427v-28c0-13 17-12 17-1v8" fill="none" stroke="url(#metal)" stroke-width="4"/>
+  <path d="M309 409h21v20h-21z" fill="#e9e8d8"/><path d="M330 413c12-4 12 13 0 9" fill="none" stroke="#e9e8d8" stroke-width="3"/>
+  <path d="M0 466 65 474v180L0 692zM366 474l64-8v226l-64-38z" fill="url(#mint)"/>
+  <path d="M0 657h430v203H0z" fill="url(#floor)"/><path d="M0 657h430v203H0z" fill="url(#floor-lines)"/>
+  <path d="M0 685 430 685M44 657l-75 203M134 657l-12 203M224 657l44 203M314 657l105 203" stroke="#768a7326" fill="none"/>
+  <!-- A black crystalline foreground table anchors the emerging phone. -->
+  <ellipse cx="215" cy="747" rx="195" ry="20" fill="#3e5147" opacity=".2" filter="url(#shadow)"/>
+  <path d="M25 603h380l46 112H-21z" fill="url(#stone)"/><path d="M25 603h380l46 112H-21z" fill="url(#crystal)"/>
+  <path d="m25 603 380 0" stroke="#a3b8a148" stroke-width="1.3"/><path d="M-21 715h472v16H-21z" fill="#0d1715"/><path d="M39 731h14l-9 129H31zm338 0h14l9 129h-13z" fill="#372c23"/>
+  <ellipse cx="83" cy="637" rx="28" ry="9" fill="#8a9d8a" opacity=".2"/><ellipse cx="83" cy="632" rx="24" ry="7" fill="#d3d5c0"/><path d="M64 610h35v19c-2 9-32 9-35 0z" fill="#dddcc6"/><path d="M99 614c15-5 17 14 0 13" fill="none" stroke="#dddcc6" stroke-width="4"/>
+  <path d="m296 627 48-8 30 16-52 9z" fill="#a6bba5"/><path d="m322 644 52-9v4l-52 9z" fill="#d1d6bc"/>
+  <path d="M194 617h41l8 60h-57z" fill="#30423a" stroke="#708071"/><path d="M200 621h29l5 47h-40z" fill="#a2b9a4"/><circle cx="214" cy="674" r="2" fill="#a2b9a4"/>
+</svg>

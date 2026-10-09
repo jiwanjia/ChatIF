@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b4c7bc">
+  <title>IF · A little time for yourself</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="app-panels.css">
+  <script src="phone.js" defer></script>
+</head>
+<body>
+  <main class="little-room" data-phase="closed" data-time="day">
+    <div class="room-camera" aria-hidden="true">
+      <div class="room-picture">
+        <img class="room-art" src="assets/mint-room-v4.png" alt="">
+        <img class="window-sky" src="assets/sky-day.jpg" alt="">
+      </div>
+      <svg class="sky-mask" width="0" height="0"><defs><clipPath id="window-panes" clipPathUnits="objectBoundingBox">
+        <rect x="0" y="0" width=".3113" height=".3193"/><rect x=".3405" y="0" width=".322" height=".3193"/><rect x=".6917" y="0" width=".308" height=".3193"/>
+        <rect x="0" y=".3478" width=".3113" height=".3133"/><rect x=".3405" y=".3478" width=".322" height=".3133"/><rect x=".6917" y=".3478" width=".308" height=".3133"/>
+        <rect x="0" y=".6897" width=".3113" height=".3103"/><rect x=".3405" y=".6897" width=".322" height=".3103"/><rect x=".6917" y=".6897" width=".308" height=".3103"/>
+      </clipPath></defs></svg>
+    </div>
+    <div class="doorway" aria-hidden="true">
+      <div class="door door-left"></div><div class="door door-right"></div>
+      <div class="door-frame"></div>
+    </div>
+    <header class="entrance-heading">
+      <p class="eyebrow">A LITTLE ROOM OF YOUR OWN</p>
+      <h1>IF</h1>
+      <p class="entrance-date"></p>
+    </header>
+    <div class="entrance-gesture" role="button" tabindex="0" aria-label="上滑或双击开门"><span class="gesture-hint">上滑 · 或双击，走进来</span></div>
+    <section class="phone-home" aria-label="小手机主屏" inert>
+      <div class="status-bar"><time class="status-time"></time></div>
+      <div class="home-intro"><h2>A little time for yourself.</h2><p class="home-date"></p></div>
+      <div class="home-widgets">
+        <div class="clock-widget"><span class="widget-label">此刻 · <span class="time-name"></span></span><time class="large-time"></time><span class="widget-note">窗外的天色，陪你慢慢变。</span></div>
+        <button class="focus-widget" type="button" data-app="tomatoclock"><span class="widget-label">一小段专注</span><span class="focus-time">25<span>min</span></span><span class="focus-note">从一件小事开始 <b>↗</b></span></button>
+      </div>
+      <div class="app-grid" aria-label="应用">
+        <button class="app" type="button" data-app="phone"><span class="app-icon icon-phone"><svg viewBox="0 0 64 64"><path d="M18 12c-3 0-7 6-6 12 2 14 14 27 28 29 6 1 12-3 12-7l-1-7-12-5-5 6c-5-2-10-7-12-12l6-5-5-11z"/></svg></span><span>Phone</span></button>
+        <button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><svg viewBox="0 0 64 64"><path d="M53 29c0 13-13 22-27 20l-13 6 3-12C1 29 12 10 32 10c12 0 21 8 21 19z"/></svg></span><span>Messages</span></button>
+        <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><svg viewBox="0 0 64 64"><g opacity=".85"><ellipse cx="32" cy="20" rx="9" ry="14" fill="#d29b72"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#d4be73" transform="rotate(45 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#aab87d" transform="rotate(90 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#7fa997" transform="rotate(135 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#81a3ad" transform="rotate(180 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#a7a0bc" transform="rotate(225 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#bc8e9c" transform="rotate(270 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#ce9290" transform="rotate(315 32 32)"/></g></svg></span><span>Photo</span></button>
+        <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
+        <section class="music-widget" aria-label="音乐播放器预览">
+          <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
+          <span class="music-name">A quiet moment</span>
+          <div class="music-progress" role="img" aria-label="播放进度展示"><i></i></div>
+          <div class="music-controls"><span>0:00</span><button class="music-toggle" type="button" aria-label="播放预览" aria-pressed="false">▷</button><span>—:—</span></div>
+          <span class="music-state" aria-live="polite">未加载音乐 · 界面预览</span>
+        </section>
+        <button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><svg viewBox="0 0 64 64"><path d="m27 7 10 0 2 7 6 4 7-1 5 9-5 5v7l5 5-5 9-7-1-6 4-2 7H27l-2-7-6-4-7 1-5-9 5-5v-7l-5-5 5-9 7 1 6-4z"/><circle cx="32" cy="34" r="11"/></svg></span><span>Settings</span></button>
+      </div>
+      <p class="home-whisper">日子慢一点，也很好。</p>
+      <div class="home-bottom">
+        <span class="page-dot" aria-hidden="true"></span>
+        <div class="dock"><span aria-hidden="true">✦</span><span>IF</span><span aria-hidden="true">✦</span></div>
+        <button class="leave-room" type="button" aria-label="返回入口"></button>
+      </div>
+      <section class="app-panel" hidden aria-label="应用预览">
+        <header class="panel-header"><button class="back-home" type="button">‹ 主屏</button><span>界面预览</span></header>
+        <div class="panel-content"></div>
+        <span class="home-indicator"></span>
+      </section>
+    </section>
+    <p class="preview-caption">IF <span>·</span> UI PREVIEW</p>
+  </main>
+</body>
+</html>
