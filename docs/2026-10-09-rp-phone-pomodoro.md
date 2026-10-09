@@ -186,3 +186,5 @@ Hub 仍负责工具发现、调用和薄包装；计时状态、规则、调度�
 4. HOME导航／FILE_INDEX／PROJECT_MAP／清单／DEVLOG追加新权威路径，旧仓库精确提交phone迁出与导航正常push，保留原世界卡差异。新目录仅建立本地Git快照、不新建远端仓库或长期远端分支；README说明原提交历史在家里仓库。
 
 - [x] 迁移与预览验证：15文件原样迁移，40个IF专属辅助／验收文件归入verification，reference.jpg指纹保持；旧15440停止确认退出／端口释放，新4340唯一4181以新根目录提供14资源字节一致，35项最终页面回归通过。IF后续计划权威转到D:/RPphone-IF/docs/2026-10-09-rp-phone-pomodoro.md，本文保留合并规划历史／家庭番茄钟讨论；Git收口随后记录。
+
+- [x] 迁移Git收口：新根目录本地main@07562b2保存完整IF1.0；家里windows-current@1d0388b仅精确记录phone迁出及导航，正常push／远端完整hash一致，用户世界卡差异保持。新项目无远端，reference.jpg与verification不进入Git；原源目录已无前端文件。后续IF只在D:/RPphone-IF开发。
