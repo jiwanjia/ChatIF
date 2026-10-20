@@ -2,7 +2,6 @@ const { initializeIconTheme, iconThemeSettingsMarkup, bindIconThemeSettings } = 
 
 const room = document.querySelector('.little-room');
 const phoneHome = document.querySelector('.phone-home');
-const homeScroll = document.querySelector('.home-scroll');
 const entranceGesture = document.querySelector('.entrance-gesture');
 const leaveButton = document.querySelector('.leave-room');
 const appPanel = document.querySelector('.app-panel');
@@ -10,7 +9,6 @@ const panelContent = document.querySelector('.panel-content');
 const backButton = document.querySelector('.back-home');
 let entranceTimeout;
 let activeAppButton;
-let homeScrollTop = 0;
 
 initializeIconTheme(room);
 
@@ -63,8 +61,6 @@ const previews = {
 };
 
 function openApp(button) {
-  homeScrollTop = homeScroll.scrollTop;
-  homeScroll.scrollTop = 0;
   phoneHome.classList.add("is-app-open");
   activeAppButton = button;
   panelContent.innerHTML = previews[button.dataset.app];
@@ -83,7 +79,6 @@ function openApp(button) {
 function closeApp() {
   appPanel.hidden = true;
   phoneHome.classList.remove("is-app-open");
-  homeScroll.scrollTop = homeScrollTop;
   [...phoneHome.children].forEach(element => { element.inert = false; });
   activeAppButton?.focus({ preventScroll: true });
 }
