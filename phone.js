@@ -14,6 +14,7 @@ initializeIconTheme(room);
 
 function updateRoomTime() {
   window.IFAnniversary.update();
+  window.IFMessages.updateGreeting();
   const now = new Date();
   const hour = now.getHours();
   const period = hour < 5 || hour >= 20 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
@@ -55,21 +56,25 @@ function closeRoom() {
 const previews = {
   settings: iconThemeSettingsMarkup(),
   phone: '<p class="eyebrow">A FAMILIAR VOICE</p><h2>电话</h2><p class="panel-subtitle">想听见的声音，在这里。</p><div class="preview-card"><div class="contact-avatar">♡</div><h3>你的专属小机</h3><p>给一个熟悉的声音<br>留一个位置。</p><button class="round-action" aria-label="通话界面预览">☎</button></div><p class="panel-note">通话界面展示 · 尚未连接通话服务</p>',
-  messages: '<p class="eyebrow">WORDS TO KEEP</p><h2>信息</h2><p class="panel-subtitle">想说的话，都可以慢慢说。</p><div class="preview-card message-row"><div class="contact-avatar">♡</div><div><h3>你的专属小机</h3><p>留一个位置，等第一句问候。</p></div></div><p class="panel-note">会话列表展示 · 尚未连接聊天服务</p>',
+  messages: '',
   photo: '<p class="eyebrow">LITTLE MOMENTS</p><h2>相册</h2><p class="panel-subtitle">把喜欢的瞬间，放在一起。</p><div class="empty-photo"><span>▧</span><p>这里会装下你的日常。</p></div><p class="panel-note">相册界面展示 · 暂未导入照片</p>',
   tomatoclock: '<p class="eyebrow">ONE THING AT A TIME</p><h2>番茄钟</h2><p class="panel-subtitle">一小段时间，只做一件事。</p><div class="timer-face"><time>25:00</time></div><p class="timer-state" aria-live="polite">准备好，就开始。</p><div class="timer-presets" aria-label="专注时长"><button data-minutes="15" aria-pressed="false">15 分钟</button><button data-minutes="25" aria-pressed="true">25 分钟</button><button data-minutes="45" aria-pressed="false">45 分钟</button></div><div class="timer-actions"><button class="timer-toggle">开始专注</button><button class="timer-reset">复位</button></div><p class="panel-note">交互预览 · 暂不实际计时或控制设备</p>'
 };
 
 function openApp(button) {
+  window.IFMessages.unmount();
   phoneHome.classList.add("is-app-open");
   activeAppButton = button;
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
+  backButton.textContent = button.dataset.app === 'messages' ? '‹ Home' : '‹ 主屏';
+  appPanel.querySelector('.panel-header > span').textContent = button.dataset.app === 'messages' ? 'Messages' : '界面预览';
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
   backButton.focus({ preventScroll: true });
   if (button.dataset.app === 'tomatoclock') bindTimerPreview();
   if (button.dataset.app === 'settings') bindIconThemeSettings(panelContent, room);
+  if (button.dataset.app === 'messages') window.IFMessages.mount(panelContent);
   const callButton = panelContent.querySelector('.round-action');
   callButton?.addEventListener('click', () => {
     panelContent.querySelector('.panel-note').textContent = '这是通话外观预览，通话服务还未接入。';
@@ -77,6 +82,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFMessages.unmount();
   appPanel.hidden = true;
   phoneHome.classList.remove("is-app-open");
   [...phoneHome.children].forEach(element => { element.inert = false; });
@@ -152,6 +158,7 @@ backButton.addEventListener('click', closeApp);
 document.querySelectorAll('[data-app]').forEach(button => button.addEventListener('click', () => openApp(button)));
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || room.dataset.phase !== 'open') return;
+  if (!appPanel.hidden && appPanel.dataset.app === 'messages' && window.IFMessages.back()) return;
   if (!appPanel.hidden) closeApp();
   else closeRoom();
 });
