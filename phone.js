@@ -16,14 +16,12 @@ function updateRoomTime() {
   const now = new Date();
   const hour = now.getHours();
   const period = hour < 5 || hour >= 20 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
-  const names = { dawn: '清晨', day: '白天', dusk: '傍晚', night: '夜晚' };
   const clock = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
   const date = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
   room.dataset.time = period;
   const sky = document.querySelector('.window-sky');
   const skyPath = `assets/sky-${period}.jpg`;
   if (sky.getAttribute('src') !== skyPath) sky.src = skyPath;
-  document.querySelector('.time-name').textContent = names[period];
   document.querySelectorAll('.status-time, .large-time, .lock-time').forEach(element => {
     element.textContent = clock;
     element.dateTime = now.toISOString();
@@ -141,10 +139,10 @@ document.querySelector('.music-toggle').addEventListener('click', event => {
   const button = event.currentTarget;
   const playing = button.getAttribute('aria-pressed') !== 'true';
   button.setAttribute('aria-pressed', String(playing));
-  button.setAttribute('aria-label', playing ? '暂停预览' : '播放预览');
+  button.setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
   button.textContent = playing ? 'Ⅱ' : '▷';
   document.querySelector('.music-widget').classList.toggle('is-playing', playing);
-  document.querySelector('.music-state').textContent = playing ? '播放状态预览 · 未加载音乐' : '未加载音乐 · 界面预览';
+  document.querySelector('.music-state').textContent = playing ? 'Playing preview · No track loaded' : 'No track loaded · Preview';
 });
 leaveButton.addEventListener('click', closeRoom);
 backButton.addEventListener('click', closeApp);

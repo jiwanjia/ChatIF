@@ -28,3 +28,8 @@
 锁屏新增真实本机时间与英文日期，沿用个人网站IF例图的居中衬线排版；双移门与原解锁手势、主屏磨砂保持。Settings → App icons 可选择Classic / Clear，立即生效并保存在浏览器localStorage；存储不可用时本次仍可切换。Classic用Apple官方指南图标，Clear是透明玻璃衍生版，来源与素材边界见assets/icons/SOURCES.md。
 
 脚本继续原生defer顺序，不需构建或安装。可直接在浏览器打开本目录index.html；不同浏览器对file地址存储的处理可能不同。原4181启动命令保持不变。本轮尝试启动被自动审批拒绝，未绕过或另启服务；浏览器验收通过隔离的静态资源路由完成，不代表4181服务在线。详细结果见本轮plan。
+
+
+## 2026-10-21 companion home preview
+
+当前主屏计划：docs/2026-10-21-home-companion-card.md。保留原问候/中文日期，新增双头像卡片、单排四App、无外框长条CD播放器、底部Settings。home-layout.css负责布局；播放器仍是状态预览。两张封面照片和来源在assets/profile/，私人头像原图仅.local/profile-reference.jpg（Git忽略，取源weddingsuit.jpg第二行正面两人），用户参考截图也保持本机。当前可见rp-phone仍采用浏览器本地静态资源路由展示，原4181未启动。
