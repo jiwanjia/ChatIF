@@ -1,3 +1,5 @@
+const { initializeIconTheme, iconThemeSettingsMarkup, bindIconThemeSettings } = window.IFIconTheme;
+
 const room = document.querySelector('.little-room');
 const phoneHome = document.querySelector('.phone-home');
 const entranceGesture = document.querySelector('.entrance-gesture');
@@ -7,6 +9,8 @@ const panelContent = document.querySelector('.panel-content');
 const backButton = document.querySelector('.back-home');
 let entranceTimeout;
 let activeAppButton;
+
+initializeIconTheme(room);
 
 function updateRoomTime() {
   const now = new Date();
@@ -20,11 +24,12 @@ function updateRoomTime() {
   const skyPath = `assets/sky-${period}.jpg`;
   if (sky.getAttribute('src') !== skyPath) sky.src = skyPath;
   document.querySelector('.time-name').textContent = names[period];
-  document.querySelectorAll('.status-time, .large-time').forEach(element => {
+  document.querySelectorAll('.status-time, .large-time, .lock-time').forEach(element => {
     element.textContent = clock;
     element.dateTime = now.toISOString();
   });
-  document.querySelectorAll('.entrance-date, .home-date').forEach(element => { element.textContent = date; });
+  document.querySelector('.home-date').textContent = date;
+  document.querySelector('.entrance-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 function openRoom() {
@@ -49,7 +54,7 @@ function closeRoom() {
 }
 
 const previews = {
-  settings: '<p class="eyebrow">MAKE IT YOURS</p><h2>设置</h2><p class="panel-subtitle">把这个小空间，调成喜欢的样子。</p><div class="preview-card"><h3>外观与声音</h3><p>跟随时间的窗景<br>薄荷绿与透明磨砂玻璃<br>音乐与专注</p></div><p class="panel-note">设置界面预览 · 尚未接入保存</p>',
+  settings: iconThemeSettingsMarkup(),
   phone: '<p class="eyebrow">A FAMILIAR VOICE</p><h2>电话</h2><p class="panel-subtitle">想听见的声音，在这里。</p><div class="preview-card"><div class="contact-avatar">♡</div><h3>你的专属小机</h3><p>给一个熟悉的声音<br>留一个位置。</p><button class="round-action" aria-label="通话界面预览">☎</button></div><p class="panel-note">通话界面展示 · 尚未连接通话服务</p>',
   messages: '<p class="eyebrow">WORDS TO KEEP</p><h2>信息</h2><p class="panel-subtitle">想说的话，都可以慢慢说。</p><div class="preview-card message-row"><div class="contact-avatar">♡</div><div><h3>你的专属小机</h3><p>留一个位置，等第一句问候。</p></div></div><p class="panel-note">会话列表展示 · 尚未连接聊天服务</p>',
   photo: '<p class="eyebrow">LITTLE MOMENTS</p><h2>相册</h2><p class="panel-subtitle">把喜欢的瞬间，放在一起。</p><div class="empty-photo"><span>▧</span><p>这里会装下你的日常。</p></div><p class="panel-note">相册界面展示 · 暂未导入照片</p>',
@@ -64,6 +69,7 @@ function openApp(button) {
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
   backButton.focus({ preventScroll: true });
   if (button.dataset.app === 'tomatoclock') bindTimerPreview();
+  if (button.dataset.app === 'settings') bindIconThemeSettings(panelContent, room);
   const callButton = panelContent.querySelector('.round-action');
   callButton?.addEventListener('click', () => {
     panelContent.querySelector('.panel-note').textContent = '这是通话外观预览，通话服务还未接入。';

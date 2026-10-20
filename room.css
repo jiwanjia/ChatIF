@@ -30,3 +30,12 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; 
 [data-phase="open"] .door-frame { opacity: 0; transition: opacity 1s; }
 @media (min-width: 600px) { body { padding: 24px; }.little-room { height: min(860px,calc(100svh - 48px)); border-radius: 34px; box-shadow: 0 32px 90px #31443640,0 0 0 1px #ffffff6b; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* The same quiet serif clock as the IF personal-site illustration. */
+.entrance-heading { top: 12%; padding-inline: 24px; }
+.lock-time { display: block; font: 400 clamp(72px,23cqw,98px)/1 Georgia,"Times New Roman",serif; font-variant-numeric: tabular-nums; letter-spacing: -5px; color: #f5f1df; }
+.entrance-date { margin: 13px 0 0; font: italic clamp(12px,3.5cqw,15px)/1.5 Georgia,"Times New Roman",serif; letter-spacing: .6px; opacity: .92; color: #f1eedc; }
+.entrance-heading .entrance-brand { font: 400 52px/1 Georgia,"Times New Roman",serif; letter-spacing: 1px; margin: clamp(70px,15cqh,145px) 0 0; color: #f8f4e8; }
+.entrance-brand span { display: block; font: italic 12px/1.6 Georgia,"Times New Roman",serif; letter-spacing: .5px; margin-top: 9px; opacity: .8; }
+@media (max-height:620px) { .entrance-heading { top: 10%; }.entrance-heading .entrance-brand { margin-top: 70px; } }
+.entrance-heading, .entrance-gesture { user-select: none; -webkit-user-select: none; }

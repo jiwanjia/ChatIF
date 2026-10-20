@@ -9,10 +9,12 @@
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="phone.css">
   <link rel="stylesheet" href="app-panels.css">
+  <link rel="stylesheet" href="icon-themes.css">
+  <script src="icon-theme.js" defer></script>
   <script src="phone.js" defer></script>
 </head>
 <body>
-  <main class="little-room" data-phase="closed" data-time="day">
+  <main class="little-room" data-phase="closed" data-time="day" data-icon-theme="classic">
     <div class="room-camera" aria-hidden="true">
       <div class="room-picture">
         <img class="room-art" src="assets/mint-room-v4.png" alt="">
@@ -29,9 +31,9 @@
       <div class="door-frame"></div>
     </div>
     <header class="entrance-heading">
-      <p class="eyebrow">A LITTLE ROOM OF YOUR OWN</p>
-      <h1>IF</h1>
+      <time class="lock-time" aria-label="Current time"></time>
       <p class="entrance-date"></p>
+      <h1 class="entrance-brand">IF<span>your little world</span></h1>
     </header>
     <div class="entrance-gesture" role="button" tabindex="0" aria-label="上滑或双击开门"><span class="gesture-hint">上滑 · 或双击，走进来</span></div>
     <section class="phone-home" aria-label="小手机主屏" inert>
@@ -42,9 +44,9 @@
         <button class="focus-widget" type="button" data-app="tomatoclock"><span class="widget-label">一小段专注</span><span class="focus-time">25<span>min</span></span><span class="focus-note">从一件小事开始 <b>↗</b></span></button>
       </div>
       <div class="app-grid" aria-label="应用">
-        <button class="app" type="button" data-app="phone"><span class="app-icon icon-phone"><svg viewBox="0 0 64 64"><path d="M18 12c-3 0-7 6-6 12 2 14 14 27 28 29 6 1 12-3 12-7l-1-7-12-5-5 6c-5-2-10-7-12-12l6-5-5-11z"/></svg></span><span>Phone</span></button>
-        <button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><svg viewBox="0 0 64 64"><path d="M53 29c0 13-13 22-27 20l-13 6 3-12C1 29 12 10 32 10c12 0 21 8 21 19z"/></svg></span><span>Messages</span></button>
-        <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><svg viewBox="0 0 64 64"><g opacity=".85"><ellipse cx="32" cy="20" rx="9" ry="14" fill="#d29b72"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#d4be73" transform="rotate(45 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#aab87d" transform="rotate(90 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#7fa997" transform="rotate(135 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#81a3ad" transform="rotate(180 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#a7a0bc" transform="rotate(225 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#bc8e9c" transform="rotate(270 32 32)"/><ellipse cx="32" cy="20" rx="9" ry="14" fill="#ce9290" transform="rotate(315 32 32)"/></g></svg></span><span>Photo</span></button>
+        <button class="app" type="button" data-app="phone"><span class="app-icon icon-phone"><img class="classic-glyph" src="assets/icons/apple-phone.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-phone.svg" alt="" width="60" height="60"></span><span>Phone</span></button>
+        <button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><img class="classic-glyph" src="assets/icons/apple-messages.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-messages.svg" alt="" width="60" height="60"></span><span>Messages</span></button>
+        <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><img class="classic-glyph" src="assets/icons/apple-photos.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-photos.svg" alt="" width="60" height="60"></span><span>Photo</span></button>
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
         <section class="music-widget" aria-label="音乐播放器预览">
           <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
@@ -53,7 +55,7 @@
           <div class="music-controls"><span>0:00</span><button class="music-toggle" type="button" aria-label="播放预览" aria-pressed="false">▷</button><span>—:—</span></div>
           <span class="music-state" aria-live="polite">未加载音乐 · 界面预览</span>
         </section>
-        <button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><svg viewBox="0 0 64 64"><path d="m27 7 10 0 2 7 6 4 7-1 5 9-5 5v7l5 5-5 9-7-1-6 4-2 7H27l-2-7-6-4-7 1-5-9 5-5v-7l-5-5 5-9 7 1 6-4z"/><circle cx="32" cy="34" r="11"/></svg></span><span>Settings</span></button>
+        <button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button>
       </div>
       <p class="home-whisper">日子慢一点，也很好。</p>
       <div class="home-bottom">
