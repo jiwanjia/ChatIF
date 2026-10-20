@@ -40,6 +40,7 @@
     <div class="entrance-gesture" role="button" tabindex="0" aria-label="上滑或双击开门"><span class="gesture-hint">上滑 · 或双击，走进来</span></div>
     <section class="phone-home" aria-label="小手机主屏" inert>
       <div class="status-bar"><time class="status-time"></time></div>
+      <div class="home-scroll">
       <div class="home-intro"><h2>A little time for yourself.</h2><p class="home-date"></p></div>
       <section class="companion-card" aria-label="Our little corner">
         <div class="companion-cover" aria-hidden="true"><img class="cover-roses" src="assets/profile/rose-light.jpg" alt=""><img class="cover-forest" src="assets/profile/forest-mist.jpg" alt=""><span class="cover-caption">a corner of our own</span></div>
@@ -47,7 +48,7 @@
           <div class="shared-avatars">
             <figure><span class="profile-avatar avatar-yueyue" role="img" aria-label="Yueyue in her pink rose dress"></span><figcaption>Yueyue</figcaption></figure>
             <span class="together-mark" aria-hidden="true">♡</span>
-            <figure><span class="profile-avatar avatar-gege" role="img" aria-label="Gege in his black crown and suit"></span><figcaption>Gege</figcaption></figure>
+            <figure><span class="profile-avatar avatar-gege" role="img" aria-label="Yan in his black crown and suit"></span><figcaption>Yan</figcaption></figure>
           </div>
           <div class="anniversary-counter"><output class="anniversary-days">—</output><span class="anniversary-unit">our days together</span></div>
           <label class="anniversary-edit"><span class="anniversary-caption">Set our date</span><input class="anniversary-date" type="date" value="2022-03-26" aria-label="Anniversary start date"></label>
@@ -60,11 +61,13 @@
         <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><img class="classic-glyph" src="assets/icons/apple-photos.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-photos.svg" alt="" width="60" height="60"></span><span>Photo</span></button>
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
       </div>
+      <div class="app-row-space" aria-hidden="true"></div>
       <section class="music-widget" aria-label="Music player preview">
         <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
         <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">No track loaded · Preview</span><div class="music-progress" role="img" aria-label="Playback progress preview"><i></i></div><div class="music-controls"><span>0:00</span><span>—:—</span></div></div>
         <button class="music-toggle" type="button" aria-label="Play preview" aria-pressed="false">▷</button>
       </section>
+      </div>
       <div class="home-bottom"><div class="dock"><span aria-hidden="true">✦</span><button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button><span aria-hidden="true">✦</span></div><button class="leave-room" type="button" aria-label="Return to lock screen"></button></div>
       <section class="app-panel" hidden aria-label="应用预览">
         <header class="panel-header"><button class="back-home" type="button">‹ 主屏</button><span>界面预览</span></header>
