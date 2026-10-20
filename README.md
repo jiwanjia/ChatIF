@@ -33,3 +33,5 @@
 ## 2026-10-21 companion home preview
 
 当前主屏计划：docs/2026-10-21-home-companion-card.md。保留原问候/中文日期，新增双头像卡片、单排四App、无外框长条CD播放器、底部Settings。home-layout.css负责布局；播放器仍是状态预览。两张封面照片和来源在assets/profile/，私人头像原图仅.local/profile-reference.jpg（Git忽略，取源weddingsuit.jpg第二行正面两人），用户参考截图也保持本机。当前可见rp-phone仍采用浏览器本地静态资源路由展示，原4181未启动。
+
+2026-10-21 主屏尺度继续调整：App与底部Settings统一52–64px，全宽底栏，卡片加长，播放器取消自动推底的大空白。矮屏可滚动而不缩小图标，打开内页会保存/恢复主页滚动位置。纪念日可点击卡片日期修改，anniversary.js按本地日历天计时、在浏览器保存；初始日为月月指定的暂定日期，不作为已核实相识史。56项浏览器检查及短屏日期边界补查通过，当前plan仍docs/2026-10-21-home-companion-card.md。

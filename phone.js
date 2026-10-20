@@ -9,10 +9,12 @@ const panelContent = document.querySelector('.panel-content');
 const backButton = document.querySelector('.back-home');
 let entranceTimeout;
 let activeAppButton;
+let homeScrollTop = 0;
 
 initializeIconTheme(room);
 
 function updateRoomTime() {
+  window.IFAnniversary.update();
   const now = new Date();
   const hour = now.getHours();
   const period = hour < 5 || hour >= 20 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
@@ -60,6 +62,9 @@ const previews = {
 };
 
 function openApp(button) {
+  homeScrollTop = phoneHome.scrollTop;
+  phoneHome.scrollTop = 0;
+  phoneHome.classList.add("is-app-open");
   activeAppButton = button;
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
@@ -76,6 +81,8 @@ function openApp(button) {
 
 function closeApp() {
   appPanel.hidden = true;
+  phoneHome.classList.remove("is-app-open");
+  phoneHome.scrollTop = homeScrollTop;
   [...phoneHome.children].forEach(element => { element.inert = false; });
   activeAppButton?.focus({ preventScroll: true });
 }
