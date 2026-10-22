@@ -17,8 +17,9 @@
   function update(direction = 0) {
     if (!root) return;
     const photo = currentPhoto();
-    root.querySelector('.album-flat-photo').src = photo.url;
-    root.querySelector('.album-flat-photo').alt = photo.title;
+    root.querySelector('.album-feature-photo').src = photo.url;
+    root.querySelector('.album-feature-photo').alt = photo.title;
+    root.querySelector('.album-shell').classList.toggle('is-open', opened);
     root.querySelector('.album-date').textContent = photo.sample ? 'A little collection · Sample' : photo.savedAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     root.querySelector('.album-caption').textContent = photo.title;
     root.querySelector('.album-counter').textContent = `${String(index + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
@@ -26,13 +27,19 @@
     root.querySelector('[data-album-step="1"]').disabled = index === photos.length - 1;
     root.querySelector('.album-stage').dataset.open = String(opened);
     root.querySelector('.album-toggle').textContent = opened ? 'Close album' : 'Open album';
-    root.querySelector('.album-stage').setAttribute('aria-label', opened ? 'Open album. Swipe to turn pages' : 'Open the silk album');
+    root.querySelector('.album-stage').setAttribute('aria-label', opened ? 'Close the silk album' : 'Open the silk album');
     root.querySelector('.album-stage').setAttribute('aria-expanded', String(opened));
-    root.querySelector('.album-controls').hidden = !opened;
+    root.querySelector('.album-controls').hidden = true;
     root.querySelector('.album-caption').hidden = !opened;
-    root.querySelector('.album-hint').textContent = opened ? 'Swipe softly, one memory at a time.' : 'A few moments, tied with a ribbon.';
+    root.querySelector('.album-hint').textContent = opened ? 'Swipe softly, one memory at a time.' : 'Little things, softly kept.';
     scene?.setOpen(opened);
-    scene?.setPhoto(photo.url, direction).catch(() => fallback());
+    scene?.turnPage(direction);
+    if (direction && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.querySelector('.album-feature-photo').animate([
+        { opacity: 0, transform: `translateX(${direction * 12}px)` },
+        { opacity: 1, transform: 'translateX(0)' }
+      ], { duration: 300 });
+    }
   }
 
   function step(direction) {
@@ -82,31 +89,35 @@
     opened = false;
     index = 0;
     root.innerHTML = `<section class="album-shell" aria-label="Photo album"><header class="album-heading"><span class="album-eyebrow">THE THINGS WE KEEP</span><time class="album-date"></time><h2>Little moments.</h2><p>A place for the days you want to hold.</p></header>
-      <button type="button" class="album-stage" data-renderer="loading" data-open="false" aria-expanded="false"><span class="album-book-flat" aria-hidden="true"><span class="album-flat-cover"><i>little<br>moments</i><small>WITH YOU</small></span><span class="album-flat-page"><img class="album-flat-photo" alt=""></span></span><span class="album-ground" aria-hidden="true"></span></button>
-      <p class="album-caption" hidden></p><div class="album-controls" hidden><button type="button" data-album-step="-1" aria-label="Previous photo">‹</button><span class="album-counter" aria-live="polite"></span><button type="button" data-album-step="1" aria-label="Next photo">›</button></div>
+      <div class="album-display"><figure class="album-feature"><img class="album-feature-photo" alt=""><figcaption class="album-caption" hidden></figcaption></figure><button type="button" class="album-stage" data-renderer="loading" data-open="false" aria-expanded="false"><span class="album-book-flat" aria-hidden="true"><span class="album-flat-cover"><i>little<br>moments</i><small>WITH YOU</small></span><span class="album-flat-page"></span></span><span class="album-ground" aria-hidden="true"></span></button></div>
+      <div class="album-controls" hidden><button type="button" data-album-step="-1" aria-label="Previous photo">‹</button><span class="album-counter" aria-live="polite"></span><button type="button" data-album-step="1" aria-label="Next photo">›</button></div>
       <footer class="album-footer"><p class="album-hint"></p><button class="album-toggle" type="button">Open album</button><label class="album-import">＋ Add moments<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple aria-label="Add photos"></label><p class="album-status" role="status">A preview collection · Yours to fill</p></footer></section>`;
     root.querySelector('.album-toggle').addEventListener('click', toggle);
     root.querySelectorAll('[data-album-step]').forEach(button => button.addEventListener('click', () => step(Number(button.dataset.albumStep))));
     root.querySelector('input').addEventListener('change', importPhotos);
     const stage = root.querySelector('.album-stage');
+    const display = root.querySelector('.album-display');
     let touchStart;
     let swiped = false;
-    stage.addEventListener('pointerdown', event => {
-      touchStart = { x: event.clientX, y: event.clientY };
+    display.addEventListener('pointerdown', event => {
+      touchStart = { x: event.clientX, y: event.clientY, book: stage.contains(event.target) };
       swiped = false;
-      stage.setPointerCapture(event.pointerId);
+      display.setPointerCapture(event.pointerId);
     });
-    stage.addEventListener('pointerup', event => {
+    display.addEventListener('pointerup', event => {
       if (!touchStart) return;
       const delta = event.clientX - touchStart.x;
       if (Math.abs(delta) > 40 && Math.abs(delta) > Math.abs(event.clientY - touchStart.y)) {
         swiped = true;
         step(delta < 0 ? 1 : -1);
       }
+      const tap = Math.hypot(delta, event.clientY - touchStart.y) < 12;
+      if (!swiped && tap && touchStart.book) toggle();
       touchStart = undefined;
     });
-    stage.addEventListener('pointercancel', () => { touchStart = undefined; });
-    stage.addEventListener('click', () => { if (!swiped && !opened) toggle(); });
+    display.addEventListener('pointercancel', () => { touchStart = undefined; });
+    display.addEventListener('dragstart', event => event.preventDefault());
+    stage.addEventListener('click', event => { if (event.detail === 0) toggle(); });
     stage.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();

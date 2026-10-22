@@ -60,3 +60,7 @@ Edit image 1 (the portrait mint cabinet room) only. Image 2 (white palace stairc
 ```
 
 相册为Blender程序建模，非图片冒充3D；生成源码assets/album/create_album.py、浏览器资产assets/album/silk-album.glb。玫瑰与雾林样例沿用profile/SOURCES.md来源，不增加外部图片下载。
+
+## 2026-10-23 Padded satin album (current)
+
+月月新增材质参考D:/mydsproject/.local/images/album.jpg。仅只读参考珍珠白缎光、鼓起的软垫和褶边，不复制品牌文字/照片，不上传私人原图。create_album.py重新生成双面起伏的软封面、细织纹normal map、连续波浪刺绣/荷叶边及25张在书脊上方拱成半圆的纸页，浏览器用本地RoomEnvironment实现缎光。没有调用imagegen制作本轮模型，运行模型仍silk-album.glb；旧房间图与其生成提示词保持。
