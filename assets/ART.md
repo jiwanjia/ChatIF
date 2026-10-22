@@ -1,4 +1,4 @@
-# 薄荷小屋第二版素材
+﻿# 薄荷小屋第二版素材
 
 `mint-study-v2.png` 使用内置 imagegen 生成，原图直接复制进本目录，没有用 CSS／SVG／Canvas 代替图片。厨房候选未采用；最终按月月最新要求使用简约薄荷绿书房。旧 kitchen.svg 和 door.svg 保留，只有 door.svg 继续作为已认可的独立移门层。
 
@@ -64,3 +64,5 @@ Edit image 1 (the portrait mint cabinet room) only. Image 2 (white palace stairc
 ## 2026-10-23 Padded satin album (current)
 
 月月新增材质参考D:/mydsproject/.local/images/album.jpg。仅只读参考珍珠白缎光、鼓起的软垫和褶边，不复制品牌文字/照片，不上传私人原图。create_album.py重新生成双面起伏的软封面、细织纹normal map、连续波浪刺绣/荷叶边及25张在书脊上方拱成半圆的纸页，浏览器用本地RoomEnvironment实现缎光。没有调用imagegen制作本轮模型，运行模型仍silk-album.glb；旧房间图与其生成提示词保持。
+
+2026-10-23 蕾丝细化：原粗褶缎边收窄为细缎边，新增同一曲线/网格内96组六瓣镂空小花及细连接线/花心/波浪边；纹样是真实几何，不用照片贴片。封面字撤下、原参考保留；当前glb5445960字节，仍原Blender脚本复现，无新图片生成或外部素材。

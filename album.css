@@ -4,6 +4,10 @@
 [data-app="photo"] .panel-content { padding: 0; min-height: 0; overflow: hidden; display: flex; }
 .album-shell { display: flex; flex-direction: column; width: 100%; min-height: 0; text-align: center; padding: 16px 12px 8px; color: #78665d; }
 .album-heading { flex-shrink: 0; }.album-eyebrow { font-size: 7px; letter-spacing: 2.8px; color: #b6a39b; }
+.album-shell:not(.is-open) .album-heading { display: none; }
+.album-shell:not(.is-open) .album-footer > :not(.album-hint) { display: none; }
+.app-panel[data-app="photo"]:has(.album-shell:not(.is-open)) > .panel-header { display: none; }
+.album-flat-cover > * { display: none; }
 .album-date { display: block; margin-top: 14px; font: italic 11px Georgia,serif; color: #9c8a80; }
 .panel-content .album-heading h2 { font: 33px/1.2 Georgia,serif; letter-spacing: -1px; margin: 12px 0 7px; color: #796559; }
 .album-heading p { font: italic 11px/1.6 Georgia,serif; color: #b09f92; margin: 0; }

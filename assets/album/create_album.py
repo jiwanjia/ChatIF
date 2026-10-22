@@ -26,6 +26,7 @@ shader.inputs["Anisotropic"].default_value = 0.65
 thread = material("Seafoam embroidery", (0.12, 0.37, 0.36), 0.52)
 paper = material("Ivory photograph sleeves", (0.93, 0.91, 0.85), 0.7)
 edge = material("Paper edge shadows", (0.58, 0.63, 0.59), 0.8)
+lace = material("Fine ivory lace thread", (0.78, 0.83, 0.78), 0.62)
 # A subtle packed normal map represents the fine satin weave, not the reference photo.
 weave = bpy.data.images.new("Satin weave", width=256, height=256)
 weave.colorspace_settings.name = "Non-Color"
@@ -169,8 +170,8 @@ for step, (x, y, normal_x, normal_y) in enumerate(outline(1.08, 1.51, 0.18, segm
     pleat = math.sin(angle * 72) + 0.3 * math.sin(angle * 127)
     for band in range(bands + 1):
         spread = band / bands
-        width = spread * (0.17 + 0.035 * math.cos(angle * 72))
-        vertices.append((1.1 + x + normal_x * width, y + normal_y * width, 0.018 + pleat * 0.04 * spread + 0.035 * math.sin(spread * math.pi)))
+        width = spread * (0.065 + 0.009 * math.cos(angle * 72))
+        vertices.append((1.1 + x + normal_x * width, y + normal_y * width, 0.018 + pleat * 0.009 * spread + 0.012 * math.sin(spread * math.pi)))
 for step in range(segments):
     for band in range(bands):
         a = step * (bands + 1) + band
@@ -182,27 +183,50 @@ for inset in (0, 0.027):
     points = []
     for step, (x, y, normal_x, normal_y) in enumerate(outline(0.83 - inset, 1.15 - inset, 0.14, 640)):
         angle = math.tau * step / 640
-        scallop = 0.02 * math.cos(angle * 48)
+        scallop = 0.013 * math.cos(angle * 48)
         x += normal_x * scallop
         y += normal_y * scallop
         points.append((1.1 + x, y, height(x / 1.11, y / 1.55) + 0.007))
-    curve("ScallopedEmbroidery", points, thread, 0.006, hinge, True)
+    curve("ScallopedEmbroidery", points, thread, 0.0035, hinge, True)
 
-font_path = Path("C:/Windows/Fonts/georgiai.ttf")
-font = bpy.data.fonts.load(str(font_path)) if font_path.exists() else None
-for text, y, size in (("little", 0.20, 0.19), ("moments", -0.10, 0.22), ("WITH YOU", -0.80, 0.065)):
-    data = bpy.data.curves.new("Silk embroidery lettering", "FONT")
-    data.body = text
-    data.align_x = "CENTER"
-    data.size = size
-    data.extrude = 0.001
-    if font:
-        data.font = font
-    obj = bpy.data.objects.new(text, data)
-    bpy.context.collection.objects.link(obj)
-    obj.location = (1.1, y, 0.258)
-    obj.parent = hinge
-    obj.data.materials.append(thread)
+# One shared curve holds the openwork lace, avoiding hundreds of draw calls.
+lace_data = bpy.data.curves.new("Floral openwork lace", "CURVE")
+lace_data.dimensions = "3D"
+lace_data.bevel_depth = 0.0025
+lace_data.bevel_resolution = 1
+lace_object = bpy.data.objects.new("FineFloralLace", lace_data)
+bpy.context.collection.objects.link(lace_object)
+lace_object.parent = hinge
+lace_data.materials.append(lace)
+
+
+def lace_path(points, cyclic=True):
+    spline = lace_data.splines.new("POLY")
+    spline.points.add(len(points) - 1)
+    for point, coordinate in zip(spline.points, points):
+        point.co = (*coordinate, 1)
+    spline.use_cyclic_u = cyclic
+
+
+for x, y, normal_x, normal_y in outline(1.16, 1.59, 0.19, 96):
+    for petal in range(6):
+        rotation = petal * math.tau / 6
+        points = []
+        for step in range(13):
+            angle = step * math.tau / 12
+            u = 0.018 * (1 + math.cos(angle))
+            v = 0.008 * math.sin(angle)
+            points.append((1.1 + x + u * math.cos(rotation) - v * math.sin(rotation), y + u * math.sin(rotation) + v * math.cos(rotation), 0.032))
+        lace_path(points)
+    lace_path([(1.1 + x + 0.007 * math.cos(step * math.tau / 12), y + 0.007 * math.sin(step * math.tau / 12), 0.033) for step in range(13)])
+    lace_path([(1.1 + x - normal_x * 0.04, y - normal_y * 0.04, 0.03), (1.1 + x - normal_x * 0.02, y - normal_y * 0.02, 0.032)], False)
+
+for offset in (-0.044, 0.044):
+    points = []
+    for step, (x, y, normal_x, normal_y) in enumerate(outline(1.16, 1.59, 0.19, 768)):
+        scallop = offset + (0.009 * math.cos(step * math.tau / 8) if offset > 0 else 0)
+        points.append((1.1 + x + normal_x * scallop, y + normal_y * scallop, 0.03))
+    lace_path(points)
 
 arch = bpy.data.objects.new("ArchedPages", None)
 bpy.context.collection.objects.link(arch)
