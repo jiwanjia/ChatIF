@@ -1,0 +1,42 @@
+.phone-home:has(> .app-panel:is([data-app="phone"],[data-app="photo"]):not([hidden])) > :is(.home-content,.home-bottom) { visibility: hidden; }
+.app-panel[data-app="phone"] { padding: 0 0 8px; background: linear-gradient(155deg,#faf7ef,#e8eee3 65%,#dbe6dc); }
+[data-app="phone"] .panel-header { height: 40px; padding: 0 20px; flex-shrink: 0; }
+[data-app="phone"] .panel-header > span { font: italic 13px Georgia,serif; }
+[data-app="phone"] .panel-content { min-height: 0; display: flex; padding: 0; overflow: hidden; }
+.calls-directory { width: 100%; overflow: auto; padding: 24px 20px; }
+.panel-content .calls-directory h2 { font: 30px/1.2 Georgia,serif; letter-spacing: -1px; margin: 13px 0 9px; color: #3b5344; }
+.calls-directory header > p { font: 11px/1.8 "Songti SC",SimSun,serif; color: #8c9687; }
+.calls-letter { margin-top: 24px; padding: 23px; min-height: 125px; border-radius: 22px 6px 22px 6px; background: linear-gradient(100deg,#d8e1d5cc,#fff6),url('assets/profile/forest-mist.jpg') center/cover; color: #425a49; display: flex; justify-content: space-between; align-items: center; }
+.calls-letter > span:first-child { font: 24px/1.2 Georgia,serif; }
+.calls-letter > span:last-child { font: 38px Georgia,serif; color: #fff9; }
+.calls-people { display: grid; gap: 10px; }
+.calls-row-icon { margin-left: auto; color: #8eab90; }
+.calls-row-icon svg,.call-end svg,.call-ball-mark svg { width: 20px; height: 20px; fill: currentColor; }
+.calls-preview-note { margin-top: 24px; text-align: center; color: #8f9b8c; font-size: 9px; line-height: 1.8; }
+.call-screen { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; min-height: 0; padding: 20px 24px 12px; background: radial-gradient(ellipse at 50% 35%,#fff8,transparent 65%); }
+.call-heading { text-align: center; flex-shrink: 0; }
+.call-eyebrow { font-size: 7px; letter-spacing: 3px; color: #9da391; }
+.panel-content .call-heading h2 { font: italic 54px/1.1 "Monotype Corsiva","URW Chancery L","Brush Script MT",Georgia,cursive; letter-spacing: -2px; color: #4a5d4d; margin: 12px 0 7px; }
+.call-connection { font-size: 8px; letter-spacing: .7px; color: #9da595; }
+.call-avatar-button { border: 0; background: none; display: grid; justify-items: center; gap: 9px; padding: 20px 12px 6px; flex-shrink: 0; }
+.call-avatar-button .chat-avatar { width: 70px; height: 70px; border: 4px solid #fff8; box-shadow: 0 0 0 1px #b5c3ab50,0 8px 24px #6d876215; }
+.call-avatar-button > span:last-child { font: italic 10px Georgia,serif; color: #9aa38e; }
+.call-transcript { flex: 1; min-height: 70px; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; overflow-y: auto; mask-image: linear-gradient(transparent,#000 17%); scrollbar-width: none; }
+.call-transcript p:first-child { margin-top: auto; }
+.call-transcript p { flex-shrink: 0; font: 15px/1.9 "Songti SC",SimSun,serif; letter-spacing: 1.1px; color: #4d6454; margin: 13px 0; }
+.call-transcript p:nth-child(1) { opacity: .26; }.call-transcript p:nth-child(2) { opacity: .56; }
+.call-transcript small { font-size: 7px; letter-spacing: .5px; color: #9aa78e; margin: 8px 0; flex-shrink: 0; }
+.call-wave { display: flex; height: 19px; gap: 4px; align-items: center; margin-top: 4px; flex-shrink: 0; }
+.call-wave i { width: 2px; height: 6px; background: #a5b79b; border-radius: 3px; }
+.call-wave i:nth-child(3n) { height: 16px; }.call-wave i:nth-child(2n) { height: 11px; }
+.call-volume { display: flex; align-items: center; gap: 12px; width: 100%; padding: 17px 0; color: #a3b09c; flex-shrink: 0; position: relative; }
+.call-volume input { width: 100%; min-width: 0; height: 24px; accent-color: #91a686; cursor: pointer; }
+.call-volume output { position: absolute; right: 30px; bottom: 4px; font-size: 8px; }
+.call-footer { display: grid; justify-items: center; gap: 9px; flex-shrink: 0; padding-top: 10px; }
+.call-end { display: grid; place-items: center; border: 0; border-radius: 50%; width: 61px; height: 61px; background: #cc6e69; color: #fff9ee; box-shadow: 0 7px 16px #a9696120,inset 0 1px 1px #fff5; }
+.call-end svg { width: 26px; height: 26px; transform: rotate(135deg); }.call-footer > span { font-size: 8px; letter-spacing: 1px; color: #9fa18f; }
+.call-ball { position: absolute; right: 24px; top: 85px; width: 57px; height: 57px; border-radius: 50%; border: 2px solid #eff5e7; padding: 2px; background: #c4d6bd; z-index: 12; box-shadow: 0 6px 24px #273e3633; }
+.call-ball[hidden] { display: none; }.call-ball .chat-avatar { width: 100%; height: 100%; border: 0; }
+.call-ball-mark { position: absolute; right: -3px; bottom: -2px; background: #7e9978; color: #fff; border: 2px solid #eff5e7; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; }
+.call-ball-mark svg { width: 11px; height: 11px; }
+@media(max-height:700px) { .call-screen { padding-top: 5px; }.panel-content .call-heading h2 { font-size: 42px; margin: 6px 0; }.call-avatar-button { padding-top: 12px; }.call-avatar-button .chat-avatar { width: 54px; height: 54px; }.call-transcript p { font-size: 12px; margin: 8px 0; }.call-volume { padding-block: 9px; }.call-volume output { bottom: -2px; }.call-footer { padding-top: 7px; }.call-end { width: 49px; height: 49px; } }

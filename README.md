@@ -48,3 +48,17 @@
 Messages包含会话目录（Chats / Groups / Favorites）、Contacts和聊天详情。问候按本机时间显示早上/中午/下午/晚上好，Yueyue；搜索、群组、联系人打开会话、草稿和输入栏可交互。聊天记录单独滚动，顶栏/输入栏固定，返回后主屏仍一屏不滚。
 
 messages.css负责视觉和内部滚动；messages-view.js负责安全模板与线条图标；messages.js负责本页状态和交互，phone.js只挂载/退出并沿原时钟更新问候。全部对话为明确标记的样例；发送只添加本页预览气泡，不联网、不生成回复、不持久保存，刷新恢复样例。真实聊天与Phone新版另做。143项五尺寸检查及相邻/短屏补查通过，当前rp-phone已更新，无后台服务启动。计划docs/2026-10-21-messages-preview.md。
+
+## 2026-10-22 Phone, Photo and soft daylight
+
+Phone目录复用Messages的Yan/Yueyue与原头像。点击联系人进入通话外观：花体姓名、向上淡出的样例原句、音量滑条、红色挂断键；点击头像或Home可收成电话球，在主屏/其他App点击球还原，挂断回目录，回锁屏结束预览。calls.js/css负责本页状态/视觉；无真实通话、麦克风、声音或计时假连接。
+
+Photo是Blender建模的浅粉丝绸蕾丝相册。点书本/Open album展开，左右滑动、箭头按钮或聚焦书本后按左右键翻照片，Close album合上。Add moments选择JPG/PNG/WebP/GIF，日期显示本次加入时间；图片仅本页临时预览，退出即释放，不上传或持久保存。原有玫瑰/雾林仅为明确标记的样例，没有编造保存日期。
+
+album.js/css负责页面与照片，album-scene.js负责Three.js渲染、封面铰链、翻页、隐藏暂停/减少动画和资源释放。WebGL不可用或丢失时使用可继续翻看的平面相册。模型751308字节，107个节点/84个蕾丝线圈；assets/album/create_album.py为可重复生成的Blender源码，silk-album.glb为运行资产。现有Three.js 0.186.1必需文件与MIT许可证精确复用到assets/vendor/three，不需npm安装或外部CDN。
+
+建模工具入口：D:/tools/blender-5.2.3-windows-x64/blender.exe。修改模型后可用该程序 --background --factory-startup --python-exit-code 1 --python assets/album/create_album.py 重新导出。网页模块需要HTTP上下文；当前rp-phone沿用隔离静态路由预览，未启动4181/新后台。
+
+门后房间换为assets/mint-room-soft-v5.png，参考用户style.jpg只调整珍珠奶白柔光；原v4与私人参考图保留，四张天空、door.svg和窗外叠层/门样式不变。生成方式/完整提示词见assets/ART.md。
+
+133项Chromium检查通过，含四尺寸主流程、375短屏/横屏、电话球跨App/还原/结束、3D开合/滑动/键盘/导入日期、WebGL降级、隐藏/减少动画/快速退出释放、Chat/Settings相邻检查；0页面异常、0网络写入。已查看关键截图，Safari/手机实机未验。当前计划docs/2026-10-22-album-phone-soft-light.md。

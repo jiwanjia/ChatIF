@@ -48,3 +48,15 @@ A tightly framed front-facing view of a dreamy romantic minimal room wall. COMPO
 Upper dominant focal point is a large SQUARE white American colonial grid window with nine panes 3x3, outer width exactly equals outer height, frontal orthogonal frame. Window fills most width, x12% to88%, top y15%, bottom y58%. White wall surrounding. Glass panes empty pale blue for real sky compositing. Below, ONLY one row of built-in COOL MINT GREEN shaker cabinets across full rear wall. A thin flat pure BLACK countertop at y62%; cabinets extend down to y85%. Mint cabinets clearly pale blue-green NOT olive or sage. Black counter entirely empty.
 Soft dreamy painterly architectural illustration, fine gouache texture, romantic luminous powder pink and sky blue afternoon light on white walls, slight pearly softness, delicate shadows. Mint cabinets and large white gridded window are primary subjects, floor secondary tiny strip. No foreground furniture, no desk/table/chair/island/rug/decorations/plants/books/cups, no ceiling, no text/UI/logo/doors. There is only the black counter directly on the rear cabinets. Do not show foreground floor perspective lines or large empty floor area. Flat frontal elevation, close crop, elegant airy restrained romantic materials.
 ```
+
+## 2026-10-22 Soft daylight (current)
+
+当前room-art：mint-room-soft-v5.png（912×1724），内置imagegen编辑原v4；.local/style.jpg仅作光感参考，私人参考不提交。原v4保留。仅index.html的room-art引用变化；原四天空照片/窗掩模/room.css/door.svg与门层保持字节一致。
+
+完整实际提示词（内置工具，非CLI）：
+
+```text
+Edit image 1 (the portrait mint cabinet room) only. Image 2 (white palace staircase) is a LIGHTING reference only, not an architectural subject to copy. Create a refined hazy luminous room background for a romantic phone lock screen. Preserve image 1 exactly in layout and geometry: frontal centered nine-pane square window in its same bounds, the same black counter, four mint cabinet panels and narrow floor strip. Keep the window FRAME shape/panes/positions unchanged. Do not add staircase, pillars, furniture or objects. Change lighting and finish only: pearly creamy whites, pale desaturated sage cabinet, very soft silvery grey-blue shadows, milky volumetric daylight with a beautiful ethereal veil and subtle bloom like image 2, far less pink/orange saturated patches. Details should remain legible through airy soft light, premium quiet dreamlike photographic atmosphere. Inside the nine panes keep simple pale sky-blue surfaces, these will be covered by separate real sky images at runtime. Full-bleed portrait image 912x1724 aspect ratio matching image 1. No doors, no text, no border, no UI. Output nontransparent.
+```
+
+相册为Blender程序建模，非图片冒充3D；生成源码assets/album/create_album.py、浏览器资产assets/album/silk-album.glb。玫瑰与雾林样例沿用profile/SOURCES.md来源，不增加外部图片下载。
