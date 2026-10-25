@@ -1,0 +1,52 @@
+/* Device-local profiles and isolated preview threads. No transport or credentials. */
+(() => {
+  const key = 'if-contacts-v1';
+  let state = { version: 1, globalPrompt: '', contacts: [], threads: {}, drafts: {} };
+  let notice = '';
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved.version !== 1 || !Array.isArray(saved.contacts) || !saved.threads || !saved.drafts) throw Error('Invalid profiles');
+      state = saved;
+    }
+  } catch { notice = 'Saved data could not be read. This session still works; the original data is kept.'; }
+  const clone = value => JSON.parse(JSON.stringify(value));
+  function persist() {
+    try { localStorage.setItem(key, JSON.stringify(state)); notice = ''; }
+    catch { notice = 'Not saved to this device. Keep this page open and try saving again.'; }
+    return !notice;
+  }
+  function save(profile) {
+    const id = profile.id || crypto.randomUUID();
+    const contact = {
+      id, name: String(profile.name).trim().slice(0, 60), caption: String(profile.caption || '').slice(0, 180),
+      avatar: /^data:image\/(png|jpeg|webp);base64,/.test(profile.avatar || '') ? profile.avatar : '',
+      prompt: String(profile.prompt || '').slice(0, 20000), useGlobal: profile.useGlobal !== false,
+      provider: String(profile.provider || 'compatible'), baseUrl: String(profile.baseUrl || '').slice(0, 500),
+      model: String(profile.model || '').slice(0, 150), custom: true, portrait: 'chat-portrait-custom'
+    };
+    if (!contact.name) throw Error('Please give your contact a name.');
+    const index = state.contacts.findIndex(item => item.id === id);
+    if (index < 0) state.contacts.push(contact);
+    else state.contacts[index] = contact;
+    if (!Object.hasOwn(state.threads, id)) state.threads[id] = [];
+    persist();
+    return clone(contact);
+  }
+  function thread(id) { return clone(state.threads[id] || []); }
+  function append(id, message) {
+    if (!state.contacts.some(item => item.id === id)) return;
+    state.threads[id].push(message);
+    persist();
+  }
+  window.IFContactsStore = {
+    list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
+    save, thread, append, notice: () => notice,
+    global: () => state.globalPrompt,
+    saveGlobal(text) { state.globalPrompt = text.slice(0, 20000); return persist(); },
+    draft: id => state.drafts[id] || '',
+    saveDraft(id, text) { state.drafts[id] = text; persist(); },
+    combined(profile) { return [profile.useGlobal !== false ? state.globalPrompt : '', profile.prompt].filter(Boolean).join('\n\n'); }
+  };
+})();

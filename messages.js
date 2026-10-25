@@ -1,6 +1,6 @@
 (() => {
   const view = window.IFMessagesView;
-  const contacts = [
+  const sampleContacts = [
     { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', favorite: true, caption: 'A little corner of our own.' },
     { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', favorite: false, caption: 'Notes to yourself.' },
     { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', favorite: false, caption: 'Yueyue & Yan · 2 members' }
@@ -21,6 +21,10 @@
   let activeContact;
   let filter = 'chats';
   let search = '';
+  const store = window.IFContactsStore;
+  const allContacts = () => [...sampleContacts, ...store.list()];
+  function historyFor(contact) { return contact.custom ? store.thread(contact.id) : messages[contact.id]; }
+  function draftFor(contact) { return contact.custom ? store.draft(contact.id) : drafts[contact.id] || ''; }
 
   function updateGreeting() {
     const heading = root?.querySelector('.chat-greeting');
@@ -40,13 +44,15 @@
   function render() {
     if (!root) return;
     if (activeContact) {
-      const contact = contacts.find(item => item.id === activeContact);
-      root.innerHTML = view.conversation(contact, messages[contact.id], drafts[contact.id] || '');
+      const contact = allContacts().find(item => item.id === activeContact);
+      root.innerHTML = view.conversation(contact, historyFor(contact), draftFor(contact));
       bindConversation();
       scrollToLatest();
       return;
     }
-    root.innerHTML = screen === 'chats' ? view.home(contacts, messages, filter) : view.contactsPage(contacts.filter(contact => contact.kind !== 'group'));
+    const contacts = allContacts();
+    const previews = Object.fromEntries(contacts.map(contact => [contact.id, historyFor(contact).length ? historyFor(contact) : [{ text: contact.caption || 'A new conversation awaits.', time: '' }]]));
+    root.innerHTML = screen === 'chats' ? view.home(contacts, previews, filter) : view.contactsPage(contacts.filter(contact => contact.kind !== 'group'));
     updateGreeting();
     const input = root.querySelector('.chat-search-input');
     input.value = search;
@@ -69,6 +75,7 @@
     resizeInput();
     input.addEventListener('input', () => {
       drafts[activeContact] = input.value;
+      if (store.get(activeContact)) store.saveDraft(activeContact, input.value);
       send.disabled = !input.value.trim();
       resizeInput();
     });
@@ -83,13 +90,21 @@
       const text = input.value.trim();
       if (!text) return;
       const message = { from: 'me', text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
-      messages[activeContact].push(message);
+      const contact = store.get(activeContact);
+      if (contact) store.append(activeContact, message);
+      else messages[activeContact].push(message);
       drafts[activeContact] = '';
       root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(message));
+      if (contact) {
+        const simulated = { from: 'them', text: 'Preview reply · Your message has its own place here. No model is connected yet.', time: message.time };
+        store.append(activeContact, simulated);
+        store.saveDraft(activeContact, '');
+        root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(simulated));
+      }
       input.value = '';
       resizeInput();
       send.disabled = true;
-      root.querySelector('.chat-compose-status').textContent = 'Added to preview · not sent.';
+      root.querySelector('.chat-compose-status').textContent = store.notice() || (contact ? 'Saved locally · simulated reply · no API request.' : 'Added to preview · not sent.');
       scrollToLatest();
       input.focus({ preventScroll: true });
     });
@@ -134,10 +149,12 @@
     activeContact = undefined;
   }
 
-  function mount(container) {
+  function mount(container, contactId) {
     unmount();
     root = container;
     screen = 'chats';
+    previousScreen = 'chats';
+    if (store.get(contactId)) activeContact = contactId;
     search = '';
     render();
     root.addEventListener('click', onClick);

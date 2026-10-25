@@ -21,7 +21,8 @@
   }
 
   function avatar(contact, small = false) {
-    return `<span class="chat-avatar ${contact.portrait}${small ? ' chat-avatar-small' : ''}" aria-hidden="true">${contact.kind === 'group' ? icon('heart') : ''}</span>`;
+    const face = contact.custom ? (contact.avatar ? `<img src="${escapeText(contact.avatar)}" alt="">` : escapeText(Array.from(contact.name)[0])) : contact.kind === 'group' ? icon('heart') : '';
+    return `<span class="chat-avatar ${contact.portrait}${small ? ' chat-avatar-small' : ''}" aria-hidden="true">${face}</span>`;
   }
 
   function navigation(screen) {
@@ -69,8 +70,8 @@
 
   function conversation(contact, messages, draft) {
     return `<section class="chat-thread" aria-label="Conversation with ${escapeText(contact.name)}">
-      <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
-      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map(messageBubble).join('')}</div><p class="chat-thread-footnote">Only a preview. Your words stay on this page.</p></div>
+      <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.custom ? 'Private window · Offline preview' : contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
+      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map(messageBubble).join('')}</div><p class="chat-thread-footnote">${contact.custom ? 'Saved on this device. Preview replies are simulated.' : 'Only a preview. Your words stay on this page.'}</p></div>
       <form class="chat-composer"><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="Send preview" ${draft.trim() ? '' : 'disabled'}>${icon('send')}</button></form>
       <p class="chat-compose-status" role="status">Preview only · no message will be sent.</p>
     </section>`;

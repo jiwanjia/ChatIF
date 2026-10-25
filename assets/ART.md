@@ -66,3 +66,14 @@ Edit image 1 (the portrait mint cabinet room) only. Image 2 (white palace stairc
 月月新增材质参考D:/mydsproject/.local/images/album.jpg。仅只读参考珍珠白缎光、鼓起的软垫和褶边，不复制品牌文字/照片，不上传私人原图。create_album.py重新生成双面起伏的软封面、细织纹normal map、连续波浪刺绣/荷叶边及25张在书脊上方拱成半圆的纸页，浏览器用本地RoomEnvironment实现缎光。没有调用imagegen制作本轮模型，运行模型仍silk-album.glb；旧房间图与其生成提示词保持。
 
 2026-10-23 蕾丝细化：原粗褶缎边收窄为细缎边，新增同一曲线/网格内96组六瓣镂空小花及细连接线/花心/波浪边；纹样是真实几何，不用照片贴片。封面字撤下、原参考保留；当前glb5445960字节，仍原Blender脚本复现，无新图片生成或外部素材。
+
+
+## 2026-10-25 Luminous room v6
+
+内置imagegen编辑v5，style.jpg仅作光线参考；实际输出912×1724，保存assets/mint-room-soft-v6.png，v5及私人参考保留。静态散射光在room.css，保留四天空图及窗掩模位置。
+
+完整实际提示词：
+
+```text
+Use case: lighting-weather. Edit image 1, the existing vertical IF room wallpaper, using image 2 ONLY as a reference for luminous pearly atmospheric softness. Keep image 1's EXACT framing, straight-on perspective, nine pane square window coordinates, mullions, plain wall, pale mint cabinets, countertop, floor geometry and all object placement unchanged. Preserve 912:1724 aspect ratio. Increase the sense of glowing scattered daylight and milky-white airy haze, with subtle highlight bloom and low contrast, closer to image 2's ethereal luminous feeling. Softer broad light, less busy sharp dapple patterns, elegant pale ivory whites, faint mint cabinet tone still discernible. Keep architecture readable. Do not add curtains, furniture, decorative carvings, stairs, people, text or logos. Do not copy image 2 architecture. Window must stay precisely aligned because a separate real-sky overlay fits it in the app. Save as a refined photorealistic wallpaper lighting edit, no UI.
+```

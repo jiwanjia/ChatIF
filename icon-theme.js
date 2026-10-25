@@ -13,9 +13,10 @@
   }
 
   function previewIcons(theme) {
-    return ['phone', 'messages', 'photos', 'settings'].map(name => {
+    return ['phone', 'messages', 'photos', 'settings', 'contacts', 'playtogether'].map(name => {
       const source = theme === 'classic' ? `apple-${name}.png` : `clear-${name}.svg`;
-      return `<span class="theme-preview-icon"><img src="assets/icons/${source}" alt="" width="32" height="32"></span>`;
+      const artwork = theme === 'classic' && name === 'playtogether' ? 'classic-playtogether.svg' : source;
+      return `<span class="theme-preview-icon"><img src="assets/icons/${artwork}" alt="" width="32" height="32"></span>`;
     }).join('');
   }
 

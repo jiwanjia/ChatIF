@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our little home</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="living-room.css"><link rel="stylesheet" href="bedroom.css"><link rel="stylesheet" href="if-home.css"></head><body><main class="page-shell"><div class="if-home-heading"><span>PLAYTOGETHER</span><p>Our little home.</p><small>Offline room · Device-only positions</small></div><section id="living-room-view" class="view" aria-labelledby="living-room-title" hidden>
+          <div class="game-heading room-heading">
+            <button id="room-back" hidden class="text-button" type="button">← 回到入口</button>
+            <div><p class="eyebrow">Our home · Living room</p><h1 id="living-room-title">阳光刚好，我们在家。</h1></div>
+            <span class="room-presence">月月 &amp; 砚 &amp; 屿</span>
+          </div>
+          <div class="room-layout">
+            <div class="room-picture">
+              <div id="room-floor" class="room-scene" tabindex="0" role="group" aria-label="Living room floor. Tap to walk or use arrow keys.">
+                <img class="room-background" src="assets/living-room/room.png" alt="两面墙敞开的透视客厅，三人沙发和木茶几" draggable="false" />
+                <div class="room-table-layer" aria-hidden="true"></div>
+                <div class="room-sofa-front" aria-hidden="true"></div>
+                <button id="room-sofa" class="room-sofa-hotspot" type="button" aria-label="Sofa. Choose a seat."><span>Sofa · Take a seat</span></button>
+                <img id="room-seated-pair" class="room-seated-pair" src="assets/living-room/seated-handhold.png" alt="" aria-hidden="true" draggable="false" hidden />
+                <button id="room-yueyue" class="room-actor room-actor--yueyue" type="button" aria-label="月月"><span class="room-sprite"></span><span class="room-name">月月</span></button>
+                <button id="room-yan" class="room-actor room-actor--yan" type="button" aria-label="Yan. Open interactions."><span class="room-sprite"></span><span class="room-name">哥哥</span></button>
+                <button id="room-yu" class="room-actor room-actor--yu" type="button" aria-label="Yu. Open interactions." aria-controls="room-menu" aria-expanded="false"><span class="room-sprite" aria-hidden="true"></span><span class="room-actor-hit" aria-hidden="true"></span><span class="room-name">屿</span></button>
+                <span id="room-destination" class="room-destination" hidden aria-hidden="true">✧</span>
+                <div id="room-speech" class="room-speech" hidden>
+                  <div class="room-speech-heading"><span>哥哥</span><button type="button" aria-label="Close Yan’s speech">×</button></div>
+                  <p class="room-speech-text" role="status" aria-live="polite"></p>
+                </div>
+                <div id="room-yu-speech" class="room-speech room-speech--yu" hidden>
+                  <div class="room-speech-heading"><span>屿</span><button type="button" aria-label="Close Yu’s speech">×</button></div>
+                  <p class="room-speech-text" role="status" aria-live="polite"></p>
+                </div>
+              </div>
+              <div id="room-menu" class="room-menu" hidden aria-label="Interactions">
+                <div class="room-menu-heading"><strong id="room-menu-title"></strong><button id="room-menu-close" class="text-button" type="button" aria-label="Close interactions">Close ×</button></div>
+                <div id="room-menu-actions" class="room-menu-actions"></div>
+              </div>
+            </div>
+            <aside class="room-notes" aria-label="Room status">
+              <p class="eyebrow">A little note</p><h2>在你身旁。</h2>
+              <p>Tap the floor to walk. Tap the sofa to choose a seat, or Yan to leave an invitation.</p>
+              <p id="room-status" role="status" aria-live="polite">Welcome home, Yueyue.</p>
+              <dl class="room-positions"><div><dt>月月</dt><dd id="room-yueyue-status">Standing</dd></div><div><dt>哥哥</dt><dd id="room-yan-status">Standing</dd></div><div><dt>屿</dt><dd id="room-yu-status">Standing</dd></div></dl>
+              <button id="room-interact-yu" class="room-button" type="button">With Yu</button>
+              <p id="room-yu-destination-note" class="room-yu-destination-note" role="status" hidden>Choose a floor spot for Yu. Escape cancels.</p>
+              <button id="room-stop-follow" class="room-button" type="button" hidden>Stop following</button>
+              <button id="room-stand" class="room-button" type="button" hidden>Stand up</button>
+              <p class="room-chat-note">A little offline home. Tap the floor to walk, or a friend to interact.</p>
+              <p id="room-save-status" class="save-status" role="status"></p>
+              <button id="room-enter-bedroom" class="room-button" type="button">Bedroom · Roses by the window</button>
+
+            </aside>
+          </div>
+          <dialog id="room-follow-dialog" class="room-follow-dialog" aria-labelledby="room-follow-title">
+            <p class="eyebrow">An invitation for you</p><h2 id="room-follow-title">Follow Yan?</h2>
+            <p>Walk and sit together. You can stop or tap the floor to move independently.</p>
+            <div class="room-menu-actions"><button id="room-follow-accept" class="room-button" type="button">Follow Yan</button><button id="room-follow-decline" class="text-button" type="button">Stay here</button></div>
+          </dialog>
+        </section>
+<section id="bedroom-view" class="view" aria-labelledby="bedroom-title" hidden>
+          <div class="game-heading room-heading">
+            <button id="bedroom-back" class="text-button" type="button">← Living room</button>
+            <div><p class="eyebrow">Our home · Bedroom</p><h1 id="bedroom-title">玫瑰开着，我们窝在一起。</h1></div>
+            <span class="room-presence">月月 & 哥哥</span>
+          </div>
+          <div class="room-layout">
+            <div class="room-picture">
+          <div class="room-scene bedroom-scene" role="group" aria-label="玫瑰围绕的普通转角窗卧室，月月靠在哥哥怀里，两人窝在奶油樱桃被子中">
+                <img class="room-background" src="assets/bedroom/rose-corner-window-room-v1.png" alt="" aria-hidden="true" draggable="false" />
+                <img class="bedroom-cuddle" src="assets/bedroom/yueyue-yan-cuddle-preview.png" alt="" aria-hidden="true" draggable="false" />
+            <div class="bedroom-quilt-front" aria-hidden="true"></div>
+            <span id="bedroom-yan-anchor" class="bedroom-yan-anchor" aria-hidden="true"></span>
+            <div id="bedroom-speech" class="room-speech" hidden>
+              <div class="room-speech-heading"><span>哥哥</span><button type="button" aria-label="Close Yan’s speech">×</button></div>
+              <p class="room-speech-text" role="status" aria-live="polite"></p>
+            </div>
+              </div>
+            </div>
+            <aside class="room-notes bedroom-notes" aria-label="Bedroom note">
+              <p class="eyebrow">A rose for you</p><h2>把夜色留在窗边。</h2>
+              <p>玫瑰在窗边，月月在怀里。</p>
+              <p>掖好樱桃小被子，陪你慢慢看月亮。</p>
+            </aside>
+          </div>
+        </section><div hidden><button id="enter-park"></button><button id="enter-home"></button><button id="park-back-home"></button></div></main><script src="if-navigation.js"></script><script src="living-room-geometry.js"></script><script src="living-room-speech.js"></script><script src="living-room-state.js"></script><script src="living-room-storage.js"></script><script src="living-room-speech-view.js"></script><script src="living-room-companion-controls.js"></script><script src="living-room.js"></script></body></html>

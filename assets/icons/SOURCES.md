@@ -20,3 +20,10 @@ Clear is a custom translucent presentation, not an official Apple Clear icon pac
 Changes: remove colored tile backgrounds; retain handset and message-bubble path geometry; turn the Photos petals into translucent white outlines; retain the two Settings gear paths in white at a smaller scale. Glass tile color, highlights and backdrop blur are CSS in icon-themes.css. The original IF tomato glyph is kept and recolored in Clear mode. No additional license grant is inferred from public availability.
 
 The lock-screen clock uses the same Georgia / Times New Roman serif family as the IF ad in D:/Yueyue, with the actual device time and an English date. It does not copy the ad's fixed sample time.
+
+## 2026-10-25 Contacts and PlayTogether
+
+- `apple-contacts.png`: unmodified 60 × 60 Apple Contacts icon, downloaded from https://ipcdn-web.apple.com/assets/v2/web/0dd200bf-19a8-4d72-be65-4676cc8529de via https://support.apple.com/en-ca/guide/iphone/iph89a9c71d8/ios. Same local-prototype source boundary as the four original Apple PNGs above.
+- `clear-contacts.svg`: custom translucent address-book glyph. `apple-contacts.svg` is its retained local vector design study, not official Apple artwork or the Classic runtime icon.
+- `classic-playtogether.svg` / `clear-playtogether.svg`: IF-original house-and-heart glyphs within the existing rounded tile system. They are not Apple app icons.
+- Both new apps appear in the Settings theme previews. All artwork loads locally, without runtime downloads.

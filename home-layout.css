@@ -2,6 +2,7 @@
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: hidden; padding-bottom: 4px; }
 .home-content { flex: 1; min-height: 0; overflow: clip; }
 .app-row-space { height: calc(var(--app-size) + 24px); margin-block: 10px; }
+.app-grid-secondary { margin-inline: -4px; margin-top: 10px; align-content: start; }
 .home-intro { margin: 6px 0 17px; flex-shrink: 0; }
 .home-intro h2 { margin: 0 0 8px; }
 .home-date { margin: 0; }

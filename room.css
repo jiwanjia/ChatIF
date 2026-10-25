@@ -7,9 +7,12 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; 
 .room-camera { position: absolute; inset: 0; transform-origin: 50% 65%; transition: transform 1.6s cubic-bezier(.2,.7,.2,1), filter 1.6s; }
 .room-picture { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100cqh * .529)); aspect-ratio: 912 / 1724; transform: translate(-50%, -50%); }
 .room-art { position: absolute; width: 100%; height: 100%; }
+.room-picture::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 82% 30%,#fffef7ad, #f8faf150 38%,transparent 75%),linear-gradient(130deg,#fffcf54d,transparent 65%); }
+[data-time="night"] .room-picture::after { opacity: .2; }
+[data-time="dusk"] .room-picture::after { opacity: .65; }
 [data-time="night"] .room-art { filter: brightness(.52) saturate(.85); }
 [data-time="dusk"] .room-art { filter: brightness(.86); }
-.window-sky { position: absolute; left: 14.583%; top: 13.457%; width: 71.491%; height: 38.689%; object-fit: cover; clip-path: url(#window-panes); opacity: .86; }
+.window-sky { position: absolute; left: 14.583%; top: 13.457%; width: 71.491%; height: 38.689%; object-fit: cover; clip-path: url(#window-panes); opacity: .86; filter: saturate(.72) contrast(.9); }
 .sky-mask { position: absolute; }
 .doorway { position: absolute; inset: 0; pointer-events: none; }
 .door { position: absolute; top: 0; width: 50.5%; height: 100%; background: url("assets/door.svg") center / 100% 100%; transition: transform 1.15s cubic-bezier(.65,0,.25,1); }

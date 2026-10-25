@@ -14,10 +14,14 @@
   <link rel="stylesheet" href="messages.css">
   <link rel="stylesheet" href="calls.css">
   <link rel="stylesheet" href="album.css">
+  <link rel="stylesheet" href="contacts.css">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js"}}</script>
   <script src="icon-theme.js" defer></script>
   <script src="anniversary.js" defer></script>
   <script src="messages-view.js" defer></script>
+  <script src="contacts-store.js" defer></script>
+  <script src="contacts-view.js" defer></script>
+  <script src="contacts.js" defer></script>
   <script src="messages.js" defer></script>
   <script src="calls.js" defer></script>
   <script src="album.js" defer></script>
@@ -27,7 +31,7 @@
   <main class="little-room" data-phase="closed" data-time="day" data-icon-theme="classic">
     <div class="room-camera" aria-hidden="true">
       <div class="room-picture">
-        <img class="room-art" src="assets/mint-room-soft-v5.png" alt="">
+        <img class="room-art" src="assets/mint-room-soft-v6.png" alt="">
         <img class="window-sky" src="assets/sky-day.jpg" alt="">
       </div>
       <svg class="sky-mask" width="0" height="0"><defs><clipPath id="window-panes" clipPathUnits="objectBoundingBox">
@@ -69,7 +73,10 @@
         <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><img class="classic-glyph" src="assets/icons/apple-photos.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-photos.svg" alt="" width="60" height="60"></span><span>Photo</span></button>
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
       </div>
-      <div class="app-row-space" aria-hidden="true"></div>
+      <div class="app-row-space app-grid app-grid-secondary" aria-label="More apps">
+        <button class="app" type="button" data-app="contacts"><span class="app-icon icon-contacts"><img class="classic-glyph" src="assets/icons/apple-contacts.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-contacts.svg" alt="" width="60" height="60"></span><span>Contacts</span></button>
+        <button class="app" type="button" data-app="playtogether"><span class="app-icon icon-playtogether"><img class="classic-glyph" src="assets/icons/classic-playtogether.svg" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-playtogether.svg" alt="" width="60" height="60"></span><span>PlayTogether</span></button>
+      </div>
       <section class="music-widget" aria-label="Music player preview">
         <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
         <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">No track loaded · Preview</span><div class="music-progress" role="img" aria-label="Playback progress preview"><i></i></div><div class="music-controls"><span>0:00</span><span>—:—</span></div></div>

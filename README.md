@@ -72,3 +72,16 @@ album.js/css负责页面与照片，album-scene.js负责Three.js渲染、封面�
 WebGL降级也保留中间照片/底部半圆书脊轮廓和点书收回。Three.js额外精确复用同版本RoomEnvironment.js，缎面反射与normal map/环境纹理/位图在退出时释放。Phone/房间柔光/门/天空没有改动。最新验证为62项四尺寸布局/交互/触屏/导图/降级检查及10项转动/暂停/键盘/快速退出检查，共72项；此前66/12以及旧版133项记录为历史版本，不作为最新展开形状验收。
 
 2026-10-23 大本本页进一步精简（当前）：闭合页只保留3D本本和Little things, softly kept.，其余本页标题/日期/顶栏/Open/Add/说明及封面文字隐藏或撤下；点击本本展开后沿原半圆书脊/独立照片交互。花边改96组六瓣镂空小花、花心与细连接线/双边细波浪，合成同一FineFloralLace网格；粗缎褶边宽度降至原约四成，刺绣线变细。模型当前5445960字节/66节点，25拱页/软垫/正常3D转动保持。320/390十项定向检查通过，闭合可见文字精确等于指定句，开合后恢复亦一致；截图已看，可见预览更新。
+
+
+## 2026-10-25 Contacts and offline home
+
+Contacts是独立的本机小机通讯录：创建/编辑名字、介绍、中心裁切头像、全局提示词及每人独立提示词，可关闭全局词并预览实际顺序。API类型/地址/模型仅存配置；Key仅本次页面会话保留、不写localStorage，Check connection明确离线且不发请求。Agent/真实API留待APK前单独确定。
+
+contacts-store.js负责本机资料/提示词及按UUID隔离的历史和草稿；contacts-view.js负责安全模板；contacts.js负责表单、头像和导航；contacts.css负责简洁奶白/鼠尾草绿页面。Contacts点Message进入原Messages，新联系人独立窗口，明确模拟回复；自建联系人历史/草稿可刷新恢复，旧样例保持。编辑草稿离开App后保留，Save/Cancel明确生效；存储失败显示警告并保留当次数据。头像支持PNG/JPEG/WebP、8MB上限并中心裁切到192px。
+
+主屏原留白第二行加入Contacts与PlayTogether，Classic/Clear及Settings预览一致。Contacts Classic采用Apple官方图标，其余新图标来源见assets/icons/SOURCES.md。PlayTogether只搬原客厅/卧室，见assets/playtogether/README.md及来源指纹；没有新游戏/后端/公网房间或聊天接线。
+
+房间改用mint-room-soft-v6.png，并在room.css增加静态散射光与轻微天空降饱和/对比度；夜间光层较弱。原门/四张天空/窗格几何/相册保持。参考.local/style.jpg保持私有，完整内置imagegen提示词追加assets/ART.md。
+
+68项有效Chromium定向检查通过（25流程、31布局/相邻/小屋、12边界）；320/390/375短屏与1440、两套主题及昼/暮/夜截图已检查。0页面异常/网络写入/真实模型请求。补光后另核原窗掩模/夜间光层和截图。可见rp-phone沿既有https://if-preview.test/静态路由展示；4181未启动，无安装/服务改动/部署/APK。手机Safari及Android实机未验。计划docs/2026-10-25-contacts-and-home.md。

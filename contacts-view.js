@@ -1,0 +1,50 @@
+/* Safe, small templates for the Contacts notebook. */
+(() => {
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const glyph = name => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${{
+    plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m14 5-7 7 7 7"/>',
+    tune: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="16" cy="17" r="3" fill="currentColor"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/>',
+    message: '<path d="M4 4h16v13H9l-5 4z"/>', search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>'
+  }[name]}</svg>`;
+  const button = (action, label, icon, extra = '') => `<button type="button" class="contacts-icon-button" data-contact-action="${action}" aria-label="${label}" ${extra}>${glyph(icon)}</button>`;
+  function avatar(contact, className = '') {
+    return `<span class="contacts-avatar ${className}" aria-hidden="true">${contact.avatar ? `<img src="${escape(contact.avatar)}" alt="">` : contact.name ? escape(Array.from(contact.name)[0]) : glyph('person')}</span>`;
+  }
+  function list(contacts) {
+    return `<section class="contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">YOUR LITTLE CIRCLE</p><h2>Contacts<span>.</span></h2></div><div class="contacts-tools">${button('global', 'Global prompt', 'tune')}${button('new', 'New contact', 'plus')}</div></header>
+      <div class="contacts-scroll"><p class="contacts-intro">A familiar name.<br><i>A world of their own.</i></p>
+      <label class="contacts-search">${glyph('search')}<input type="search" placeholder="Find someone" aria-label="Search your contacts"></label>
+      <div class="contacts-section-label"><span>YOUR CONTACTS</span><span>${String(contacts.length).padStart(2, '0')}</span></div>
+      <div class="contacts-list">${contacts.map(contact => `<button type="button" class="contacts-row" data-contact-id="${contact.id}">${avatar(contact)}<span><strong>${escape(contact.name)}</strong><small>${escape(contact.caption || 'A little world, ready to begin.')}</small></span><b aria-hidden="true">›</b></button>`).join('')}</div>
+      <div class="contacts-empty" ${contacts.length ? 'hidden' : ''}><span class="contacts-empty-art">${glyph('person')}</span><h3>Make room for someone.</h3><p>A name, a face, a little personality.<br>Their own conversation starts here.</p><button type="button" class="contacts-primary" data-contact-action="new">Create a contact ${glyph('plus')}</button></div>
+      <p class="contacts-no-match" hidden>No contacts found.</p><p class="contacts-footnote">Saved on this device · Offline preview</p></div><p class="contacts-status" role="status"></p></section>`;
+  }
+  function detail(contact) {
+    return `<section class="contacts-shell"><div class="contacts-toolbar">${button('list', 'Back to contacts', 'back')}<span>CONTACT CARD</span><button type="button" class="contacts-text-button" data-contact-action="edit">Edit</button></div><div class="contacts-scroll">
+      <div class="contacts-profile">${avatar(contact, 'contacts-avatar-large')}<h2>${escape(contact.name)}</h2><p>${escape(contact.caption || 'A little world of their own.')}</p><button type="button" class="contacts-primary" data-contact-action="message">${glyph('message')} Message</button></div>
+      <div class="contacts-paper"><span class="contacts-section-label">CONNECTION</span><dl><dt>Provider</dt><dd>${escape(contact.provider === 'compatible' ? 'Compatible API' : contact.provider)}</dd><dt>Model</dt><dd>${escape(contact.model || 'Not set')}</dd><dt>Status</dt><dd><span class="contacts-status-dot"></span> Offline preview</dd></dl></div>
+      <div class="contacts-paper"><span class="contacts-section-label">INSTRUCTIONS</span><p>${contact.useGlobal ? 'Global prompt + contact prompt' : 'Contact prompt only'}</p><button type="button" class="contacts-text-button" data-contact-action="preview">Preview instructions <span aria-hidden="true">↗</span></button></div>
+      <p class="contacts-footnote">Only this contact’s history is used in their window.</p></div><p class="contacts-status" role="status"></p></section>`;
+  }
+  function field(label, name, value, placeholder = '', options = '') {
+    return `<label class="contacts-field"><span>${label}</span><input name="${name}" value="${escape(value)}" placeholder="${placeholder}" ${options}></label>`;
+  }
+  function editor(contact) {
+    return `<form class="contacts-shell contacts-form"><div class="contacts-toolbar"><button type="button" class="contacts-text-button" data-contact-action="cancel">Cancel</button><span>${contact.id ? 'EDIT CONTACT' : 'NEW CONTACT'}</span><button class="contacts-text-button" type="submit">Save</button></div><div class="contacts-scroll">
+      <div class="contacts-avatar-editor"><label class="contacts-upload">${avatar(contact, 'contacts-avatar-large')}<span>Choose photo</span><input name="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose contact photo"></label></div>
+      <section class="contacts-paper">${field('Name', 'name', contact.name, 'A name to remember', 'required maxlength="60" autocomplete="off"')}${field('About', 'caption', contact.caption, 'A little introduction', 'maxlength="180"')}</section>
+      <details class="contacts-paper" open><summary>Personality <span>01</span></summary><label class="contacts-switch"><span>Use global prompt</span><input name="useGlobal" type="checkbox" ${contact.useGlobal !== false ? 'checked' : ''}></label><label class="contacts-field"><span>Contact prompt</span><textarea name="prompt" rows="5" maxlength="20000" placeholder="Who are they? How do they speak?">${escape(contact.prompt)}</textarea></label></details>
+      <details class="contacts-paper"><summary>API connection <span>02</span></summary><label class="contacts-field"><span>API type</span><select name="provider"><option value="compatible" ${contact.provider === 'compatible' ? 'selected' : ''}>Compatible API</option><option value="anthropic" ${contact.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${contact.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label>
+      ${field('Base URL', 'baseUrl', contact.baseUrl, 'https://api.example.com/v1', 'type="url" maxlength="500"')}${field('Model ID', 'model', contact.model, 'Enter a model ID', 'maxlength="150"')}${field('API Key · this session only', 'apiKey', '', 'Not saved on this device', 'type="password" autocomplete="off"')}
+      <button type="button" class="contacts-secondary" data-contact-action="test">Check connection</button><p class="contacts-test-status" role="status">Offline preview. No request will be sent.</p></details>
+      <p class="contacts-footnote">Your edits stay here until you save or cancel.</p></div><p class="contacts-status" role="status"></p></form>`;
+  }
+  function global(prompt) {
+    return `<form class="contacts-shell contacts-global"><div class="contacts-toolbar"><button type="button" class="contacts-text-button" data-contact-action="cancel">Cancel</button><span>GLOBAL PROMPT</span><button type="submit" class="contacts-text-button">Save</button></div><div class="contacts-scroll"><div class="contacts-editor-title"><p class="contacts-kicker">A COMMON THREAD</p><h2>In your words.</h2><p>The things you want your contacts to know.<br>Each contact can choose to use this prompt.</p></div><label class="contacts-field"><span>Global prompt</span><textarea name="globalPrompt" rows="12" maxlength="20000" placeholder="Write your shared instructions here…">${escape(prompt)}</textarea></label><p class="contacts-footnote">Shared instructions. Separate conversations.<br>Changes apply to future messages.</p></div><p class="contacts-status" role="status"></p></form>`;
+  }
+  function preview(contact, global) {
+    return `<section class="contacts-shell"><div class="contacts-toolbar">${button('detail', 'Back to contact', 'back')}<span>INSTRUCTION PREVIEW</span><span></span></div><div class="contacts-scroll"><div class="contacts-editor-title"><h2>What they’ll read.</h2><p>${escape(contact.name)} · Instructions in order</p></div>${contact.useGlobal ? `<section class="contacts-paper"><span class="contacts-section-label">01 · GLOBAL PROMPT</span><pre>${escape(global || 'No global prompt yet.')}</pre></section>` : ''}<section class="contacts-paper"><span class="contacts-section-label">${contact.useGlobal ? '02' : '01'} · CONTACT PROMPT</span><pre>${escape(contact.prompt || 'No contact prompt yet.')}</pre></section><p class="contacts-footnote">Only this contact’s messages would follow.<br>Nothing is sent in this preview.</p></div></section>`;
+  }
+  window.IFContactsView = { list, detail, editor, global, preview, avatar, escape };
+})();

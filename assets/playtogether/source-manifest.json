@@ -1,0 +1,96 @@
+{
+  "source": "D:/together-game-mcp",
+  "date": "2026-10-25T14:34:48+09:00",
+  "files": [
+    {
+      "path": "assets/bedroom/rose-corner-window-room-v1.png",
+      "source_sha256": "a4bc17d93ee350e427ed7cce07eb430ba72f999466aeffd014205842132ada7d",
+      "if_sha256": "a4bc17d93ee350e427ed7cce07eb430ba72f999466aeffd014205842132ada7d"
+    },
+    {
+      "path": "assets/bedroom/yueyue-yan-cuddle-preview.png",
+      "source_sha256": "43e6fdf1ddb2944b75fd1bcb3c5e8c61e39741764a65a91b5ba4c65d9390f5ba",
+      "if_sha256": "43e6fdf1ddb2944b75fd1bcb3c5e8c61e39741764a65a91b5ba4c65d9390f5ba"
+    },
+    {
+      "path": "assets/living-room/room.png",
+      "source_sha256": "4e49bdc1a6650ea90575aa2b2dd3c49607f01cef85b41445c82fe23a5715842d",
+      "if_sha256": "4e49bdc1a6650ea90575aa2b2dd3c49607f01cef85b41445c82fe23a5715842d"
+    },
+    {
+      "path": "assets/living-room/seated-handhold.png",
+      "source_sha256": "43341207186a6a93e9a1366d285c33c8ed668788ad2ab9f24836e52ce388151e",
+      "if_sha256": "43341207186a6a93e9a1366d285c33c8ed668788ad2ab9f24836e52ce388151e"
+    },
+    {
+      "path": "assets/living-room/yan-poses.png",
+      "source_sha256": "06e41e84ea03079bd4548315465e298fae4620d6b561256bb49533f96bd059e9",
+      "if_sha256": "06e41e84ea03079bd4548315465e298fae4620d6b561256bb49533f96bd059e9"
+    },
+    {
+      "path": "assets/living-room/yu-poses-v1.png",
+      "source_sha256": "c942d365392206f878eb897941ca6cfbe8e19dc5795d6cee54472c42524ab5d2",
+      "if_sha256": "c942d365392206f878eb897941ca6cfbe8e19dc5795d6cee54472c42524ab5d2"
+    },
+    {
+      "path": "assets/living-room/yueyue-poses-upright.png",
+      "source_sha256": "de1f77fb252a864ae20881da4a4bc98ba931ce6e773d114c83b4e37d596c395a",
+      "if_sha256": "de1f77fb252a864ae20881da4a4bc98ba931ce6e773d114c83b4e37d596c395a"
+    },
+    {
+      "path": "bedroom.css",
+      "source_sha256": "b96feb5c940bb0c6d7e536ce1e8ee49ba2a1b36c113825594288fa8ee646509c",
+      "if_sha256": "b96feb5c940bb0c6d7e536ce1e8ee49ba2a1b36c113825594288fa8ee646509c"
+    },
+    {
+      "path": "index.html",
+      "source_sha256": "83909c0fa484192265ec097bab0a883942c90bbcb91e651fd9e71a6630972bcc",
+      "if_sha256": "f8687806e573731b698a0996442115e15f3ad15ceeec3026392ac59aed79afb0"
+    },
+    {
+      "path": "living-room-companion-controls.js",
+      "source_sha256": "0f51f50e4bd09668ab413ff37d7bd16efdc044ffee271b6ecc85323289f6770f",
+      "if_sha256": "0f51f50e4bd09668ab413ff37d7bd16efdc044ffee271b6ecc85323289f6770f"
+    },
+    {
+      "path": "living-room-geometry.js",
+      "source_sha256": "6745f9d20a4de39c582ddbf00b7e7830da2f3bea4ed0db040393d6ecf9102790",
+      "if_sha256": "5543b738654c8403fc6a41421e264ad26e0bbf2a9dc945073e83172d244e796f"
+    },
+    {
+      "path": "living-room-speech-view.js",
+      "source_sha256": "65de27a803cf1fd16b6010f3398e1ed00ef17254ca76d4bf9e23e477266000bb",
+      "if_sha256": "65de27a803cf1fd16b6010f3398e1ed00ef17254ca76d4bf9e23e477266000bb"
+    },
+    {
+      "path": "living-room-speech.js",
+      "source_sha256": "fdcf183643879291320abcad91dc69c30cbb6a95174c57d165e8ecdacd3c911a",
+      "if_sha256": "fdcf183643879291320abcad91dc69c30cbb6a95174c57d165e8ecdacd3c911a"
+    },
+    {
+      "path": "living-room-state.js",
+      "source_sha256": "299b7fc682b69f76c99071e085adafa7d8f34132d1de3ad611cce28efb5859cd",
+      "if_sha256": "9fa9db22c443a58f1b866210f570b293ddcd8b21d3a035d2f709eecdc92c3b5a"
+    },
+    {
+      "path": "living-room-storage.js",
+      "source_sha256": "11dcc8ee0059e0e7b5c3f93c289250b411bb352a03719b5aeec3aa9115311ce8",
+      "if_sha256": "f3bca45a7a3a4edabe0553f78c842a6bd82a2337225d9a6079c3823872d1ff6d"
+    },
+    {
+      "path": "living-room.css",
+      "source_sha256": "ad93172c69d53bb0a3a3f10b5fda8627bc36e3b8b3f2c835de44ec025a95e8ca",
+      "if_sha256": "ad93172c69d53bb0a3a3f10b5fda8627bc36e3b8b3f2c835de44ec025a95e8ca"
+    },
+    {
+      "path": "living-room.js",
+      "source_sha256": "c1fb04e13bf195c359e138588ea6aeae3d596a0a57bd24efbc78a4ab866a2f92",
+      "if_sha256": "760f5066cb9238fc85fdfc6d735cdfe5c0c471c08b8a43a0059d862488f3cb79"
+    },
+    {
+      "path": "styles.css",
+      "source_sha256": "b914070d8073a82f6f5d9648ca3bf232579e752a21eaa1bd3d5502e6990664e9",
+      "if_sha256": "b914070d8073a82f6f5d9648ca3bf232579e752a21eaa1bd3d5502e6990664e9"
+    }
+  ]
+}

@@ -63,10 +63,13 @@ const previews = {
   phone: '',
   messages: '',
   photo: '',
+  contacts: '',
+  playtogether: '<iframe class="together-frame" title="PlayTogether · Our little home" src="assets/playtogether/index.html#home"></iframe>',
   tomatoclock: '<p class="eyebrow">ONE THING AT A TIME</p><h2>番茄钟</h2><p class="panel-subtitle">一小段时间，只做一件事。</p><div class="timer-face"><time>25:00</time></div><p class="timer-state" aria-live="polite">准备好，就开始。</p><div class="timer-presets" aria-label="专注时长"><button data-minutes="15" aria-pressed="false">15 分钟</button><button data-minutes="25" aria-pressed="true">25 分钟</button><button data-minutes="45" aria-pressed="false">45 分钟</button></div><div class="timer-actions"><button class="timer-toggle">开始专注</button><button class="timer-reset">复位</button></div><p class="panel-note">交互预览 · 暂不实际计时或控制设备</p>'
 };
 
 function openApp(button) {
+  window.IFContacts.unmount();
   window.IFMessages.unmount();
   window.IFAlbum.unmount();
   window.IFCalls.unmount();
@@ -75,7 +78,7 @@ function openApp(button) {
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
-  const titles = { messages: 'Messages', phone: 'Phone', photo: 'Photo' };
+  const titles = { messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether' };
   backButton.textContent = titles[button.dataset.app] ? '‹ Home' : '‹ 主屏';
   appPanel.querySelector('.panel-header > span').textContent = titles[button.dataset.app] || '界面预览';
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
@@ -85,13 +88,19 @@ function openApp(button) {
   if (button.dataset.app === 'messages') window.IFMessages.mount(panelContent);
   if (button.dataset.app === 'phone') window.IFCalls.mount(panelContent);
   if (button.dataset.app === 'photo') window.IFAlbum.mount(panelContent);
+  if (button.dataset.app === 'contacts') window.IFContacts.mount(panelContent, id => {
+    openApp(document.querySelector('[data-app="messages"]'));
+    window.IFMessages.mount(panelContent, id);
+  });
 }
 
 function closeApp() {
+  window.IFContacts.unmount();
   window.IFMessages.unmount();
   window.IFAlbum.unmount();
   window.IFCalls.unmount();
   appPanel.hidden = true;
+  panelContent.querySelector('.together-frame')?.remove();
   phoneHome.classList.remove("is-app-open");
   [...phoneHome.children].forEach(element => { element.inert = false; });
   activeAppButton?.focus({ preventScroll: true });
@@ -166,6 +175,7 @@ backButton.addEventListener('click', closeApp);
 document.querySelectorAll('[data-app]').forEach(button => button.addEventListener('click', () => openApp(button)));
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || room.dataset.phase !== 'open') return;
+  if (!appPanel.hidden && appPanel.dataset.app === 'contacts' && window.IFContacts.back()) return;
   if (!appPanel.hidden && appPanel.dataset.app === 'messages' && window.IFMessages.back()) return;
   if (!appPanel.hidden) closeApp();
   else closeRoom();

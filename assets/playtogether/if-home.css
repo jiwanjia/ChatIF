@@ -1,0 +1,26 @@
+html { min-width: 0; background: #f6f3eb; scrollbar-width: thin; scrollbar-color: #b8c3ab66 transparent; }
+body { min-height: 100svh; background: #f6f3eb; color: #64715e; }
+.page-shell { padding: 24px 14px; }
+.if-home-heading { text-align: center; margin-bottom: 25px; }
+.if-home-heading > span { font-size: 7px; letter-spacing: 2.8px; color: #96a18c; }
+.if-home-heading p { font: italic 30px Georgia,serif; margin: 12px 0 8px; }
+.if-home-heading small { font-size: 9px; color: #a0a28f; }
+.room-layout { display: flex; flex-direction: column; gap: 18px; }
+.room-picture { width: 100%; }
+.game-heading { margin: 0 0 14px; gap: 7px; }
+.room-heading h1, .room-presence, .room-heading .eyebrow { display: none; }
+.room-heading { display: block; }
+.room-scene { border-radius: 17px; }
+.room-notes { width: 100%; padding: 18px; border-radius: 17px; background: #fffcf780; border: 1px solid #e2e4d7; }
+.room-notes > .eyebrow, .room-notes > h2, .room-notes > p:not(#room-status):not(.save-status):not(.room-yu-destination-note):not(.room-chat-note), .room-positions { display: none; }
+.room-notes > #room-status { font-size: 11px; line-height: 1.8; }
+.room-chat-note, .save-status { font-size: 9px; line-height: 1.8; color: #9a9e8c; }
+.room-button { font-size: 11px; padding: 10px 12px; color: #62785f; background: #edf0e5; border-color: #d7dfce; }
+.room-name { font-size: 8px; }
+.room-menu { padding: 13px; }.room-menu-actions { gap: 7px; }
+.room-menu-heading { font-size: 11px; }
+.text-button { font-size: 11px; }
+.bedroom-notes { display: none; }
+.room-follow-dialog { max-width: calc(100% - 28px); padding: 20px; }
+.room-follow-dialog h2 { font-size: 20px; }
+.room-follow-dialog p { font-size: 12px; line-height: 1.8; }

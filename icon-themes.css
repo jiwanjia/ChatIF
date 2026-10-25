@@ -24,8 +24,8 @@
 .theme-choice:has(input:focus-visible) { outline: 2px solid #536e57; outline-offset: 4px; }
 .theme-choice input { position: absolute; top: 15px; right: 10px; width: 15px; height: 15px; accent-color: #637e65; margin: 0; }
 .theme-choice-title { display: block; font-size: 12px; padding-right: 18px; }
-.theme-preview { display: grid; grid-template-columns: repeat(2,32px); gap: 9px; justify-content: center; padding: 21px 0 16px; }
-.theme-preview-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; overflow: hidden; }
+.theme-preview { display: grid; grid-template-columns: repeat(3,28px); gap: 7px; justify-content: center; padding: 21px 0 16px; }
+.theme-preview-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; overflow: hidden; }
 .theme-preview-icon img { display: block; width: 100%; height: 100%; }
 [data-preview-theme="clear"] { background: linear-gradient(145deg,#b5c9b7,#9db4a5); }
 [data-preview-theme="clear"]:has(input:checked) { background: linear-gradient(145deg,#bfd1be,#a6beab); }
