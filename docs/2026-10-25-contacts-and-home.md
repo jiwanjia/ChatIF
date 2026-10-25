@@ -56,3 +56,13 @@
 - 13项附加检查通过：实际CDP触摸长按换格/卡片改高、Esc取消后松手不误开、两个存储失败提示可见、损坏档回退、减少动画、0页面异常。先前25项纯布局结果属于加交互前，不重复累计。
 - 小屏自然卡片高度曾挤到播放器，已按实际底栏预算限制基准并紧凑排版；Esc取消后松手会误打开App的问题已修并验证。无各App逻辑/聊天API/后台/图片改动。
 - 原rp-phone文件选择窗口保留；if-layout headed Chrome新预览停390×844默认上四格/底三格、星星/两排歌词空白，测试顺序/高度存档仅从本轮独立上下文精确清除。JS语法和差异检查通过；Git回执记DEVLOG。
+
+### Correction: player and lyrics share two rows total
+
+月月更正播放器整体只占两排App高度，非“另留两排空白再加播放器”；前述空白方案为误解，保留历史但以本节为当前契约。index.html把lyrics-space与music-widget包在同一music-area，home-layout.css限制两者合计为两排完整App高度，歌词只占播放器上方剩余部分。card-height.js沿实际底栏预算释放后的空间允许向下扩一整排；保留现有档位、本机保存、底栏星星和App换格，不改数据/API。只验四尺寸总高、真实向下拖扩档/向上恢复/刷新、播放器与底栏/卡片边界及截图，不重复其他App业务测试。
+
+
+### Player footprint correction verified 2026-10-25T15:14:38+09:00
+
+- 13项定向通过：390实际下拖220→299px（79px=一排App）、刷新保持、向上恢复；四尺寸播放器+歌词合计两排且卡片/播放器/底栏不重叠，0页面异常；展开390与320截图已看。
+- 原if.appOrder与联系人数据不改；高度测试前记录原if.cardRows，测试结束恢复原值。原rp-phone窗口保持，本轮if-layout加载新布局。仅index.html/home-layout.css/card-height.js及本节/README改动；Git终局记DEVLOG。

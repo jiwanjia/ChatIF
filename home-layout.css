@@ -1,7 +1,8 @@
 /* Shared home: consistent app sizes and an anniversary card. */
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: hidden; padding-bottom: 4px; }
 .home-content { flex: 1; min-height: 0; overflow: clip; }
-.lyrics-space { height: calc(var(--app-size) * 2 + 48px); margin-block: 10px; }
+.music-area { display: flex; flex-direction: column; height: calc(var(--app-size) * 2 + 48px); margin-top: 10px; }
+.lyrics-space { flex: 1; min-height: 0; }
 .home-intro { margin: 6px 0 17px; flex-shrink: 0; }
 .home-intro h2 { margin: 0 0 8px; }
 .home-date { margin: 0; }
@@ -90,7 +91,7 @@
   .anniversary-counter { margin-top: 6px; }.anniversary-days { font-size: 34px; }
   .anniversary-unit { font-size: 10px; margin-top: 3px; }.anniversary-edit { margin-top: 5px; padding-block: 4px; }
   .app-grid { margin-top: 10px; }
-  .lyrics-space { margin-block: 5px; }
+  .music-area { margin-top: 5px; }
   .music-widget { margin-top: 0; min-height: 54px; grid-template-columns: 54px minmax(0,1fr) 44px; column-gap: 10px; }
   .music-widget .cd-disc { width: 54px; height: 54px; }.music-name { font-size: 15px; }
   .home-bottom { margin-top: 0; }.dock { padding-block: 8px; }
@@ -107,7 +108,7 @@
   .anniversary-days { font-size: 26px; }.anniversary-unit { font-size: 9px; margin-top: 2px; }
   .anniversary-edit { margin-top: 3px; font-size: 8px; padding-block: 3px; }
   .app-grid { margin-top: 6px; }
-  .lyrics-space { margin-block: 3px; }
+  .music-area { margin-top: 3px; }
   .app-grid .app-icon, .dock .app-icon { border-radius: 13px; }
   .music-widget { min-height: 44px; grid-template-columns: 44px minmax(0,1fr) 44px; }.music-widget .cd-disc { width: 44px; height: 44px; }
   .music-name { font-size: 13px; margin-bottom: 4px; }
