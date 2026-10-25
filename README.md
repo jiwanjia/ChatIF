@@ -85,3 +85,14 @@ contacts-store.js负责本机资料/提示词及按UUID隔离的历史和草稿�
 房间改用mint-room-soft-v6.png，并在room.css增加静态散射光与轻微天空降饱和/对比度；夜间光层较弱。原门/四张天空/窗格几何/相册保持。参考.local/style.jpg保持私有，完整内置imagegen提示词追加assets/ART.md。
 
 68项有效Chromium定向检查通过（25流程、31布局/相邻/小屋、12边界）；320/390/375短屏与1440、两套主题及昼/暮/夜截图已检查。0页面异常/网络写入/真实模型请求。补光后另核原窗掩模/夜间光层和截图。可见rp-phone沿既有https://if-preview.test/静态路由展示；4181未启动，无安装/服务改动/部署/APK。手机Safari及Android实机未验。计划docs/2026-10-25-contacts-and-home.md。
+
+
+## 2026-10-25 Home arrangement and card height
+
+主屏默认上排Phone / Photo / Tomato Clock / PlayTogether，底部Messages / Settings / Contacts，两侧小星星恢复。播放器上方保留两排完整App高度的空白，用于后续歌词；歌词抓取/播放和更多App第二页仍未实现。
+
+长按任意App约半秒进入整理模式，图标轻晃；拖到上四格或底三格吸附，同区排序、跨区互换，点Done退出。顺序以if.appOrder保存在本机，重载恢复；存储不可用仍可当次调整并有提示。键盘聚焦App后Shift+F10进入、方向键换格、Esc退出；减少动态效果不晃动。app-layout.js仅负责这一交互，不改各App内部。
+
+卡片不换位置。拖动双头像卡片下沿的小横条，按一排完整App（图标+标签）高度收放；card-height.js将档位存在if.cardRows。缩小后内部紧凑显示头像和纪念日；可调范围以不遮挡两排歌词/播放器/固定底栏为准，矮屏可能没有额外档位，此时明确提示。聚焦横条可用上下键，Home/End到当前边界。
+
+37项本轮定向检查通过（24布局/拖放/卡片与13真实触摸/错误路径），正常动画四尺寸截图已看；包含取消拖动后松手不误开App、刷新恢复、存储失败可见提示和减少动画。原rp-phone用户文件选择窗口保持不动，另开if-layout可见预览验收并停390×844默认布局。API/后端/图像/既有本机联系人数据不改；Safari/Android实机未验。

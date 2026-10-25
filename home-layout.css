@@ -1,12 +1,11 @@
 /* Shared home: consistent app sizes and an anniversary card. */
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: hidden; padding-bottom: 4px; }
 .home-content { flex: 1; min-height: 0; overflow: clip; }
-.app-row-space { height: calc(var(--app-size) + 24px); margin-block: 10px; }
-.app-grid-secondary { margin-inline: -4px; margin-top: 10px; align-content: start; }
+.lyrics-space { height: calc(var(--app-size) * 2 + 48px); margin-block: 10px; }
 .home-intro { margin: 6px 0 17px; flex-shrink: 0; }
 .home-intro h2 { margin: 0 0 8px; }
 .home-date { margin: 0; }
-.companion-card { --portrait-size: 80px; height: min(clamp(280px,35.5cqh,340px), calc(100cqh - 381px - var(--app-size) - var(--app-size) - var(--app-size))); flex-shrink: 0; position: relative; border: 1px solid #ffffff88; border-radius: 28px; background: linear-gradient(145deg,#f7f5ee8c,#e1e9df8c); box-shadow: 0 10px 24px #28403314,inset 0 1px 0 #ffffffa6; color: #3e5649; text-shadow: none; }
+.companion-card { --portrait-size: 80px; height: min(clamp(280px,35.5cqh,340px), calc(100cqh - 405px - var(--app-size) * 4)); flex-shrink: 0; position: relative; border: 1px solid #ffffff88; border-radius: 28px; background: linear-gradient(145deg,#f7f5ee8c,#e1e9df8c); box-shadow: 0 10px 24px #28403314,inset 0 1px 0 #ffffffa6; color: #3e5649; text-shadow: none; }
 .companion-cover { position: relative; height: min(40%, calc(100% - 180px)); overflow: hidden; border-radius: 27px 27px 0 0; background: #c0cebd; }
 .companion-cover img { position: absolute; top: 0; width: 56%; height: 100%; object-fit: cover; opacity: .8; filter: saturate(.65); }
 .cover-roses { left: 0; object-position: center 40%; }
@@ -30,7 +29,7 @@
 .anniversary-date { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .anniversary-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .app-grid { grid-template-rows: auto; gap: 0 7px; margin: 21px -4px 0; flex-shrink: 0; }
-.app-grid .app, .dock .app-settings { gap: 8px; font-size: 10px; letter-spacing: 0; }
+.app-grid .app, .dock .app { gap: 8px; font-size: 10px; letter-spacing: 0; }
 .app-grid .app-icon, .dock .app-icon { width: var(--app-size); height: var(--app-size); border-radius: 17px; }
 .music-widget { display: grid; grid-template-columns: 65px minmax(0,1fr) 44px; grid-template-rows: auto; column-gap: 13px; align-items: center; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; margin: 0; flex-shrink: 0; min-height: 70px; }
 .music-widget .cd-disc { width: 65px; height: 65px; }
@@ -43,9 +42,36 @@
 .music-controls { margin-top: 5px; color: inherit; font-size: 6px; }
 .music-toggle { width: 44px; height: 44px; font-size: 29px; color: #f9f6e8; }
 .home-bottom { margin-top: 0; gap: 4px; padding: 8px 0 0; flex-shrink: 0; }
-.dock { justify-content: center; gap: 48px; width: 100%; min-width: 0; border: 1px solid #ffffff52; border-radius: 24px; padding: 8px 20px; background: #eef3e52b; }
+.dock { display: grid; grid-template-columns: 7px repeat(3,minmax(0,1fr)) 7px; gap: 5px; width: 100%; min-width: 0; border: 1px solid #ffffff52; border-radius: 24px; padding: 8px 10px; background: #eef3e52b; }
+.dock .app { grid-column: auto; grid-row: auto; }
 .dock > span:first-child, .dock > span:last-child { font-size: 13px; }
 .dock .app-settings { display: flex; }
+.dock .dock-star { font-size: 10px; text-align: center; color: #fff9e5; }
+.app { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.app img { -webkit-user-drag: none; }
+.app-layout-done { margin-left: auto; border: 1px solid #fff8; border-radius: 13px; background: #f6f6e7b3; color: #536f59; padding: 5px 12px; font-size: 10px; }
+.app-layout-done[hidden] { display: none; }
+.app-layout-status.home-layout-notice { position: absolute; left: 12px; right: 12px; top: 37px; width: auto; height: auto; overflow: visible; clip-path: none; padding: 10px 13px; border: 1px solid #fff9; border-radius: 12px; background: #f6f6e8f5; color: #68785f; font-size: 10px; line-height: 1.6; z-index: 5; }
+.is-editing-apps .app-icon { animation: app-wiggle .25s ease-in-out infinite alternate; }
+.is-editing-apps .app:nth-child(even) .app-icon { animation-delay: -.13s; }
+.app-drag-source { opacity: .28; }
+.app-drop-target .app-icon { outline: 2px solid #fffbea; outline-offset: 5px; box-shadow: 0 0 0 7px #64816e55; }
+.app-drag-ghost { position: fixed; z-index: 100; transform: translate(-50%,-55%) scale(1.1); pointer-events: none; filter: drop-shadow(0 8px 10px #203b3a44); gap: 8px; font-size: 10px; color: #385246; }
+.app-drag-ghost .app-icon { width: var(--app-size); height: var(--app-size); }
+@keyframes app-wiggle { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@media (prefers-reduced-motion:reduce) { .is-editing-apps .app-icon { animation: none; outline: 1px dashed #f7f6e5; outline-offset: 3px; } }
+.card-resize-handle { position: absolute; height: 20px; width: 70px; left: calc(50% - 35px); bottom: -10px; cursor: ns-resize; touch-action: none; z-index: 1; }
+.card-resize-handle::after { content: ""; position: absolute; width: 30px; height: 3px; border-radius: 3px; left: 20px; top: 8px; background: #7d92756b; }
+.card-resize-handle:focus-visible { outline: 2px solid #7b9277; border-radius: 10px; }
+.companion-card.is-compact-card { --portrait-size: 40px; }
+.is-compact-card .companion-cover { height: 26%; }
+.is-compact-card .cover-caption { top: 8px; font-size: 10px; }
+.is-compact-card .companion-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 5px 10px 0; }
+.is-compact-card .shared-avatars { grid-column: 1; grid-row: 1 / span 2; gap: 8px; margin-top: 0; }
+.is-compact-card .anniversary-counter { grid-column: 2; grid-row: 1; margin-top: 0; }
+.is-compact-card .anniversary-days { font-size: 26px; }
+.is-compact-card .anniversary-unit { font-size: 9px; margin-top: 2px; }
+.is-compact-card .anniversary-edit { grid-column: 2; grid-row: 2; justify-self: center; margin-top: 2px; padding-block: 3px; font-size: 8px; }
 [data-time="night"] .companion-card { background: linear-gradient(145deg,#e0e9dcdb,#bbcbbcd9); }
 [data-time="night"] .music-details { color: #f0f3ec; }
 @media (max-height:780px) {
@@ -53,14 +79,18 @@
   .status-bar { height: 30px; }
   .home-intro { margin: 4px 0 5px; }
   .home-intro h2 { margin-bottom: 4px; }
-  .companion-card { --portrait-size: 50px; height: 192px; }
+  .companion-card { --portrait-size: 50px; height: clamp(130px,calc(100cqh - 510px),192px); }
   .companion-cover { height: 30%; }
   .companion-details { padding-bottom: 0; }
+  .companion-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 5px 10px 0; }
+  .shared-avatars { grid-column: 1; grid-row: 1 / span 2; gap: 8px; margin-top: 0; }
+  .anniversary-counter { grid-column: 2; grid-row: 1; }
+  .anniversary-edit { grid-column: 2; grid-row: 2; justify-self: center; }
   .cover-caption { top: 17px; }
   .anniversary-counter { margin-top: 6px; }.anniversary-days { font-size: 34px; }
   .anniversary-unit { font-size: 10px; margin-top: 3px; }.anniversary-edit { margin-top: 5px; padding-block: 4px; }
   .app-grid { margin-top: 10px; }
-  .app-row-space { margin-block: 5px; }
+  .lyrics-space { margin-block: 5px; }
   .music-widget { margin-top: 0; min-height: 54px; grid-template-columns: 54px minmax(0,1fr) 44px; column-gap: 10px; }
   .music-widget .cd-disc { width: 54px; height: 54px; }.music-name { font-size: 15px; }
   .home-bottom { margin-top: 0; }.dock { padding-block: 8px; }
@@ -69,15 +99,15 @@
   .phone-home { --app-size: 40px; }
   .home-intro { margin: 0 0 4px; }
   .home-intro h2 { font-size: 17px; }.home-date { font-size: 9px; }
-  .companion-card { --portrait-size: 40px; height: 158px; }
-  .companion-cover { height: 30%; }
+  .companion-card { --portrait-size: 36px; height: clamp(104px,calc(100cqh - 464px),158px); }
+  .companion-cover { height: 24%; }
   .cover-caption { top: 9px; font-size: 10px; }
   .shared-avatars figcaption { font-size: 9px; margin-top: 4px; }
   .anniversary-counter { margin-top: 4px; }
   .anniversary-days { font-size: 26px; }.anniversary-unit { font-size: 9px; margin-top: 2px; }
   .anniversary-edit { margin-top: 3px; font-size: 8px; padding-block: 3px; }
   .app-grid { margin-top: 6px; }
-  .app-row-space { margin-block: 3px; }
+  .lyrics-space { margin-block: 3px; }
   .app-grid .app-icon, .dock .app-icon { border-radius: 13px; }
   .music-widget { min-height: 44px; grid-template-columns: 44px minmax(0,1fr) 44px; }.music-widget .cd-disc { width: 44px; height: 44px; }
   .music-name { font-size: 13px; margin-bottom: 4px; }

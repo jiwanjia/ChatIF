@@ -29,3 +29,30 @@
 - JS syntax and diff checks passed. Browser fixtures removed only from this task's new isolated preview origin; final headed rp-phone displays empty Contacts at 390×844, Classic theme, actual local time, 0 exceptions. No server started, dependencies installed, real model calls, backend/Agent or APK added. Safari/Android hardware remains unverified.
 - Source/UI requirements and documentation audited. Implementation saved as local main@5a552bed9885a67bf4066a67255f3d47411ad262; IF has no remote. Task paths/index clean after commit, original untracked docs/chatdiscribtion.txt preserved with unchanged SHA256. HOME navigation committed/pushed on windows-current@707696e. Final receipt is documentation only.
 - Image work used the built-in imagegen once; all counts of zero model requests in browser verification refer to chat/model API requests, not this explicitly requested image edit. Generated asset and full actual prompt are in assets/mint-room-soft-v6.png and assets/ART.md.
+
+## 2026-10-25 Home layout revision
+
+月月明确要求Messages与Contacts移到底部，播放器预留两排App高度给未来向上飘的歌词；未来更多App放第二页。本次仅调整布局，歌词/联网/分页留后续，不把未来意向当成功能实现授权。
+
+- index.html：Messages、Settings、Contacts组成固定底栏；上方一排Phone、Photo、Tomato Clock、PlayTogether；播放器上方保留两排完整App高度的空白区域，不新增假歌词。
+- home-layout.css：统一底栏三个图标的尺度；按可用高度调整卡片与间距，保留一屏全显及原卡片双头像/纪念日。无App内部逻辑、图像或数据更改。
+- 只验320/390/375短屏/桌面布局、两套图标、两排空白高度、底栏三入口与返回；查看正常动画截图。只追加README/当前清单/DEVLOG实际事实，无职责/架构/启动变化时不改地图。精确提交独立main，无远端，保留用户原描述。
+
+### Additional explicit request: movable apps and stars
+
+月月要求恢复底部小星星，并支持Apple风格拖动调整App位置。本次加本机前端整理模式：长按进入、轻晃、拖放、Done退出；上四格/底三格可交换和排序，歌词两排高度保持。首次默认沿本节布局；顺序以稳定data-app标识保存本机，损坏存档回退、存储失败提示当次仍可使用。增加键盘整理入口与方向移动；不做第二页、后台/API或删除App功能。
+
+- 新app-layout.js仅负责长按/指针拖放/键盘/顺序存储；home-layout.css负责整理视觉与星星；index.html挂载脚本及Done按钮。phone.js与各App内部逻辑不变。
+- 验证真实指针长按/拖动、跨区互换、同区排序、刷新保持、Done后正常打开App、取消/错误存档/存储失败、移动端触摸，以及两套图标与原歌词空白。原rp-phone有用户文件选择窗口，保留；使用本轮if-layout可见独立预览检查。
+
+### Clarification: card height, not card position
+
+月月明确更正“上方卡片”指双头像卡片高度：拖动卡片下边缘，按一排完整App高度吸附增减，不移动卡片的位置。保留此前独立的App换格请求。增加card-height.js，仅保存高度档位；以不挤占两排歌词/播放器/固定底栏为边界，小屏无额外档位时清楚提示，不能溢出或覆盖。支持键盘上下键和刷新恢复，卡片缩小时内部紧凑排版而非裁掉头像/纪念日。验收真实拖动/档位/保存/屏幕变化与底栏边界。
+
+
+### Home arrangement verification 2026-10-25T14:58:57+09:00
+
+- 24项布局/长按鼠标拖放/跨区交换/键盘/卡片整排高度及刷新检查通过；320×568、375×667、390×844、1440×900歌词两排/卡片日期/音乐/底栏无重叠，星星均在底栏内。
+- 13项附加检查通过：实际CDP触摸长按换格/卡片改高、Esc取消后松手不误开、两个存储失败提示可见、损坏档回退、减少动画、0页面异常。先前25项纯布局结果属于加交互前，不重复累计。
+- 小屏自然卡片高度曾挤到播放器，已按实际底栏预算限制基准并紧凑排版；Esc取消后松手会误打开App的问题已修并验证。无各App逻辑/聊天API/后台/图片改动。
+- 原rp-phone文件选择窗口保留；if-layout headed Chrome新预览停390×844默认上四格/底三格、星星/两排歌词空白，测试顺序/高度存档仅从本轮独立上下文精确清除。JS语法和差异检查通过；Git回执记DEVLOG。

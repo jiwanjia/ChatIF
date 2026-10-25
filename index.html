@@ -26,6 +26,8 @@
   <script src="calls.js" defer></script>
   <script src="album.js" defer></script>
   <script src="phone.js" defer></script>
+  <script src="app-layout.js" defer></script>
+  <script src="card-height.js" defer></script>
 </head>
 <body>
   <main class="little-room" data-phase="closed" data-time="day" data-icon-theme="classic">
@@ -51,7 +53,7 @@
     </header>
     <div class="entrance-gesture" role="button" tabindex="0" aria-label="上滑或双击开门"><span class="gesture-hint">上滑 · 或双击，走进来</span></div>
     <section class="phone-home" aria-label="小手机主屏" inert>
-      <div class="status-bar"><time class="status-time"></time></div>
+      <div class="status-bar"><time class="status-time"></time><button class="app-layout-done" type="button" hidden>Done</button><span class="app-layout-status visually-hidden" role="status"></span></div>
       <div class="home-content">
       <div class="home-intro"><h2>A little time for yourself.</h2><p class="home-date"></p></div>
       <section class="companion-card" aria-label="Our little corner">
@@ -66,24 +68,22 @@
           <label class="anniversary-edit"><span class="anniversary-caption">Set our date</span><input class="anniversary-date" type="date" value="2022-03-26" aria-label="Anniversary start date"></label>
           <p class="anniversary-status" role="status"></p>
         </div>
+        <span class="card-resize-handle" role="slider" tabindex="0" aria-label="Card height" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></span>
       </section>
       <div class="app-grid" aria-label="Apps">
         <button class="app" type="button" data-app="phone"><span class="app-icon icon-phone"><img class="classic-glyph" src="assets/icons/apple-phone.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-phone.svg" alt="" width="60" height="60"></span><span>Phone</span></button>
-        <button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><img class="classic-glyph" src="assets/icons/apple-messages.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-messages.svg" alt="" width="60" height="60"></span><span>Messages</span></button>
         <button class="app" type="button" data-app="photo"><span class="app-icon icon-photo"><img class="classic-glyph" src="assets/icons/apple-photos.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-photos.svg" alt="" width="60" height="60"></span><span>Photo</span></button>
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
-      </div>
-      <div class="app-row-space app-grid app-grid-secondary" aria-label="More apps">
-        <button class="app" type="button" data-app="contacts"><span class="app-icon icon-contacts"><img class="classic-glyph" src="assets/icons/apple-contacts.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-contacts.svg" alt="" width="60" height="60"></span><span>Contacts</span></button>
         <button class="app" type="button" data-app="playtogether"><span class="app-icon icon-playtogether"><img class="classic-glyph" src="assets/icons/classic-playtogether.svg" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-playtogether.svg" alt="" width="60" height="60"></span><span>PlayTogether</span></button>
       </div>
+      <div class="lyrics-space" aria-hidden="true"></div>
       <section class="music-widget" aria-label="Music player preview">
         <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
         <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">No track loaded · Preview</span><div class="music-progress" role="img" aria-label="Playback progress preview"><i></i></div><div class="music-controls"><span>0:00</span><span>—:—</span></div></div>
         <button class="music-toggle" type="button" aria-label="Play preview" aria-pressed="false">▷</button>
       </section>
       </div>
-      <div class="home-bottom"><div class="dock"><span aria-hidden="true">✦</span><button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button><span aria-hidden="true">✦</span></div><button class="leave-room" type="button" aria-label="Return to lock screen"></button></div>
+      <div class="home-bottom"><div class="dock"><span class="dock-star" aria-hidden="true">✦</span><button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><img class="classic-glyph" src="assets/icons/apple-messages.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-messages.svg" alt="" width="60" height="60"></span><span>Messages</span></button><button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button><button class="app" type="button" data-app="contacts"><span class="app-icon icon-contacts"><img class="classic-glyph" src="assets/icons/apple-contacts.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-contacts.svg" alt="" width="60" height="60"></span><span>Contacts</span></button><span class="dock-star dock-star-last" aria-hidden="true">✦</span></div><button class="leave-room" type="button" aria-label="Return to lock screen"></button></div>
       <section class="app-panel" hidden aria-label="应用预览">
         <header class="panel-header"><button class="back-home" type="button">‹ 主屏</button><span>界面预览</span></header>
         <div class="panel-content"></div>
