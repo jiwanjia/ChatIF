@@ -13,6 +13,14 @@ IF 是给月月和少量朋友试用的小范围项目，当前不按正式商�
 
 以上是后续设计与开发的约束，不代表相关功能已经实现，也不构成安装依赖、部署或扩展功能的自动授权。
 
+## 外观与对话文件
+
+Settings可选择Sage、Rose、Sky、Lilac或自选主题色；Sage保留原来的绿色，Restore default color一键恢复绿色并保留封面。Cover photos可选单图/双图、更换两张封面照片，Restore original cover恢复原封面；头像、纪念日和卡片高度沿原设置。颜色与封面仅保存在当前浏览器，照片/图标/3D素材不会被整页染色。
+
+Settings → Conversation files只使用一种JSON格式：Export JSON导出自建联系人的名字与消息；Import JSON会新增联系人保存对话，不覆盖原记录。文件不包含API Key、API连接配置、提示词或头像；导入后需要为新联系人单独设置API和提示词。文件上限8MB，版本与消息结构先整份校验再导入。完整浏览器资料备份与此对话文件用途不同，原私人备份保留在.local。
+
+本轮计划：[appearance and chat files](docs/2026-11-14-appearance-and-chat-files.md)。10项Node检查与21项隔离浏览器检查通过，月月已手动确认JSON可下载；短屏与夜间截图已检查，手机真机待验。
+
 ## 当前文字聊天
 
 Contacts → 创建或编辑联系人 → API connection：选择Compatible API、Anthropic或Gemini，填写Base URL、Model ID与自己的API Key。Base URL填写API根路径，例如Compatible/Anthropic的`https://服务商/v1`、Gemini的`https://generativelanguage.googleapis.com/v1beta`，不要填写完整生成接口路径或查询参数。Compatible服务商的实际根路径以其文档为准。

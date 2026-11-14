@@ -1,0 +1,104 @@
+/* Device-local colors and cover photos; conversation storage is independent. */
+(() => {
+  const storageKey = 'if.appearance.v1';
+  const defaultColor = '#7d967d';
+  const defaults = ['assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg'];
+  const presets = [['Sage', defaultColor], ['Rose', '#bc8294'], ['Sky', '#7e9dbb'], ['Lilac', '#9a88b5']];
+  let state = { color: defaultColor, layout: 'double', images: [null, null] };
+  let room;
+  let notice = '';
+  let binding = 0;
+  const imageVersions = [0, 0];
+
+  function tone(hue, saturation, lightness) {
+    const amplitude = saturation * Math.min(lightness, 1 - lightness);
+    return [0, 8, 4].map(offset => {
+      const step = (offset + hue / 30) % 12;
+      return Math.round(255 * (lightness - amplitude * Math.max(-1, Math.min(step - 3, 9 - step, 1))));
+    }).join(' ');
+  }
+  function apply() {
+    room.dataset.colorTheme = state.color === defaultColor ? 'sage' : 'custom';
+    const rgb = state.color.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16) / 255);
+    const max = Math.max(...rgb), min = Math.min(...rgb), delta = max - min;
+    let hue = 0;
+    if (delta) hue = 60 * (max === rgb[0] ? ((rgb[1] - rgb[2]) / delta + 6) % 6 : max === rgb[1] ? (rgb[2] - rgb[0]) / delta + 2 : (rgb[0] - rgb[1]) / delta + 4);
+    const saturation = Math.min(.4, Math.max(.06, delta / Math.max(.01, 1 - Math.abs(max + min - 1))));
+    for (const [role, lightness] of Object.entries({ ink: .26, muted: .43, light: .94, accent: .47, soft: .84, panel: .95, border: .78 })) {
+      const property = `--if-${role}-rgb`;
+      if (state.color === defaultColor) room.style.removeProperty(property);
+      else room.style.setProperty(property, tone(hue, saturation, lightness));
+    }
+    const card = room.querySelector('.companion-card');
+    card.dataset.coverLayout = state.layout;
+    card.querySelectorAll('.companion-cover img').forEach((image, index) => {
+      image.src = state.images[index] || defaults[index];
+      image.classList.toggle('custom-cover', !!state.images[index]);
+    });
+  }
+  function save(panel) {
+    apply();
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); notice = 'Saved on this device.'; }
+    catch { notice = 'Applied for now. Could not save appearance; existing conversations are unchanged.'; }
+    panel.querySelector('.appearance-status').textContent = notice;
+  }
+  function refresh(panel) {
+    panel.querySelector('[name="theme-color"]').value = state.color;
+    panel.querySelectorAll('[data-preset-color]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.presetColor === state.color)));
+    panel.querySelector('[name="cover-layout"]').value = state.layout;
+    panel.querySelectorAll('[data-cover-preview]').forEach((image, index) => { image.src = state.images[index] || defaults[index]; });
+  }
+  async function changeImage(file, index, panel, currentBinding) {
+    if (!file) return;
+    const status = panel.querySelector('.appearance-status');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      status.textContent = 'Choose a PNG, JPEG or WebP photo under 8 MB.';
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const version = ++imageVersions[index];
+    status.textContent = 'Preparing cover photo…';
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (currentBinding !== binding || version !== imageVersions[index] || !panel.isConnected) return;
+      const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      state.images[index] = canvas.toDataURL('image/jpeg', .88);
+      save(panel);
+      refresh(panel);
+    } catch { if (currentBinding === binding) status.textContent = 'This photo could not be opened. Your previous cover is kept.'; }
+    finally { URL.revokeObjectURL(url); }
+  }
+  function initialize(element) {
+    room = element;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved) {
+        if (!/^#[a-f\d]{6}$/i.test(saved.color) || !['single', 'double'].includes(saved.layout) || !Array.isArray(saved.images) || saved.images.length !== 2 || saved.images.some(image => image !== null && (typeof image !== 'string' || !/^data:image\/jpeg;base64,/.test(image)))) throw Error('Invalid appearance');
+        state = saved;
+      }
+    } catch { notice = 'Appearance settings could not be read. Default appearance is shown.'; }
+    apply();
+  }
+  function markup() {
+    return `<section class="appearance-settings"><h3>Theme color</h3><div class="color-presets">${presets.map(([name, color]) => `<button type="button" data-preset-color="${color}" style="--swatch:${color}" aria-pressed="false"><i aria-hidden="true"></i>${name}</button>`).join('')}</div><label class="appearance-color">Custom color <input type="color" name="theme-color" aria-label="Custom theme color"></label><button type="button" class="appearance-reset-color">Restore default color</button>
+      <h3>Cover photos</h3><label class="appearance-layout">Layout <select name="cover-layout"><option value="double">Two images</option><option value="single">Single image</option></select></label><div class="cover-uploads">${[0, 1].map(index => `<label><img data-cover-preview="${index}" alt="Cover ${index + 1} preview"><span>Change image ${index + 1}</span><input type="file" data-cover-upload="${index}" accept="image/png,image/jpeg,image/webp"></label>`).join('')}</div><button type="button" class="appearance-reset">Restore original cover</button><p class="appearance-status" role="status"></p></section>`;
+  }
+  function bind(panel) {
+    binding++;
+    refresh(panel);
+    panel.querySelector('.appearance-status').textContent = notice;
+    panel.querySelectorAll('[data-preset-color]').forEach(button => button.addEventListener('click', () => { state.color = button.dataset.presetColor; save(panel); refresh(panel); }));
+    panel.querySelector('[name="theme-color"]').addEventListener('input', event => { state.color = event.target.value; save(panel); refresh(panel); });
+    panel.querySelector('.appearance-reset-color').addEventListener('click', () => { state.color = defaultColor; save(panel); refresh(panel); });
+    panel.querySelector('[name="cover-layout"]').addEventListener('change', event => { state.layout = event.target.value; save(panel); });
+    panel.querySelectorAll('[data-cover-upload]').forEach(input => input.addEventListener('change', () => { changeImage(input.files[0], Number(input.dataset.coverUpload), panel, binding); input.value = ''; }));
+    panel.querySelector('.appearance-reset').addEventListener('click', () => { binding++; state.layout = 'double'; state.images = [null, null]; save(panel); refresh(panel); });
+  }
+  window.IFAppearance = { initialize, markup, bind, leave() { binding++; } };
+})();

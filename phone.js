@@ -11,6 +11,7 @@ let entranceTimeout;
 let activeAppButton;
 
 initializeIconTheme(room);
+window.IFAppearance.initialize(room);
 window.IFCalls.initialize({
   minimize: closeApp,
   restore: () => openApp(document.querySelector('.app[data-app="phone"]'))
@@ -69,6 +70,7 @@ const previews = {
 };
 
 function openApp(button) {
+  window.IFAppearance.leave();
   window.IFContacts.unmount();
   window.IFMessages.unmount();
   window.IFAlbum.unmount();
@@ -78,7 +80,7 @@ function openApp(button) {
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
-  const titles = { messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether' };
+  const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether' };
   backButton.textContent = titles[button.dataset.app] ? '‹ Home' : '‹ 主屏';
   appPanel.querySelector('.panel-header > span').textContent = titles[button.dataset.app] || '界面预览';
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
@@ -95,6 +97,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFAppearance.leave();
   window.IFContacts.unmount();
   window.IFMessages.unmount();
   window.IFAlbum.unmount();
