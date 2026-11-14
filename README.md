@@ -15,6 +15,8 @@ IF 是给月月和少量朋友试用的小范围项目，当前不按正式商�
 
 ## 外观与对话文件
 
+Settings标题和操作控件的视觉修订见[Settings polish](docs/2026-11-14-settings-polish.md)，保留原Theme color四色卡片与功能。
+
 Settings可选择Sage、Rose、Sky、Lilac或自选主题色；Sage保留原来的绿色，Restore default color一键恢复绿色并保留封面。Cover photos可选单图/双图、更换两张封面照片，Restore original cover恢复原封面；头像、纪念日和卡片高度沿原设置。颜色与封面仅保存在当前浏览器，照片/图标/3D素材不会被整页染色。
 
 Settings → Conversation files只使用一种JSON格式：Export JSON导出自建联系人的名字与消息；Import JSON会新增联系人保存对话，不覆盖原记录。文件不包含API Key、API连接配置、提示词或头像；导入后需要为新联系人单独设置API和提示词。文件上限8MB，版本与消息结构先整份校验再导入。完整浏览器资料备份与此对话文件用途不同，原私人备份保留在.local。
