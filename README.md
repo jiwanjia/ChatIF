@@ -13,6 +13,14 @@ IF 是给月月和少量朋友试用的小范围项目，当前不按正式商�
 
 以上是后续设计与开发的约束，不代表相关功能已经实现，也不构成安装依赖、部署或扩展功能的自动授权。
 
+## 当前文字聊天
+
+Contacts → 创建或编辑联系人 → API connection：选择Compatible API、Anthropic或Gemini，填写Base URL、Model ID与自己的API Key。Base URL填写API根路径，例如Compatible/Anthropic的`https://服务商/v1`、Gemini的`https://generativelanguage.googleapis.com/v1beta`，不要填写完整生成接口路径或查询参数。Compatible服务商的实际根路径以其文档为准。
+
+Check connection会发送一条短测试请求，可能消耗少量API额度，不发送联系人提示词或聊天历史。Save后点Message即可发送文字；每个联系人只使用自己的历史，以及启用的全局提示词和个人提示词。等待时可Stop，失败或未收到回复可Retry；重试不重复添加用户消息。原有样例会话仍是预览，不发送API请求。
+
+联系人和历史沿用本机存储；Key仅在当前页面内存中，刷新后需重新填写。浏览器直连需要服务商允许跨域请求，CORS/网络失败会明确提示，不自动借用代理或家里的后端。本轮只完成网页文字聊天接线：7项Node与14项浏览器fixture检查通过，未使用真实Key/付费API、未打APK，手机真机和具体服务商联通待实测。当前计划：[direct API chat](docs/2026-11-14-direct-api-chat.md)。下文各版本的“离线预览”说明保留作历史记录，本节为自建联系人文字聊天的当前行为。
+
 `index.html` 为入口；`room.css` 为房间与移门；`phone.css` 为透明磨砂主屏、双星底栏与 CD 模块；`app-panels.css` 为浅绿实底应用页；`phone.js` 为手势、时钟、天空和应用预览。
 
 `assets/` 包含最终背景、历史候选、木门及实拍天空；完整生成提示词与图源见 `assets/ART.md`。已有 `reference.jpg` 保持原样，不进入 Git 快照。

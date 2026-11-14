@@ -15,6 +15,8 @@
     'our-room': [{ from: 'them', author: 'Yan', text: 'A place for all our little moments.', time: '09:41' }]
   };
   const drafts = {};
+  const pending = new Map();
+  const outcomes = new Map();
   let root;
   let screen = 'chats';
   let previousScreen = 'chats';
@@ -47,6 +49,7 @@
       const contact = allContacts().find(item => item.id === activeContact);
       root.innerHTML = view.conversation(contact, historyFor(contact), draftFor(contact));
       bindConversation();
+      updateRequestState(contact);
       scrollToLatest();
       return;
     }
@@ -63,6 +66,34 @@
   function scrollToLatest() {
     const scroller = root.querySelector('.chat-message-scroll');
     scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  function updateRequestState(contact) {
+    if (!contact.custom) return;
+    const waiting = pending.has(contact.id);
+    const retry = !waiting && store.thread(contact.id).at(-1)?.from === 'me';
+    root.querySelector('.chat-message-input').disabled = waiting;
+    root.querySelector('.chat-send').disabled = waiting || !draftFor(contact).trim();
+    root.querySelector('[data-chat-stop]').hidden = !waiting;
+    root.querySelector('[data-chat-retry]').hidden = !retry;
+    root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? 'Your last message has no reply yet. Retry when ready.' : 'Messages go directly to your configured API.'));
+  }
+
+  async function requestReply(contact) {
+    if (pending.has(contact.id)) return;
+    const controller = new AbortController();
+    pending.set(contact.id, controller);
+    outcomes.delete(contact.id);
+    if (root && activeContact === contact.id) render();
+    try {
+      const reply = await window.IFChatAPI.send(contact, store.thread(contact.id), store.combined(contact), { signal: controller.signal });
+      store.append(contact.id, { from: 'them', text: reply.text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
+      outcomes.set(contact.id, { text: reply.truncated ? 'Reply saved · output limit reached; this reply may be incomplete.' : 'Reply saved on this device.' });
+    } catch (error) { outcomes.set(contact.id, { failed: true, text: error.message }); }
+    finally {
+      pending.delete(contact.id);
+      if (root && activeContact === contact.id) render();
+    }
   }
 
   function bindConversation() {
@@ -96,15 +127,14 @@
       drafts[activeContact] = '';
       root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(message));
       if (contact) {
-        const simulated = { from: 'them', text: 'Preview reply · Your message has its own place here. No model is connected yet.', time: message.time };
-        store.append(activeContact, simulated);
         store.saveDraft(activeContact, '');
-        root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(simulated));
+        requestReply(contact);
+        return;
       }
       input.value = '';
       resizeInput();
       send.disabled = true;
-      root.querySelector('.chat-compose-status').textContent = store.notice() || (contact ? 'Saved locally · simulated reply · no API request.' : 'Added to preview · not sent.');
+      root.querySelector('.chat-status-text').textContent = 'Added to preview · not sent.';
       scrollToLatest();
       input.focus({ preventScroll: true });
     });
@@ -123,6 +153,8 @@
   function onClick(event) {
     const button = event.target.closest('button');
     if (!button || !root.contains(button)) return;
+    if (button.hasAttribute('data-chat-stop')) { pending.get(activeContact)?.abort(); return; }
+    if (button.hasAttribute('data-chat-retry')) { const contact = store.get(activeContact); if (contact) requestReply(contact); return; }
     if (button.hasAttribute('data-chat-back')) { back(); return; }
     if (button.dataset.chatTab) {
       screen = button.dataset.chatTab;

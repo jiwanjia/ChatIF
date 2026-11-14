@@ -83,6 +83,7 @@
 .chat-send { width: 44px; height: 46px; display: grid; place-items: center; border-radius: 16px; color: #fffdef; background: #7e9976; }
 .chat-send:disabled { opacity: .4; cursor: default; }
 .chat-compose-status { flex-shrink: 0; margin: 0; padding: 7px 12px 2px; text-align: center; font-size: 7px; color: #97a38b; background: #eef1e6b3; }
+.chat-compose-status button { margin-left: 8px; padding: 5px 8px; color: #486548; font: inherit; font-size: 11px; text-decoration: underline; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-height:660px) {
   .chat-page-scroll { padding: 12px 15px 15px; }

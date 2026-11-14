@@ -5,6 +5,7 @@
   const sessions = new Map();
   let root, screen = 'list', selected, draft, globalDraft, openMessage;
   let avatarTask = 0;
+  let connectionRevision = 0;
   function status(text = store.notice()) { const node = root?.querySelector('.contacts-status'); if (node) node.textContent = text; }
   function capture() {
     if (!root) return;
@@ -18,7 +19,7 @@
   function render() {
     if (!root) return;
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
-    if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') || '';
+    if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
     status();
   }
   function navigate(next) { capture(); screen = next; render(); }
@@ -61,8 +62,24 @@
     else if (action === 'cancel') { avatarTask++; draft = undefined; globalDraft = undefined; screen = selected ? 'detail' : 'list'; render(); }
     else if (action === 'message') openMessage(selected);
     else if (action === 'test') {
-      root.querySelector('.contacts-test-status').textContent = 'Not connected yet. API testing becomes available when the Agent connection is ready. No request was sent.';
+      testConnection();
     }
+  }
+  async function testConnection() {
+    capture();
+    const node = root.querySelector('.contacts-test-status');
+    const button = root.querySelector('[data-contact-action="test"]');
+    const profile = { ...draft };
+    const revision = connectionRevision;
+    button.disabled = true;
+    node.textContent = 'Testing this model…';
+    try {
+      await window.IFChatAPI.send(profile, [{ from: 'me', text: 'Reply with OK.' }], '', {
+        key: sessions.get(profile.id || 'new') || '', maxTokens: 256
+      });
+      if (revision === connectionRevision) node.textContent = 'Connection successful · the model returned a text reply.';
+    } catch (error) { if (revision === connectionRevision) node.textContent = error.message; }
+    finally { button.disabled = false; }
   }
   function onInput(event) {
     if (event.target.matches('[type="search"]')) {
@@ -70,7 +87,14 @@
       const rows = [...root.querySelectorAll('.contacts-row')];
       rows.forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase().includes(query); });
       root.querySelector('.contacts-no-match').hidden = !rows.length || rows.some(row => !row.hidden);
-    } else capture();
+    } else {
+      capture();
+      if (['provider', 'baseUrl', 'model', 'apiKey'].includes(event.target.name)) {
+        connectionRevision++;
+        const node = root.querySelector('.contacts-test-status');
+        if (node) node.textContent = 'Settings changed. Check connection to test these values.';
+      }
+    }
   }
   function onSubmit(event) {
     event.preventDefault(); capture();
@@ -82,6 +106,7 @@
       try { contact = store.save(draft); }
       catch (error) { status(error.message); return; }
       selected = contact.id;
+      window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
       draft = undefined;
     }
