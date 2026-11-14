@@ -15,6 +15,8 @@ IF 是给月月和少量朋友试用的小范围项目，当前不按正式商�
 
 ## 外观与对话文件
 
+封面照片现以透明渐变融入卡片底色，Settings隐藏滚动条但保留滚动。手动选图/导入时应先detach接管该窗口的Playwright CLI，避免文件选择请求被自动化接收；检查记录见[cover upload and fade](docs/2026-11-14-cover-upload-and-fade.md)。
+
 Settings标题和操作控件的视觉修订见[Settings polish](docs/2026-11-14-settings-polish.md)，保留原Theme color四色卡片与功能。
 
 Settings可选择Sage、Rose、Sky、Lilac或自选主题色；Sage保留原来的绿色，Restore default color一键恢复绿色并保留封面。Cover photos可选单图/双图、更换两张封面照片，Restore original cover恢复原封面；头像、纪念日和卡片高度沿原设置。颜色与封面仅保存在当前浏览器，照片/图标/3D素材不会被整页染色。

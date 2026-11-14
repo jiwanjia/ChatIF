@@ -20,8 +20,10 @@
 .companion-card[data-cover-layout="single"] .cover-roses { width: 100%; }
 .companion-card[data-cover-layout="single"] .cover-forest { display: none; }
 .companion-cover img.custom-cover { filter: none; opacity: 1; }
+.companion-cover { mask-image: linear-gradient(to bottom,#000 30%,#000b 60%,transparent 100%); -webkit-mask-image: linear-gradient(to bottom,#000 30%,#000b 60%,transparent 100%); }
 [data-color-theme="custom"] .app-panel { color: rgb(var(--if-ink-rgb)); }
-.app-panel[data-app="settings"] .panel-content { min-height: 0; scrollbar-width: thin; scrollbar-color: rgb(var(--if-muted-rgb, 125 150 125) / .4) transparent; }
+.app-panel[data-app="settings"] .panel-content { min-height: 0; scrollbar-width: none; }
+.app-panel[data-app="settings"] .panel-content::-webkit-scrollbar { display: none; }
 
 /* Softer type and quiet secondary actions, scoped to Settings. */
 .app-panel[data-app="settings"] .panel-content > h2 { font: italic 36px/1.15 Georgia,"Times New Roman",serif; letter-spacing: -1.2px; margin: 6px 0 12px; }
