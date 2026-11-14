@@ -15,6 +15,8 @@ IF 是给月月和少量朋友试用的小范围项目，当前不按正式商�
 
 ## 外观与对话文件
 
+当前对话文件入口已移到Contacts：列表页Import conversations先预览名字/消息条数，Confirm import才新建联系人，同名也不覆盖；联系人详情Export conversation只导出这一人的名字与消息。旧JSON version 1仍可导入，Settings旧入口已撤下。详见[contact conversation files](docs/2026-11-14-contact-conversation-files.md)；下文Settings导入导出说明保留为此前版本记录。
+
 封面照片现以透明渐变融入卡片底色，Settings隐藏滚动条但保留滚动。手动选图/导入时应先detach接管该窗口的Playwright CLI，避免文件选择请求被自动化接收；检查记录见[cover upload and fade](docs/2026-11-14-cover-upload-and-fade.md)。
 
 Settings标题和操作控件的视觉修订见[Settings polish](docs/2026-11-14-settings-polish.md)，保留原Theme color四色卡片与功能。

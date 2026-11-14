@@ -43,8 +43,8 @@
   window.IFContactsStore = {
     list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
     save, thread, append, notice: () => notice,
-    exportConversations() {
-      return state.contacts.filter(contact => state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}) })) }));
+    exportConversations(contactId) {
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}) })) }));
     },
     importConversations(conversations) {
       const imported = conversations.map(conversation => ({

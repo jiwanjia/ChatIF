@@ -15,6 +15,7 @@
     return `<section class="contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">YOUR LITTLE CIRCLE</p><h2>Contacts<span>.</span></h2></div><div class="contacts-tools">${button('global', 'Global prompt', 'tune')}${button('new', 'New contact', 'plus')}</div></header>
       <div class="contacts-scroll"><p class="contacts-intro">A familiar name.<br><i>A world of their own.</i></p>
       <label class="contacts-search">${glyph('search')}<input type="search" placeholder="Find someone" aria-label="Search your contacts"></label>
+      ${window.IFConversationFiles.markup()}
       <div class="contacts-section-label"><span>YOUR CONTACTS</span><span>${String(contacts.length).padStart(2, '0')}</span></div>
       <div class="contacts-list">${contacts.map(contact => `<button type="button" class="contacts-row" data-contact-id="${contact.id}">${avatar(contact)}<span><strong>${escape(contact.name)}</strong><small>${escape(contact.caption || 'A little world, ready to begin.')}</small></span><b aria-hidden="true">›</b></button>`).join('')}</div>
       <div class="contacts-empty" ${contacts.length ? 'hidden' : ''}><span class="contacts-empty-art">${glyph('person')}</span><h3>Make room for someone.</h3><p>A name, a face, a little personality.<br>Their own conversation starts here.</p><button type="button" class="contacts-primary" data-contact-action="new">Create a contact ${glyph('plus')}</button></div>
@@ -25,6 +26,7 @@
       <div class="contacts-profile">${avatar(contact, 'contacts-avatar-large')}<h2>${escape(contact.name)}</h2><p>${escape(contact.caption || 'A little world of their own.')}</p><button type="button" class="contacts-primary" data-contact-action="message">${glyph('message')} Message</button></div>
       <div class="contacts-paper"><span class="contacts-section-label">CONNECTION</span><dl><dt>Provider</dt><dd>${escape(contact.provider === 'compatible' ? 'Compatible API' : contact.provider)}</dd><dt>Model</dt><dd>${escape(contact.model || 'Not set')}</dd><dt>Status</dt><dd>${window.IFChatAPI.hasKey(contact.id) ? 'Key entered for this session' : 'API key needed'}</dd></dl></div>
       <div class="contacts-paper"><span class="contacts-section-label">INSTRUCTIONS</span><p>${contact.useGlobal ? 'Global prompt + contact prompt' : 'Contact prompt only'}</p><button type="button" class="contacts-text-button" data-contact-action="preview">Preview instructions <span aria-hidden="true">↗</span></button></div>
+      ${window.IFConversationFiles.markup(contact)}
       <p class="contacts-footnote">Only this contact’s history is used in their window.</p></div><p class="contacts-status" role="status"></p></section>`;
   }
   function field(label, name, value, placeholder = '', options = '') {

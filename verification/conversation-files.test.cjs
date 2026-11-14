@@ -53,3 +53,15 @@ test('unknown imported fields are discarded and never become profile configurati
   store.importConversations(validate({ format: 'if-conversations', version: 1, conversations: [{ name: 'Friend', messages, prompt: 'not-imported' }] }));
   assert.equal(JSON.stringify(store.exportConversations()).includes('not-imported'), false);
 });
+
+test('contact export contains only the requested contact even when names match', () => {
+  const { store } = context();
+  const first = store.save({ name: 'Same name' });
+  const second = store.save({ name: 'Same name' });
+  store.append(first.id, { from: 'me', text: 'First history', time: '' });
+  store.append(second.id, { from: 'them', text: 'Second history', time: '' });
+  const exported = store.exportConversations(second.id);
+  assert.equal(exported.length, 1);
+  assert.equal(exported[0].messages[0].text, 'Second history');
+  assert.equal(store.exportConversations('missing-id').length, 0);
+});

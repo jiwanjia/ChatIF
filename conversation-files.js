@@ -20,14 +20,15 @@
       return { name: conversation.name.trim(), messages };
     });
   }
-  function markup() {
-    return `<section class="conversation-files"><h3>Conversation files</h3><p>Keep a copy of your conversations as JSON. Includes contact names and messages, without API keys, connection settings, prompts or photos.</p><button type="button" data-conversation-export>Export JSON</button><label class="conversation-import">Import JSON<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><p>Import adds new contacts and keeps your existing conversations. Set their API connection and personality separately.</p><p class="conversation-file-status" role="status"></p></section>`;
+  function markup(contact) {
+    if (contact) return `<section class="contacts-paper conversation-files"><span class="contacts-section-label">CONVERSATION</span><button type="button" class="contacts-file-action" data-conversation-export><span aria-hidden="true">↓</span> Export conversation</button><p class="contacts-file-note">JSON includes this contact’s name and messages only, without API settings, prompts or photos.</p><p class="conversation-file-status" role="status"></p></section>`;
+    return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Each conversation becomes a new contact, even if the name already exists. Existing conversations stay as they are. Set API connections and personality separately.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
   }
-  function bind(panel) {
+  function bind(panel, contact, onImported) {
     const status = panel.querySelector('.conversation-file-status');
     const store = window.IFContactsStore;
-    panel.querySelector('[data-conversation-export]').addEventListener('click', () => {
-      const conversations = store.exportConversations();
+    panel.querySelector('[data-conversation-export]')?.addEventListener('click', () => {
+      const conversations = store.exportConversations(contact.id);
       if (!conversations.length) { status.textContent = 'No saved conversations to export yet.'; return; }
       const json = JSON.stringify({ format: 'if-conversations', version: 1, conversations }, null, 2);
       if (new Blob([json]).size > maxBytes) { status.textContent = 'This export exceeds the current 8 MB file limit.'; return; }
@@ -42,20 +43,49 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       status.textContent = 'JSON download requested. Keep the file somewhere safe.';
     });
-    panel.querySelector('[data-conversation-import]').addEventListener('change', async event => {
+    let pending;
+    let revision = 0;
+    const preview = panel.querySelector('.conversation-import-preview');
+    panel.querySelector('[data-import-cancel]')?.addEventListener('click', () => {
+      revision++; pending = undefined; preview.hidden = true; status.textContent = 'Import cancelled. Nothing was changed.';
+    });
+    panel.querySelector('[data-import-confirm]')?.addEventListener('click', () => {
+      if (!pending) return;
+      const conversations = pending;
+      pending = undefined;
+      preview.hidden = true;
+      store.importConversations(conversations);
+      onImported(store.notice() || `Imported ${conversations.length} conversation(s) as new contacts. Existing conversations are kept.`);
+    });
+    panel.querySelector('[data-conversation-import]')?.addEventListener('change', async event => {
       const file = event.target.files[0];
       event.target.value = '';
       if (!file) return;
+      const current = ++revision;
+      pending = undefined;
+      preview.hidden = true;
       if (file.size > maxBytes) { status.textContent = 'Choose a JSON file under 8 MB.'; return; }
       try {
         let data;
         try { data = JSON.parse(await file.text()); }
         catch { throw Error('This file could not be read as JSON. Nothing was imported.'); }
         const conversations = validate(data);
-        if (!status.isConnected) return;
-        store.importConversations(conversations);
-        status.textContent = store.notice() || `Imported ${conversations.length} conversation(s) as new contacts. Your existing conversations are kept.`;
-      } catch (error) { if (status.isConnected) status.textContent = error.message; }
+        if (!status.isConnected || current !== revision) return;
+        pending = conversations;
+        const summary = panel.querySelector('.conversation-import-summary');
+        summary.replaceChildren(...conversations.map(item => {
+          const row = document.createElement('li');
+          const name = document.createElement('strong');
+          name.textContent = item.name;
+          const count = document.createElement('span');
+          count.textContent = `${item.messages.length} ${item.messages.length === 1 ? 'message' : 'messages'}`;
+          row.append(name, count);
+          return row;
+        }));
+        preview.hidden = false;
+        status.textContent = 'Review the names and message counts, then confirm.';
+        panel.querySelector('[data-import-confirm]').focus();
+      } catch (error) { if (status.isConnected && current === revision) status.textContent = error.message; }
     });
   }
   window.IFConversationFiles = { markup, bind, validate };

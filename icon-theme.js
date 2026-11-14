@@ -25,7 +25,6 @@
       <h2>Settings</h2>
       <p class="panel-subtitle">A little space, just the way you like it.</p>
       ${window.IFAppearance.markup()}
-      ${window.IFConversationFiles.markup()}
       <fieldset class="icon-theme-picker">
         <legend>App icons</legend>
         <label class="theme-choice" data-preview-theme="classic">
@@ -47,7 +46,6 @@
 
   function bindIconThemeSettings(panel, room) {
     window.IFAppearance.bind(panel);
-    window.IFConversationFiles.bind(panel);
     const choices = panel.querySelectorAll('input[name="icon-theme"]');
     const status = panel.querySelector('.theme-save-status');
     choices.forEach(input => {

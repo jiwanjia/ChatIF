@@ -21,6 +21,7 @@
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
     if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
     status();
+    if (screen === 'list' || screen === 'detail') window.IFConversationFiles.bind(root, screen === 'detail' ? store.get(selected) : null, message => { render(); status(message); });
   }
   function navigate(next) { capture(); screen = next; render(); }
   async function loadAvatar(file) {
