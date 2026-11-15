@@ -24,7 +24,8 @@
   let filter = 'chats';
   let search = '';
   const store = window.IFContactsStore;
-  const allContacts = () => [...sampleContacts, ...store.list()];
+  const allContacts = () => [...sampleContacts.map(contact => ['yan', 'yueyue'].includes(contact.id)
+    ? { ...contact, name: window.IFOurProfiles.get(contact.id).name } : contact), ...store.list()];
   function historyFor(contact) { return contact.custom ? store.thread(contact.id) : messages[contact.id]; }
   function draftFor(contact) { return contact.custom ? store.draft(contact.id) : drafts[contact.id] || ''; }
 
@@ -33,7 +34,7 @@
     if (!heading) return;
     const hour = new Date().getHours();
     const greeting = hour >= 5 && hour < 11 ? '早上好' : hour >= 11 && hour < 14 ? '中午好' : hour >= 14 && hour < 18 ? '下午好' : '晚上好';
-    heading.textContent = `${greeting}，Yueyue`;
+    heading.textContent = `${greeting}，${window.IFOurProfiles.get('yueyue').name}`;
   }
 
   function filterRows(query) {

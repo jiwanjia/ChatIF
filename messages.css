@@ -38,8 +38,8 @@
 .conversation-row:hover { background: #fffdf6d9; transform: translateY(-1px); }
 .conversation-row[hidden], .chat-empty[hidden] { display: none; }
 .chat-avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 2px solid #fffdf3; border-radius: 50%; background-repeat: no-repeat; background-size: cover; box-shadow: 0 2px 8px rgb(var(--if-accent-rgb, 69 94 66) / 0.07059); }
-.chat-portrait-yan { background-image: url('assets/profile/avatar-yan.png'); }
-.chat-portrait-yueyue { background-image: url('assets/profile/avatar-yueyue.png'); }
+.chat-portrait-yan { background-image: var(--if-avatar-yan, url('assets/profile/avatar-yan.png')); }
+.chat-portrait-yueyue { background-image: var(--if-avatar-yueyue, url('assets/profile/avatar-yueyue.png')); }
 .chat-portrait-group { background: linear-gradient(135deg,rgb(var(--if-accent-rgb, 170 188 157) / 1),rgb(var(--if-soft-rgb, 217 222 208) / 1)); color: rgb(var(--if-light-rgb, 255 254 241) / 1); }
 .chat-portrait-group svg { width: 25px; height: 25px; }
 .conversation-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }

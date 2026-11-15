@@ -24,6 +24,7 @@
     return `<p class="eyebrow">MAKE IT YOURS</p>
       <h2>Settings</h2>
       <p class="panel-subtitle">A little space, just the way you like it.</p>
+      ${window.IFOurProfiles.markup()}
       ${window.IFAppearance.markup()}
       <fieldset class="icon-theme-picker">
         <legend>App icons</legend>
@@ -45,6 +46,7 @@
   }
 
   function bindIconThemeSettings(panel, room) {
+    window.IFOurProfiles.bind(panel);
     window.IFAppearance.bind(panel);
     const choices = panel.querySelectorAll('input[name="icon-theme"]');
     const status = panel.querySelector('.theme-save-status');

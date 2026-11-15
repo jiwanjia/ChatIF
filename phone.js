@@ -12,6 +12,7 @@ let activeAppButton;
 
 initializeIconTheme(room);
 window.IFAppearance.initialize(room);
+window.IFOurProfiles.initialize(room);
 window.IFCalls.initialize({
   minimize: closeApp,
   restore: () => openApp(document.querySelector('.app[data-app="phone"]'))
@@ -70,6 +71,7 @@ const previews = {
 };
 
 function openApp(button) {
+  window.IFOurProfiles.leave();
   window.IFAppearance.leave();
   window.IFContacts.unmount();
   window.IFMessages.unmount();
@@ -97,6 +99,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFOurProfiles.leave();
   window.IFAppearance.leave();
   window.IFContacts.unmount();
   window.IFMessages.unmount();

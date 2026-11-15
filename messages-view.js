@@ -77,5 +77,5 @@
     </section>`;
   }
 
-  window.IFMessagesView = { home, contactsPage, conversation, messageBubble };
+  window.IFMessagesView = { home, contactsPage, conversation, messageBubble, escapeText };
 })();

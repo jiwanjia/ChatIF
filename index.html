@@ -16,11 +16,14 @@
   <link rel="stylesheet" href="album.css">
   <link rel="stylesheet" href="contacts.css">
   <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="profiles.css">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js"}}</script>
   <script src="icon-theme.js" defer></script>
   <script src="anniversary.js" defer></script>
   <script src="messages-view.js" defer></script>
   <script src="contacts-store.js" defer></script>
+  <script src="avatar-images.js" defer></script>
+  <script src="our-profiles.js" defer></script>
   <script src="appearance.js" defer></script>
   <script src="conversation-files.js" defer></script>
   <script src="chat-api.js" defer></script>
@@ -65,9 +68,9 @@
         <div class="companion-cover" aria-hidden="true"><img class="cover-roses" src="assets/profile/rose-light.jpg" alt=""><img class="cover-forest" src="assets/profile/forest-mist.jpg" alt=""><span class="cover-caption">a corner of our own</span></div>
         <div class="companion-details">
           <div class="shared-avatars">
-            <figure><span class="profile-avatar avatar-yueyue" role="img" aria-label="Yueyue in her pink rose dress"></span><figcaption>Yueyue</figcaption></figure>
+            <figure><span class="profile-avatar avatar-yueyue" data-profile-photo="yueyue" role="img" aria-label="Yueyue profile photo"></span><figcaption data-profile-name="yueyue">Yueyue</figcaption></figure>
             <span class="together-mark" aria-hidden="true">♡</span>
-            <figure><span class="profile-avatar avatar-gege" role="img" aria-label="Yan in his black crown and suit"></span><figcaption>Yan</figcaption></figure>
+            <figure><span class="profile-avatar avatar-gege" data-profile-photo="yan" role="img" aria-label="Yan profile photo"></span><figcaption data-profile-name="yan">Yan</figcaption></figure>
           </div>
           <div class="anniversary-counter"><output class="anniversary-days">—</output><span class="anniversary-unit">our days together</span></div>
           <label class="anniversary-edit"><span class="anniversary-caption">Set our date</span><input class="anniversary-date" type="date" value="2022-03-26" aria-label="Anniversary start date"></label>

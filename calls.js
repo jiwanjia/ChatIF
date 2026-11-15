@@ -3,6 +3,8 @@
     { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', note: 'A voice that feels like home.' },
     { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', note: 'A little moment for yourself.' }
   ];
+  const escapeText = window.IFMessagesView.escapeText;
+  const currentPeople = () => people.map(person => ({ ...person, name: window.IFOurProfiles.get(person.id).name }));
   const handset = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5 3.9 5.2c-2 1.5 2 7.5 4.5 10s8.5 6.5 10 4.5l1.7-2.7-4.3-3-2.1 1.7c-2.2-1.1-4.3-3.2-5.4-5.4L10 8.2z"/></svg>';
   let root;
   let contact;
@@ -19,10 +21,10 @@
     root.innerHTML = `<section class="calls-directory"><header><span class="chat-eyebrow">A FAMILIAR VOICE</span><h2>Just a call away.</h2><p>给想念的声音，留一个位置。</p></header>
       <div class="calls-letter"><span>to someone<br><i>close to your heart.</i></span><span aria-hidden="true">♡</span></div>
       <div class="chat-section-heading"><h3>Your people</h3><span>02 CONTACTS</span></div>
-      <div class="calls-people">${people.map(person => `<button class="conversation-row" type="button" data-call="${person.id}">${avatar(person)}<span class="conversation-copy"><strong>${person.name}</strong><span>${person.note}</span></span><span class="calls-row-icon">${handset}</span></button>`).join('')}</div>
+      <div class="calls-people">${currentPeople().map(person => `<button class="conversation-row" type="button" data-call="${person.id}">${avatar(person)}<span class="conversation-copy"><strong>${escapeText(person.name)}</strong><span>${person.note}</span></span><span class="calls-row-icon">${handset}</span></button>`).join('')}</div>
       <p class="calls-preview-note">Call preview · Your microphone stays off.</p></section>`;
     root.querySelectorAll('[data-call]').forEach(button => button.addEventListener('click', () => {
-      contact = people.find(person => person.id === button.dataset.call);
+      contact = currentPeople().find(person => person.id === button.dataset.call);
       render();
       root.querySelector('.call-avatar-button').focus({ preventScroll: true });
     }));
@@ -31,9 +33,11 @@
   function render() {
     if (!root) return;
     if (!contact) return directory();
-    root.innerHTML = `<section class="call-screen" aria-label="${contact.name} call preview">
-      <header class="call-heading"><span class="call-eyebrow">A LITTLE CLOSER</span><h2>${contact.name}</h2><span class="call-connection">Call preview · No connection</span></header>
-      <button class="call-avatar-button" type="button" aria-label="Minimize call with ${contact.name}">${avatar(contact)}<span>tap to keep me close</span></button>
+    contact.name = window.IFOurProfiles.get(contact.id).name;
+    const displayName = escapeText(contact.name);
+    root.innerHTML = `<section class="call-screen" aria-label="${displayName} call preview">
+      <header class="call-heading"><span class="call-eyebrow">A LITTLE CLOSER</span><h2>${displayName}</h2><span class="call-connection">Call preview · No connection</span></header>
+      <button class="call-avatar-button" type="button" aria-label="Minimize call with ${displayName}">${avatar(contact)}<span>tap to keep me close</span></button>
       <div class="call-transcript" aria-label="Sample voice transcript"><p>今天有没有什么，<br>想慢慢说给我听？</p><p>不用急，<br>我们还有一点时间。</p><p>就这样待一会儿，<br>也很好。</p><span class="call-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><small>Sample words · No audio playing</small></div>
       <label class="call-volume"><span aria-hidden="true">−</span><input type="range" min="0" max="100" value="${volume}" aria-label="Preview volume"><span aria-hidden="true">＋</span><output>${volume}%</output></label>
       <footer class="call-footer"><button class="call-end" type="button" aria-label="End call preview">${handset}</button><span>End call</span></footer>
@@ -69,6 +73,7 @@
     root = undefined;
     ball.hidden = !contact;
     if (contact) {
+      contact.name = window.IFOurProfiles.get(contact.id).name;
       ball.innerHTML = `${avatar(contact)}<span class="call-ball-mark">${handset}</span>`;
       ball.setAttribute('aria-label', `Restore call with ${contact.name}`);
     }

@@ -4,6 +4,10 @@
 
 ## Android test app
 
+最新版本为 **0.3-test**：`.tmp/android/IF-0.3-test.apk`，继续沿原包名/签名覆盖安装。Settings → Our profiles可分别编辑You/Your companion的名字与头像；Change photo先预览，Save profile保存到当前手机，Restore default photo后再保存可恢复该角色内置头像，名字保持。未保存就离开Settings会丢弃编辑；保存失败会提示并保留之前资料。
+
+主屏、默认Messages、Phone与电话球共用这两份资料，其他联系人继续在Contacts管理，同名也不会自动绑定。资料只在本机，不随对话JSON导出、不含API设置；`our-profiles.js`负责资料/Settings编辑，`profiles.css`负责对应界面，`avatar-images.js`由本页和Contacts共用192px中心头像处理。支持PNG/JPEG/WebP、8MB上限；具体范围与验收见[Our profiles](docs/2026-11-16-our-profiles.md)。下方0.2/0.1的版本说明保留为此前记录。
+
 当前版本 **0.2-test**：`.tmp/android/IF-0.2-test.apk`。沿原包名和签名直接覆盖安装，无需卸载；安装升级不主动清空本机记录。卡片封面现为约75%高度渐变底图，头像随卡片高度调整且在主屏/Messages/Phone共用两个独立打包头像。聊天移除560px最小页面高度，缩小视口时顶栏和输入区保持可见；真机键盘效果仍需月月复验。
 
 主屏播放器现轮播月月指定的英文引句与“自由就是活在有你的世界里--TLZY”：点击Play quotes开始，Pause quotes停住，每4.2秒换行并循环；两行同样大小的细小白色斜体衬线，旧行上移变淡。无音频，打开其他App、回锁屏或页面隐藏时暂停换行，回主屏继续；减少动态效果时只换文字。`quote-player.js`单独负责此交互，仍使用原两排播放器空间。完整范围与验收见[phone feedback](docs/2026-11-16-phone-feedback.md)。以下0.1包说明保留为上一版本记录。

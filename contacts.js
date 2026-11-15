@@ -26,28 +26,20 @@
   function navigate(next) { capture(); screen = next; render(); }
   async function loadAvatar(file) {
     if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) { status('Choose a PNG, JPEG or WebP photo under 8 MB.'); return; }
     const task = ++avatarTask;
     const currentDraft = draft;
     const button = root.querySelector('button[type="submit"]');
     button.disabled = true;
     status('Preparing photo…');
-    const url = URL.createObjectURL(file);
     try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 192;
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      canvas.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 192, 192);
+      const avatar = await window.IFAvatarImages.read(file);
       if (task !== avatarTask || currentDraft !== draft) return;
       capture();
-      draft.avatar = canvas.toDataURL('image/jpeg', .88);
+      draft.avatar = avatar;
       root.querySelector('.contacts-upload .contacts-avatar').outerHTML = view.avatar(draft, 'contacts-avatar-large');
       status('Photo ready. Save to keep it.');
-    } catch { if (task === avatarTask) status('This photo could not be opened. Your previous photo is kept.'); }
-    finally { URL.revokeObjectURL(url); if (task === avatarTask) button.disabled = false; }
+    } catch (error) { if (task === avatarTask) status(error.message); }
+    finally { if (task === avatarTask) button.disabled = false; }
   }
   function onClick(event) {
     const row = event.target.closest('[data-contact-id]');
