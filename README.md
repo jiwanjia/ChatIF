@@ -2,6 +2,18 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Android test app
+
+Android测试包为`.tmp/android/IF-0.1-test.apk`，应用名IF，Android 8.0及以上。将APK传到安卓手机后点开安装；若系统询问，只为实际打开该文件的应用允许此次来源安装。它是本机测试签名版本，后续覆盖升级须保持同一签名，不是商店发布包。
+
+界面、封面、相册模型和小屋随包携带，不依赖家里的电脑开机。API仍需联网，使用Contacts里的个人服务商设置；Key仅当前页面内存，重开应用后需要重填。网络请求沿原浏览器fetch，服务商仍须允许跨域；本包未新增原生网络代理，也不保证所有服务商均已联通。
+
+APK与电脑浏览器各有独立本机记录；安装包不包含私人聊天、提示词、备份或参考照片。已有对话可通过Contacts导出JSON再在手机导入，提示词/API配置需另填。手机选图与JSON导入调用系统文件选择，JSON导出由系统选择保存位置；只申请网络权限，关闭系统自动备份。清除应用数据或卸载会丢失本机记录，请先导出需要的对话。
+
+`android/`是原生WebView薄壳：`MainActivity.java`管理页面/生命周期，`LocalAssets.java`读取包内HTTPS资源，`ConversationFiles.java`处理选文件和JSON保存。`android/app/build.gradle`列出运行素材，保持根目录前端为唯一源码；构建时才生成`.tmp/android/web-assets`，不维护第二份前端。
+
+复用现有Windows工具链，不安装依赖：运行`powershell -File android/build-test.ps1`；它使用已有JDK/SDK/Gradle缓存、offline构建并验签，中间文件在`.tmp/android`，测试签名在`.local/android`，不改系统PATH。核对包内容使用`python -B android/verify-apk.py`。具体范围与验收见[Android test APK](docs/2026-11-15-android-test-apk.md)。目前构建、签名、76份资源字节核对和13项Node检查通过；安装、键盘、选图/导入导出、重启保存及具体API联通仍待月月真机试用。
+
 ## 项目定位与开发约束
 
 IF 是给月月和少量朋友试用的小范围项目，当前不按正式商业产品建设。以简单、好用、少维护为准，采用能满足实际需求的最轻实现，不提前堆架构。

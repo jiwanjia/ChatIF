@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+buildDir = file('../../.tmp/android/app')
+android {
+    namespace 'com.yueyue.ifphone'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.yueyue.ifphone'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-test'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs = [file('../../.tmp/android/web-assets')]
+}
+
+tasks.register('stageWebAssets', Sync) {
+    from('../..') {
+        include 'index.html', '*.css', '*.js'
+        include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
+        include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.jpg'
+        include 'assets/album/*.glb', 'assets/album/*.png'
+        include 'assets/vendor/**', 'assets/playtogether/**'
+        exclude '**/*.md', '**/*.py', '**/source-manifest.json'
+    }
+    into('../../.tmp/android/web-assets')
+}
+tasks.named('preBuild').configure { dependsOn 'stageWebAssets' }

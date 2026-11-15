@@ -32,6 +32,11 @@
       if (!conversations.length) { status.textContent = 'No saved conversations to export yet.'; return; }
       const json = JSON.stringify({ format: 'if-conversations', version: 1, conversations }, null, 2);
       if (new Blob([json]).size > maxBytes) { status.textContent = 'This export exceeds the current 8 MB file limit.'; return; }
+      if (window.IFAndroidFiles?.exportConversation) {
+        window.IFAndroidFiles.exportConversation(json);
+        status.textContent = 'Choose where to save your JSON file.';
+        return;
+      }
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
