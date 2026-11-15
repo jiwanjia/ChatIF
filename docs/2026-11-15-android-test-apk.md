@@ -1,6 +1,7 @@
 目的与需求：将现有 IF 前端打成月月可安装试用的 Android 测试 APK，手机独立运行，复用现有 Windows 安卓工具链，不引入后台或完整 Agent 框架。
 
 - 月月明确要求开始打包并亲自试用。唯一源码 D:/RPphone-IF，本地 main 无 remote；原 docs/chatdiscribtion.txt 未跟踪且在此前 plan 明确保留，本轮不改、不提交。
+- 月月随后要求补Windows工具清单入口：复用已有D:/tools/INDEX.md，在HOME_MAP增加Windows工具导航及查找顺序，不另写重复版本表，不移动/安装工具；只提交本轮导航增量，保留HOME已有未提交内容。
 - 使用原生 Android WebView 薄壳与已有 JDK17、Gradle8.13、SDK35、AGP8.13.2 缓存，先 offline 构建；不安装依赖或修改系统设置，缺项时再列明并询问。
 - 新增 android/ 构建定义、Manifest、Activity、本地 HTTPS 资源读取与文件选择/JSON保存适配、启动图标；仅打包现有运行资源，排除私人参考图、备份、源码生成脚本、文档与历史候选图。中间产物 .tmp，签名及本机配置 .local，复用现有工具链而不复制。
 - WebView启用JS/DOM存储，禁用任意文件访问、明文网络与外部页面导航；本地资源使用固定HTTPS源，API仍走既有fetch/超时/停止/CORS机制，不新增原生API代理。Key继续仅页面内存，不记录请求正文/Key，无预装联系人/聊天资料。
