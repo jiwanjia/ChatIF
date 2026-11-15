@@ -9,4 +9,6 @@ The rose and forest images form the card's two-part cover; CSS applies a muted c
 
 ## Private portrait reference
 
+Android correction: avatar-yueyue.png and avatar-yan.png are 192px browser renderings of those same two CSS selections, now used on the home card, Messages and Phone. These selected personal-prototype portraits are bundled for Yueyue's requested APK avatar fix; the complete reference sheet remains private and excluded. The paragraph below describes the earlier browser-only implementation.
+
 The user explicitly chose the front-facing girl and boy in row two of D:/together-game-mcp/assets/IMAGES/weddingsuit.jpg. One byte-identical copy is stored only at .local/profile-reference.jpg, ignored by Git. The portrait circles select regions with CSS background-size/background-position; no source-image edit or AI regeneration was performed. The reference sheet and the user's four example screenshots are not uploaded or committed. These are temporary personal-prototype avatars, not IF-created artwork.

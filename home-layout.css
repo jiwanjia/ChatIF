@@ -2,29 +2,32 @@
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: clip; padding-bottom: 4px; }
 .home-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: clip; }
 .music-area { display: flex; flex-direction: column; flex-shrink: 0; height: calc(var(--app-size) * 2 + 48px); margin-top: auto; }
-.lyrics-space { flex: 1; min-height: 0; }
+.lyrics-space { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 4px 0 12px; text-align: center; color: #fff; font: italic clamp(9px,2.7cqw,11px)/1.8 Georgia,"Songti SC",SimSun,serif; }
+.lyrics-space > span { display: block; min-height: 1.8em; white-space: nowrap; }
+.quote-previous { opacity: .38; }
+.quote-current { opacity: 1; }
 .home-intro { margin: 6px 0 17px; flex-shrink: 0; }
 .home-intro h2 { margin: 0 0 8px; }
 .home-date { margin: 0; }
 .companion-card { --portrait-size: 80px; height: min(clamp(280px,35.5cqh,340px), calc(100cqh - 405px - var(--app-size) * 4)); flex-shrink: 0; position: relative; border: 1px solid #ffffff88; border-radius: 28px; background: linear-gradient(145deg,#f7f5ee8c,rgb(var(--if-panel-rgb, 225 233 223) / 0.54902)); box-shadow: 0 10px 24px rgb(var(--if-accent-rgb, 40 64 51) / 0.07843),inset 0 1px 0 #ffffffa6; color: rgb(var(--if-ink-rgb, 62 86 73) / 1); text-shadow: none; }
-.companion-cover { position: relative; height: min(40%, calc(100% - 180px)); overflow: hidden; border-radius: 27px 27px 0 0; background: rgb(var(--if-soft-rgb, 192 206 189) / 1); }
+.companion-cover { position: absolute; inset: 0 0 auto; height: 75%; overflow: hidden; border-radius: 27px 27px 0 0; background: rgb(var(--if-soft-rgb, 192 206 189) / 1); }
 .companion-cover img { position: absolute; top: 0; width: 56%; height: 100%; object-fit: cover; opacity: .8; filter: saturate(.65); }
 .cover-roses { left: 0; object-position: center 40%; }
 .cover-forest { right: 0; object-position: center 42%; mask-image: linear-gradient(90deg,transparent,#000 20%); -webkit-mask-image: linear-gradient(90deg,transparent,#000 20%); }
 .companion-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg,rgb(var(--if-panel-rgb, 232 238 227) / 0.16863),transparent 48%,rgb(var(--if-panel-rgb, 229 236 225) / 0.72941)); }
 .cover-caption { position: absolute; z-index: 1; top: 22px; width: 100%; text-align: center; color: #fbf8ec; font: italic 12px Georgia,serif; letter-spacing: .7px; text-shadow: 0 1px 8px rgb(var(--if-accent-rgb, 52 84 65) / 0.63137); }
-.companion-details { position: relative; text-align: center; padding: 0 12px 18px; }
-.shared-avatars { display: flex; align-items: center; justify-content: center; gap: 19px; margin-top: calc(var(--portrait-size) * -.48); }
+.companion-details { --portrait-size: clamp(36px,calc(var(--card-height, 220px) * .26),80px); position: absolute; inset: 26px 0 10px; display: flex; flex-direction: column; justify-content: center; gap: clamp(2px,calc(var(--card-height, 220px) * .02),8px); text-align: center; padding: 0 12px; }
+.shared-avatars { display: flex; align-items: center; justify-content: center; gap: 19px; margin-top: 0; }
 .shared-avatars figure { margin: 0; }
-.profile-avatar { display: block; width: var(--portrait-size); height: var(--portrait-size); border-radius: 50%; border: 3px solid #f7f5eb; background-image: url('.local/profile-reference.jpg'); background-repeat: no-repeat; background-size: 512% auto; box-shadow: 0 5px 12px rgb(var(--if-accent-rgb, 41 61 52) / 0.16078); }
-.avatar-yueyue { background-position: 6% 70%; }
-.avatar-gege { background-position: 35% 69%; }
+.profile-avatar { display: block; width: var(--portrait-size); height: var(--portrait-size); border-radius: 50%; border: 3px solid #f7f5eb; background-repeat: no-repeat; background-size: cover; box-shadow: 0 5px 12px rgb(var(--if-accent-rgb, 41 61 52) / 0.16078); }
+.avatar-yueyue { background-image: url('assets/profile/avatar-yueyue.png'); }
+.avatar-gege { background-image: url('assets/profile/avatar-yan.png'); }
 .shared-avatars figcaption { font-size: 10px; font-weight: 500; letter-spacing: .5px; margin-top: 7px; }
 .together-mark { font: 22px Georgia,serif; color: rgb(var(--if-ink-rgb, 110 130 112) / 1); margin-top: 8px; }
-.anniversary-counter { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
-.anniversary-days { font: 400 48px/1 Georgia,"Times New Roman",serif; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.anniversary-counter { display: flex; flex-direction: column; align-items: center; margin-top: 0; }
+.anniversary-days { font: 400 clamp(26px,calc(var(--card-height, 220px) * .16),48px)/1 Georgia,"Times New Roman",serif; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
 .anniversary-unit { font: italic 12px/1.6 Georgia,serif; margin-top: 5px; color: rgb(var(--if-ink-rgb, 97 121 96) / 1); }
-.anniversary-edit { position: relative; display: inline-block; margin-top: 10px; padding: 5px 10px; border-radius: 9px; font-size: 9px; letter-spacing: 1px; color: rgb(var(--if-ink-rgb, 106 127 106) / 1); cursor: pointer; }
+.anniversary-edit { position: relative; display: inline-block; margin-top: 0; padding: 5px 10px; border-radius: 9px; font-size: 9px; letter-spacing: 1px; color: rgb(var(--if-ink-rgb, 106 127 106) / 1); cursor: pointer; }
 .anniversary-edit:hover { background: #ffffff38; }
 .anniversary-edit:has(input:focus-visible) { outline: 2px solid rgb(var(--if-accent-rgb, 99 126 101) / 1); outline-offset: 2px; }
 .anniversary-date { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -65,9 +68,8 @@
 .card-resize-handle::after { content: ""; position: absolute; width: 30px; height: 3px; border-radius: 3px; left: 20px; top: 8px; background: rgb(var(--if-accent-rgb, 125 146 117) / 0.41961); }
 .card-resize-handle:focus-visible { outline: 2px solid rgb(var(--if-accent-rgb, 123 146 119) / 1); border-radius: 10px; }
 .companion-card.is-compact-card { --portrait-size: 40px; }
-.is-compact-card .companion-cover { height: 26%; }
 .is-compact-card .cover-caption { top: 8px; font-size: 10px; }
-.is-compact-card .companion-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 5px 10px 0; }
+.is-compact-card .companion-details { --portrait-size: 36px; inset: 24px 0 8px; display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 0; padding: 0 10px; }
 .is-compact-card .shared-avatars { grid-column: 1; grid-row: 1 / span 2; gap: 8px; margin-top: 0; }
 .is-compact-card .anniversary-counter { grid-column: 2; grid-row: 1; margin-top: 0; }
 .is-compact-card .anniversary-days { font-size: 26px; }
@@ -81,15 +83,7 @@
   .home-intro { margin: 4px 0 5px; }
   .home-intro h2 { margin-bottom: 4px; }
   .companion-card { --portrait-size: 50px; height: clamp(130px,calc(100cqh - 510px),192px); }
-  .companion-cover { height: 30%; }
-  .companion-details { padding-bottom: 0; }
-  .companion-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 5px 10px 0; }
-  .shared-avatars { grid-column: 1; grid-row: 1 / span 2; gap: 8px; margin-top: 0; }
-  .anniversary-counter { grid-column: 2; grid-row: 1; }
-  .anniversary-edit { grid-column: 2; grid-row: 2; justify-self: center; }
   .cover-caption { top: 17px; }
-  .anniversary-counter { margin-top: 6px; }.anniversary-days { font-size: 34px; }
-  .anniversary-unit { font-size: 10px; margin-top: 3px; }.anniversary-edit { margin-top: 5px; padding-block: 4px; }
   .app-grid { margin-top: 10px; }
   .music-widget { margin-top: 0; min-height: 54px; grid-template-columns: 54px minmax(0,1fr) 44px; column-gap: 10px; }
   .music-widget .cd-disc { width: 54px; height: 54px; }.music-name { font-size: 15px; }
@@ -100,12 +94,8 @@
   .home-intro { margin: 0 0 4px; }
   .home-intro h2 { font-size: 17px; }.home-date { font-size: 9px; }
   .companion-card { --portrait-size: 36px; height: clamp(104px,calc(100cqh - 464px),158px); }
-  .companion-cover { height: 24%; }
   .cover-caption { top: 9px; font-size: 10px; }
   .shared-avatars figcaption { font-size: 9px; margin-top: 4px; }
-  .anniversary-counter { margin-top: 4px; }
-  .anniversary-days { font-size: 26px; }.anniversary-unit { font-size: 9px; margin-top: 2px; }
-  .anniversary-edit { margin-top: 3px; font-size: 8px; padding-block: 3px; }
   .app-grid { margin-top: 6px; }
   .app-grid .app-icon, .dock .app-icon { border-radius: 13px; }
   .music-widget { min-height: 44px; grid-template-columns: 44px minmax(0,1fr) 44px; }.music-widget .cd-disc { width: 44px; height: 44px; }

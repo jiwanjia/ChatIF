@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#b4c7bc">
   <title>IF · A little time for yourself</title>
   <link rel="icon" href="data:,">
@@ -30,6 +30,7 @@
   <script src="calls.js" defer></script>
   <script src="album.js" defer></script>
   <script src="phone.js" defer></script>
+  <script src="quote-player.js" defer></script>
   <script src="app-layout.js" defer></script>
   <script src="card-height.js" defer></script>
 </head>
@@ -80,12 +81,12 @@
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
         <button class="app" type="button" data-app="playtogether"><span class="app-icon icon-playtogether"><img class="classic-glyph" src="assets/icons/classic-playtogether.svg" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-playtogether.svg" alt="" width="60" height="60"></span><span>PlayTogether</span></button>
       </div>
-      <section class="music-area" aria-label="Music and lyrics preview">
-      <div class="lyrics-space" aria-hidden="true"></div>
+      <section class="music-area" aria-label="Favorite words">
+      <div class="lyrics-space" aria-label="Favorite quotes"><span class="quote-previous"></span><span class="quote-current"></span></div>
       <section class="music-widget" aria-label="Music player preview">
         <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
-        <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">No track loaded · Preview</span><div class="music-progress" role="img" aria-label="Playback progress preview"><i></i></div><div class="music-controls"><span>0:00</span><span>—:—</span></div></div>
-        <button class="music-toggle" type="button" aria-label="Play preview" aria-pressed="false">▷</button>
+        <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">Favorite words</span><div class="music-progress" role="img" aria-label="Quote sequence progress"><i></i></div><div class="music-controls"><span>Words</span><span>—</span></div></div>
+        <button class="music-toggle" type="button" aria-label="Play quotes" aria-pressed="false">▷</button>
       </section>
       </section>
       </div>

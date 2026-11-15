@@ -13,6 +13,7 @@
   function display(value) {
     const effective = available.includes(value) ? value : 0;
     card.style.height = `${base + effective * step}px`;
+    card.style.setProperty('--card-height', `${base + effective * step}px`);
     card.classList.toggle('is-compact-card', base + effective * step < 190);
     handle.setAttribute('aria-valuenow', String(effective));
     handle.setAttribute('aria-valuetext', `${Math.round(base + effective * step)} pixels. One app row per step.`);

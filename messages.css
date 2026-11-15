@@ -37,9 +37,9 @@
 .conversation-row { display: flex; align-items: center; gap: 11px; text-align: left; width: 100%; min-width: 0; padding: 13px 12px; border: 1px solid #ffffffa1 !important; border-radius: 19px; color: rgb(var(--if-ink-rgb, 66 90 70) / 1); background: #fffaf18c; box-shadow: 0 3px 10px rgb(var(--if-accent-rgb, 79 98 75) / 0.01569); transition: background .15s,transform .15s; }
 .conversation-row:hover { background: #fffdf6d9; transform: translateY(-1px); }
 .conversation-row[hidden], .chat-empty[hidden] { display: none; }
-.chat-avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 2px solid #fffdf3; border-radius: 50%; background-image: url('.local/profile-reference.jpg'); background-repeat: no-repeat; background-size: 512% auto; box-shadow: 0 2px 8px rgb(var(--if-accent-rgb, 69 94 66) / 0.07059); }
-.chat-portrait-yan { background-position: 35% 69%; }
-.chat-portrait-yueyue { background-position: 6% 70%; }
+.chat-avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 2px solid #fffdf3; border-radius: 50%; background-repeat: no-repeat; background-size: cover; box-shadow: 0 2px 8px rgb(var(--if-accent-rgb, 69 94 66) / 0.07059); }
+.chat-portrait-yan { background-image: url('assets/profile/avatar-yan.png'); }
+.chat-portrait-yueyue { background-image: url('assets/profile/avatar-yueyue.png'); }
 .chat-portrait-group { background: linear-gradient(135deg,rgb(var(--if-accent-rgb, 170 188 157) / 1),rgb(var(--if-soft-rgb, 217 222 208) / 1)); color: rgb(var(--if-light-rgb, 255 254 241) / 1); }
 .chat-portrait-group svg { width: 25px; height: 25px; }
 .conversation-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }

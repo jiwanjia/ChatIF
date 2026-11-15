@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '0.1-test'
+        versionCode 2
+        versionName '0.2-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -22,7 +22,7 @@ tasks.register('stageWebAssets', Sync) {
     from('../..') {
         include 'index.html', '*.css', '*.js'
         include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
-        include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.jpg'
+        include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.jpg', 'assets/profile/avatar-*.png'
         include 'assets/album/*.glb', 'assets/album/*.png'
         include 'assets/vendor/**', 'assets/playtogether/**'
         exclude '**/*.md', '**/*.py', '**/source-manifest.json'

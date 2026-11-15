@@ -164,15 +164,6 @@ entranceGesture.addEventListener('keydown', event => {
   event.preventDefault();
   openRoom();
 });
-document.querySelector('.music-toggle').addEventListener('click', event => {
-  const button = event.currentTarget;
-  const playing = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(playing));
-  button.setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
-  button.textContent = playing ? 'Ⅱ' : '▷';
-  document.querySelector('.music-widget').classList.toggle('is-playing', playing);
-  document.querySelector('.music-state').textContent = playing ? 'Playing preview · No track loaded' : 'No track loaded · Preview';
-});
 leaveButton.addEventListener('click', closeRoom);
 backButton.addEventListener('click', closeApp);
 document.querySelectorAll('[data-app]').forEach(button => button.addEventListener('click', () => openApp(button)));
