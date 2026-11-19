@@ -4,6 +4,8 @@
 
 ## Android test app
 
+当前版本为 **0.4.2-test**：[IF-0.4.2-test.apk](.tmp/android/IF-0.4.2-test.apk)。Messages右上角建群加号与Contacts图标并排靠拢，间距6px；沿原签名覆盖安装，其余功能沿0.4.1。
+
 最新补充版为 **0.4.1-test**：[IF-0.4.1-test.apk](.tmp/android/IF-0.4.1-test.apk)。Messages右上角加号打开Create group，填写群名并选择2–8位已保存联系人；用户自动计为一位成员，回复顺序沿选择列表的联系人顺序。原底部Chats/Contacts重复导航撤下，页首联系人图标直接进入真实Contacts管理页。
 
 每条用户消息触发群内小机依次轮到一次，成员只收到本群上下文及自己的提示词，不读取各自私聊。每位可以回复或通过group_silence选择安静；安静不保存空消息、不自动催答。后面的成员可看到前面已发送的回复，Stop取消剩余成员；单个失败显示原因后继续，Retry显式开始新一轮成员遍历，不重复保存用户消息。各成员需在Contacts配置自己的API并在本次打开App后填入Key；群聊的安静动作需要服务商支持工具调用。
