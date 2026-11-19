@@ -15,13 +15,22 @@
         if (count > 10000 || !['me', 'them'].includes(message?.from) || typeof message.text !== 'string' || message.text.length > 200000 || typeof message.time !== 'string' || message.time.length > 80 || (message.author !== undefined && (typeof message.author !== 'string' || message.author.length > 120))) {
           throw Error('The file contains invalid or too many messages. Nothing was imported.');
         }
-        return { from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}) };
+        let stickers;
+        if (message.stickers !== undefined) {
+          if (!Array.isArray(message.stickers) || message.stickers.length > 8) throw Error('Invalid sticker references. Nothing was imported.');
+          stickers = message.stickers.map(item => {
+            if (!item || !/^[a-f0-9]{32}$/.test(item.id) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 80
+                || typeof item.description !== 'string' || !item.description.trim() || item.description.length > 500) throw Error('Invalid sticker references. Nothing was imported.');
+            return {id: item.id, name: item.name, description: item.description};
+          });
+        }
+        return { from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}) };
       });
       return { name: conversation.name.trim(), messages };
     });
   }
   function markup(contact) {
-    if (contact) return `<section class="contacts-paper conversation-files"><span class="contacts-section-label">CONVERSATION</span><button type="button" class="contacts-file-action" data-conversation-export><span aria-hidden="true">↓</span> Export conversation</button><p class="contacts-file-note">JSON includes this contact’s name and messages only, without API settings, prompts or photos.</p><p class="conversation-file-status" role="status"></p></section>`;
+    if (contact) return `<section class="contacts-paper conversation-files"><span class="contacts-section-label">CONVERSATION</span><button type="button" class="contacts-file-action" data-conversation-export><span aria-hidden="true">↓</span> Export conversation</button><p class="contacts-file-note">JSON includes this contact’s name and messages only, without API settings, prompts or photos. Sticker references are included; their images stay on this device.</p><p class="conversation-file-status" role="status"></p></section>`;
     return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Each conversation becomes a new contact, even if the name already exists. Existing conversations stay as they are. Set API connections and personality separately.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
   }
   function bind(panel, contact, onImported) {

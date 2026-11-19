@@ -33,7 +33,7 @@
 
   function conversationRow(contact, message) {
     return `<button class="conversation-row" type="button" data-conversation="${contact.id}">
-      ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text)}</span></span>
+      ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text || (message.stickers?.length ? 'Sticker: '+message.stickers[0].name : ''))}</span></span>
       <span class="conversation-meta"><time>${escapeText(message.time)}</time>${contact.favorite ? '<span class="chat-star" aria-label="Favorite">✧</span>' : ''}</span>
     </button>`;
   }
@@ -65,14 +65,16 @@
   }
 
   function messageBubble(message) {
-    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}">${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}<p>${escapeText(message.text)}</p><time>${escapeText(message.time)}</time></article>`;
+    const stickers = (message.stickers || []).filter(item => window.IFStickers?.validId(item.id)).slice(0, 8);
+    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}">${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}${message.text ? `<p>${escapeText(message.text)}</p>` : ''}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<time>${escapeText(message.time)}</time></article>`;
   }
 
-  function conversation(contact, messages, draft) {
+  function conversation(contact, messages, draft, selected = []) {
     return `<section class="chat-thread" aria-label="Conversation with ${escapeText(contact.name)}">
       <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.custom ? 'Private conversation' : contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
       <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map(messageBubble).join('')}</div><p class="chat-thread-footnote">${contact.custom ? 'Saved on this device.' : 'Only a preview. Your words stay on this page.'}</p></div>
-      <form class="chat-composer"><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom ? 'Send message' : 'Send preview'}" ${draft.trim() ? '' : 'disabled'}>${icon('send')}</button></form>
+      ${selected.length ? `<div class="if-sticker-draft">${selected.map(window.IFStickerPicker.image).join('')}<button type="button" data-sticker-clear>Clear sticker</button></div>` : ''}
+      <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Open stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length ? '' : 'disabled'}>${icon('send')}</button></form>
       <div class="chat-compose-status"><span class="chat-status-text" role="status">${contact.custom ? 'Messages go directly to your configured API.' : 'Preview only · no message will be sent.'}</span>${contact.custom ? '<button type="button" data-chat-stop hidden>Stop</button><button type="button" data-chat-retry hidden>Retry</button>' : ''}</div>
     </section>`;
   }

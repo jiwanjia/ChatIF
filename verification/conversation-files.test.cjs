@@ -19,7 +19,7 @@ test('conversation roundtrip preserves names/messages without exporting profile 
   const contact = store.save({ name: 'Original', prompt: 'private-prompt', provider: 'compatible', baseUrl: 'https://api.test', model: 'private-model' });
   store.saveGlobal('private-global');
   store.append(contact.id, { from: 'me', text: 'A message\nwith a line break', time: '12:34' });
-  store.append(contact.id, { from: 'them', text: '<b>plain text</b>', time: '12:35' });
+  store.append(contact.id, { from: 'them', text: '<b>plain text</b>', time: '12:35', stickers: [{id: 'a'.repeat(32), name: 'Hug', description: 'A warm hug'}] });
   const data = { format: 'if-conversations', version: 1, conversations: store.exportConversations() };
   assert.equal(JSON.stringify(data).includes('private-'), false);
   const validated = validate(JSON.parse(JSON.stringify(data)));

@@ -17,6 +17,7 @@
   const drafts = {};
   const pending = new Map();
   const outcomes = new Map();
+  const selectedStickers = new Map();
   let root;
   let screen = 'chats';
   let previousScreen = 'chats';
@@ -46,12 +47,15 @@
 
   function render() {
     if (!root) return;
+    window.IFStickerPicker.close();
+    window.IFStickers.releaseImages();
     if (activeContact) {
       const contact = allContacts().find(item => item.id === activeContact);
-      root.innerHTML = view.conversation(contact, historyFor(contact), draftFor(contact));
+      root.innerHTML = view.conversation(contact, historyFor(contact), draftFor(contact), selectedStickers.get(contact.id) || []);
       bindConversation();
       updateRequestState(contact);
       scrollToLatest();
+      window.IFStickers.showImages(root);
       return;
     }
     const contacts = allContacts();
@@ -74,7 +78,8 @@
     const waiting = pending.has(contact.id);
     const retry = !waiting && store.thread(contact.id).at(-1)?.from === 'me';
     root.querySelector('.chat-message-input').disabled = waiting;
-    root.querySelector('.chat-send').disabled = waiting || !draftFor(contact).trim();
+    root.querySelector('.chat-send').disabled = waiting || (!draftFor(contact).trim() && !selectedStickers.get(contact.id)?.length);
+    root.querySelector('[data-open-stickers]').disabled = waiting;
     root.querySelector('[data-chat-stop]').hidden = !waiting;
     root.querySelector('[data-chat-retry]').hidden = !retry;
     root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? 'Your last message has no reply yet. Retry when ready.' : 'Messages go directly to your configured API.'));
@@ -87,9 +92,16 @@
     outcomes.delete(contact.id);
     if (root && activeContact === contact.id) render();
     try {
-      const reply = await window.IFChatAPI.send(contact, store.thread(contact.id), store.combined(contact), { signal: controller.signal });
-      store.append(contact.id, { from: 'them', text: reply.text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
-      outcomes.set(contact.id, { text: reply.truncated ? 'Reply saved · output limit reached; this reply may be incomplete.' : 'Reply saved on this device.' });
+      let toolTurn = null;
+      let toolNotice = '';
+      if (contact.stickerTools !== false) {
+        try { toolTurn = await window.IFChatTools.createTurn(); }
+        catch { toolNotice = 'Sticker tools unavailable; this reply used text only.'; }
+      }
+      if (controller.signal.aborted) throw Error('Stopped. You can retry when ready.');
+      const reply = await window.IFChatAPI.send(contact, store.thread(contact.id), store.combined(contact), { signal: controller.signal, toolTurn });
+      store.append(contact.id, { from: 'them', text: reply.text, ...(reply.stickers?.length ? {stickers: reply.stickers} : {}), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
+      outcomes.set(contact.id, { text: toolNotice || (reply.truncated ? 'Reply saved · output limit reached; this reply may be incomplete.' : 'Reply saved on this device.') });
     } catch (error) { outcomes.set(contact.id, { failed: true, text: error.message }); }
     finally {
       pending.delete(contact.id);
@@ -108,7 +120,7 @@
     input.addEventListener('input', () => {
       drafts[activeContact] = input.value;
       if (store.get(activeContact)) store.saveDraft(activeContact, input.value);
-      send.disabled = !input.value.trim();
+      send.disabled = !input.value.trim() && !selectedStickers.get(activeContact)?.length;
       resizeInput();
     });
     input.addEventListener('keydown', event => {
@@ -120,12 +132,14 @@
     root.querySelector('.chat-composer').addEventListener('submit', event => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!text) return;
-      const message = { from: 'me', text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
+      const stickers = selectedStickers.get(activeContact) || [];
+      if (!text && !stickers.length) return;
+      const message = { from: 'me', text, ...(stickers.length ? {stickers} : {}), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
       const contact = store.get(activeContact);
       if (contact) store.append(activeContact, message);
       else messages[activeContact].push(message);
       drafts[activeContact] = '';
+      selectedStickers.delete(activeContact);
       root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(message));
       if (contact) {
         store.saveDraft(activeContact, '');
@@ -136,8 +150,8 @@
       resizeInput();
       send.disabled = true;
       root.querySelector('.chat-status-text').textContent = 'Added to preview · not sent.';
-      scrollToLatest();
-      input.focus({ preventScroll: true });
+      render();
+      root.querySelector('.chat-message-input').focus({ preventScroll: true });
     });
   }
 
@@ -154,6 +168,23 @@
   function onClick(event) {
     const button = event.target.closest('button');
     if (!button || !root.contains(button)) return;
+    if (button.hasAttribute('data-sticker-clear')) { selectedStickers.delete(activeContact); render(); return; }
+    if (button.hasAttribute('data-open-stickers')) {
+      const contactId = activeContact;
+      if (pending.has(contactId)) return;
+      const contact = store.get(contactId);
+      window.IFStickerPicker.mount(root.querySelector('.chat-thread'), {
+        custom: !!contact, enabled: contact?.stickerTools !== false,
+        onTools(enabled) { if (contact) store.save({...contact, stickerTools: enabled}); },
+        onSelect(sticker) {
+          if (root && activeContact === contactId && !pending.has(contactId)) {
+            selectedStickers.set(contactId, [sticker]);
+            render();
+          }
+        },
+      });
+      return;
+    }
     if (button.hasAttribute('data-chat-stop')) { pending.get(activeContact)?.abort(); return; }
     if (button.hasAttribute('data-chat-retry')) { const contact = store.get(activeContact); if (contact) requestReply(contact); return; }
     if (button.hasAttribute('data-chat-back')) { back(); return; }
@@ -177,6 +208,8 @@
   }
 
   function unmount() {
+    window.IFStickerPicker.close();
+    window.IFStickers.releaseImages();
     root?.removeEventListener('click', onClick);
     root = undefined;
     activeContact = undefined;

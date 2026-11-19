@@ -4,6 +4,16 @@
 
 ## Android test app
 
+最新版本为 **0.4-test**：[IF-0.4-test.apk](.tmp/android/IF-0.4-test.apk)，沿原包名与测试签名覆盖升级，不必卸载。Messages 聊天输入框旁的笑脸按钮打开 Stickers：展开 Add or edit stickers，添加 PNG/JPEG/WebP/GIF（单张最多10 MiB、1600万像素），填写 Name 和 Description；点一张表情加入待发消息，再点发送。可编辑描述或移出素材库，旧消息的图片保留。
+
+自建联系人可启用 Companion can send stickers；模型通过工具按素材名称/描述选择，原始图片不会因此发送给服务商。Compatible、Anthropic、Gemini沿原直连API接工具往返，具体服务商和模型仍须支持工具调用；失败可在表情面板关闭该开关继续文字聊天，不自动换服务商或借用家中Key。工具每条回复最多5次API请求、8张表情，总等待仍受原60秒/Stop约束。
+
+表情目录与图片在本机IndexedDB，消息保存表情ID和描述，不依赖Mac/VPS。对话JSON仍兼容version1，包含表情引用和说明，不包含图片素材；在别的设备导入缺图时显示明确占位说明。卸载或清除应用数据会丢失本机素材，当前没有独立素材备份/云同步。
+
+`assets/sticker-tool.json`复用Home Hub表情工具schema快照，`chat-tools.js`仅做本机执行适配，`chat-tool-protocol.js`处理三类服务商协议；没有把Python Hub、主机凭据或私人资料打入APK，也没有新增Android权限。图片存储在`sticker-catalog.js`，面板与显示由`sticker-picker.js/css`负责，聊天仍沿原联系人和历史存储。范围与检查见[stickers and tools](docs/2026-11-19-stickers-and-tools.md)。
+
+以下0.3及更早版本说明保留作历史记录。
+
 最新版本为 **0.3-test**：`.tmp/android/IF-0.3-test.apk`，继续沿原包名/签名覆盖安装。Settings → Our profiles可分别编辑You/Your companion的名字与头像；Change photo先预览，Save profile保存到当前手机，Restore default photo后再保存可恢复该角色内置头像，名字保持。未保存就离开Settings会丢弃编辑；保存失败会提示并保留之前资料。
 
 主屏、默认Messages、Phone与电话球共用这两份资料，其他联系人继续在Contacts管理，同名也不会自动绑定。资料只在本机，不随对话JSON导出、不含API设置；`our-profiles.js`负责资料/Settings编辑，`profiles.css`负责对应界面，`avatar-images.js`由本页和Contacts共用192px中心头像处理。支持PNG/JPEG/WebP、8MB上限；具体范围与验收见[Our profiles](docs/2026-11-16-our-profiles.md)。下方0.2/0.1的版本说明保留为此前记录。

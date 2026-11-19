@@ -19,12 +19,13 @@
   }
   function save(profile) {
     const id = profile.id || crypto.randomUUID();
+    const previous = state.contacts.find(item => item.id === id);
     const contact = {
       id, name: String(profile.name).trim().slice(0, 60), caption: String(profile.caption || '').slice(0, 180),
       avatar: /^data:image\/(png|jpeg|webp);base64,/.test(profile.avatar || '') ? profile.avatar : '',
       prompt: String(profile.prompt || '').slice(0, 20000), useGlobal: profile.useGlobal !== false,
       provider: String(profile.provider || 'compatible'), baseUrl: String(profile.baseUrl || '').slice(0, 500),
-      model: String(profile.model || '').slice(0, 150), custom: true, portrait: 'chat-portrait-custom'
+      model: String(profile.model || '').slice(0, 150), stickerTools: profile.stickerTools ?? previous?.stickerTools ?? true, custom: true, portrait: 'chat-portrait-custom'
     };
     if (!contact.name) throw Error('Please give your contact a name.');
     const index = state.contacts.findIndex(item => item.id === id);
@@ -44,7 +45,7 @@
     list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
     save, thread, append, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}) })) }));
     },
     importConversations(conversations) {
       const imported = conversations.map(conversation => ({

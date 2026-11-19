@@ -1,4 +1,4 @@
-/* Direct text API adapters. Credentials live only in this page's memory. */
+/* Direct API adapters. Credentials and transient tool conversations stay in memory. */
 (() => {
   const keys = new Map();
   const legacyPreview = 'Preview reply · Your message has its own place here. No model is connected yet.';
@@ -13,8 +13,9 @@
     if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
       throw Error('Use an HTTPS base URL without credentials, query parameters or a fragment.');
     }
-    const messages = history.filter(item => ['me', 'them'].includes(item.from) && item.text && !(item.from === 'them' && item.text === legacyPreview))
-      .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: String(item.text) }));
+    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Sticker: ${sticker.name} — ${sticker.description}]`)].filter(Boolean).join('\n');
+    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (item.text || item.stickers?.length) && !(item.from === 'them' && item.text === legacyPreview))
+      .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: messageText(item) }));
     if (!messages.length) throw Error('Write a message first.');
     const base = url.href.replace(/\/+$/, '');
     const model = profile.model.trim();
@@ -69,20 +70,42 @@
     options.signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     try {
-      const response = await fetch(request.url, {
-        method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
-        signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
-      });
-      if (!response.ok) {
-        const reason = response.status === 401 || response.status === 403 ? 'Check the key and model access.'
-          : response.status === 429 ? 'Rate or balance limit reached. Retry when ready.' : 'Check the API type, base URL and model.';
-        throw Error(`API request failed (HTTP ${response.status}). ${reason}`);
+      const turn = options.toolTurn;
+      if (turn) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
+      const parts = [];
+      for (let round = 0; round < 5; round++) {
+        if (controller.signal.aborted) throw Error('Stopped.');
+        const response = await fetch(request.url, {
+          method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
+          signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
+        });
+        if (!response.ok) {
+          const reason = response.status === 401 || response.status === 403 ? 'Check the key and model access.'
+            : response.status === 429 ? 'Rate or balance limit reached. Retry when ready.'
+            : turn ? 'Check tool-calling support, or turn off Companion stickers in the sticker panel.' : 'Check the API type, base URL and model.';
+          throw Error(`API request failed (HTTP ${response.status}). ${reason}`);
+        }
+        let data;
+        try { data = await response.json(); }
+        catch { throw Error('The API returned an unreadable response. Check the API base URL.'); }
+        if (controller.signal.aborted) throw Error('Stopped.');
+        const calls = turn ? window.IFChatToolProtocol.calls(profile.provider, data) : [];
+        let reply;
+        try { reply = responseText(profile.provider, data); }
+        catch (error) {
+          if (!calls.length && !turn?.stickers.length) throw error;
+          reply = {text: '', truncated: false};
+        }
+        if (reply.text) parts.push(reply.text);
+        if (!calls.length) return {...reply, text: parts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice()} : {})};
+        if (round === 4) throw Error('Sticker tool limit reached. No reply was saved; retry when ready.');
+        const results = [];
+        for (const call of calls) {
+          if (controller.signal.aborted) throw Error('Stopped.');
+          results.push(await turn.execute(call.name, call.args));
+        }
+        window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);
       }
-      let data;
-      try { data = await response.json(); }
-      catch { throw Error('The API returned an unreadable response. Check the API base URL.'); }
-      if (controller.signal.aborted) throw Error('Stopped.');
-      return responseText(profile.provider, data);
     } catch (error) {
       if (controller.signal.aborted) throw Error(timedOut ? 'The request timed out. You can retry.' : 'Stopped. You can retry when ready.');
       if (error instanceof TypeError) throw Error('Could not reach the API. Check the network and whether the provider permits direct browser requests (CORS).');

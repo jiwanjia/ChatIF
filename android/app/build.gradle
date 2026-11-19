@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName '0.3-test'
+        versionCode 4
+        versionName '0.4-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -24,7 +24,7 @@ tasks.register('stageWebAssets', Sync) {
         include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
         include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.jpg', 'assets/profile/avatar-*.png'
         include 'assets/album/*.glb', 'assets/album/*.png'
-        include 'assets/vendor/**', 'assets/playtogether/**'
+        include 'assets/vendor/**', 'assets/playtogether/**', 'assets/sticker-tool.json'
         exclude '**/*.md', '**/*.py', '**/source-manifest.json'
     }
     into('../../.tmp/android/web-assets')
