@@ -19,16 +19,15 @@
   const outcomes = new Map();
   const selectedStickers = new Map();
   let root;
-  let screen = 'chats';
-  let previousScreen = 'chats';
+  let openContacts = () => {};
   let activeContact;
   let filter = 'chats';
   let search = '';
   const store = window.IFContactsStore;
   const allContacts = () => [...sampleContacts.map(contact => ['yan', 'yueyue'].includes(contact.id)
-    ? { ...contact, name: window.IFOurProfiles.get(contact.id).name } : contact), ...store.list()];
-  function historyFor(contact) { return contact.custom ? store.thread(contact.id) : messages[contact.id]; }
-  function draftFor(contact) { return contact.custom ? store.draft(contact.id) : drafts[contact.id] || ''; }
+    ? { ...contact, name: window.IFOurProfiles.get(contact.id).name } : contact), ...store.list(), ...store.groups()];
+  function historyFor(contact) { return contact.custom || contact.savedGroup ? store.thread(contact.id) : messages[contact.id]; }
+  function draftFor(contact) { return contact.custom || contact.savedGroup ? store.draft(contact.id) : drafts[contact.id] || ''; }
 
   function updateGreeting() {
     const heading = root?.querySelector('.chat-greeting');
@@ -48,6 +47,7 @@
   function render() {
     if (!root) return;
     window.IFStickerPicker.close();
+    window.IFGroupComposer.close();
     window.IFStickers.releaseImages();
     if (activeContact) {
       const contact = allContacts().find(item => item.id === activeContact);
@@ -60,7 +60,7 @@
     }
     const contacts = allContacts();
     const previews = Object.fromEntries(contacts.map(contact => [contact.id, historyFor(contact).length ? historyFor(contact) : [{ text: contact.caption || 'A new conversation awaits.', time: '' }]]));
-    root.innerHTML = screen === 'chats' ? view.home(contacts, previews, filter) : view.contactsPage(contacts.filter(contact => contact.kind !== 'group'));
+    root.innerHTML = view.home(contacts, previews, filter);
     updateGreeting();
     const input = root.querySelector('.chat-search-input');
     input.value = search;
@@ -74,17 +74,41 @@
   }
 
   function updateRequestState(contact) {
-    if (!contact.custom) return;
+    if (!contact.custom && !contact.savedGroup) return;
     const waiting = pending.has(contact.id);
-    const retry = !waiting && store.thread(contact.id).at(-1)?.from === 'me';
+    const history = store.thread(contact.id);
+    const roundComplete = contact.savedGroup && contact.lastRoundMessageCount === history.length;
+    const retry = !waiting && (contact.savedGroup ? history.length > 0 && !roundComplete : history.at(-1)?.from === 'me');
     root.querySelector('.chat-message-input').disabled = waiting;
     root.querySelector('.chat-send').disabled = waiting || (!draftFor(contact).trim() && !selectedStickers.get(contact.id)?.length);
     root.querySelector('[data-open-stickers]').disabled = waiting;
     root.querySelector('[data-chat-stop]').hidden = !waiting;
     root.querySelector('[data-chat-retry]').hidden = !retry;
-    root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? 'Your last message has no reply yet. Retry when ready.' : 'Messages go directly to your configured API.'));
+    root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? (contact.savedGroup ? outcomes.get(contact.id)?.text || 'Group is replying…' : 'Waiting for a reply…') : outcomes.get(contact.id)?.text || (retry ? (contact.savedGroup ? 'Group round unfinished. Retry starts a new pass.' : 'Your last message has no reply yet. Retry when ready.') : contact.savedGroup ? (roundComplete ? 'Group round complete.' : 'Companions may reply or stay quiet.') : 'Messages go directly to your configured API.'));
   }
 
+  async function requestGroupReply(group) {
+    if (pending.has(group.id)) return;
+    const controller = new AbortController();
+    pending.set(group.id, controller);
+    outcomes.delete(group.id);
+    if (root && activeContact === group.id) render();
+    try {
+      const result = await window.IFGroupChat.reply(group, {
+        signal: controller.signal,
+        onStatus(text) {
+          outcomes.set(group.id, {text});
+          if (root && activeContact === group.id) render();
+        },
+      });
+      if (result.complete) store.completeGroupRound(group.id);
+      outcomes.set(group.id, {text: result.text});
+    } catch (error) { outcomes.set(group.id, {text: error.message}); }
+    finally {
+      pending.delete(group.id);
+      if (root && activeContact === group.id) render();
+    }
+  }
   async function requestReply(contact) {
     if (pending.has(contact.id)) return;
     const controller = new AbortController();
@@ -135,7 +159,7 @@
       const stickers = selectedStickers.get(activeContact) || [];
       if (!text && !stickers.length) return;
       const message = { from: 'me', text, ...(stickers.length ? {stickers} : {}), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
-      const contact = store.get(activeContact);
+      const contact = store.get(activeContact) || store.getGroup(activeContact);
       if (contact) store.append(activeContact, message);
       else messages[activeContact].push(message);
       drafts[activeContact] = '';
@@ -143,7 +167,8 @@
       root.querySelector('.chat-message-list').insertAdjacentHTML('beforeend', view.messageBubble(message));
       if (contact) {
         store.saveDraft(activeContact, '');
-        requestReply(contact);
+        if (contact.savedGroup) requestGroupReply(contact);
+        else requestReply(contact);
         return;
       }
       input.value = '';
@@ -159,7 +184,6 @@
     if (!root || !activeContact) return false;
     const contactId = activeContact;
     activeContact = undefined;
-    screen = previousScreen;
     render();
     root.querySelector(`[data-conversation="${contactId}"]`)?.focus({ preventScroll: true });
     return true;
@@ -186,13 +210,16 @@
       return;
     }
     if (button.hasAttribute('data-chat-stop')) { pending.get(activeContact)?.abort(); return; }
-    if (button.hasAttribute('data-chat-retry')) { const contact = store.get(activeContact); if (contact) requestReply(contact); return; }
+    if (button.hasAttribute('data-chat-retry')) { const contact = store.get(activeContact) || store.getGroup(activeContact); if (contact?.savedGroup) requestGroupReply(contact); else if (contact) requestReply(contact); return; }
     if (button.hasAttribute('data-chat-back')) { back(); return; }
-    if (button.dataset.chatTab) {
-      screen = button.dataset.chatTab;
-      search = '';
-      render();
-      root.querySelector('.chat-search-input')?.focus({ preventScroll: true });
+    if (button.hasAttribute('data-open-contacts')) { openContacts(); return; }
+    if (button.hasAttribute('data-create-group')) {
+      window.IFGroupComposer.mount(root, group => {
+        activeContact = group.id;
+        filter = 'groups';
+        render();
+      });
+      return;
     }
     if (button.dataset.chatFilter) {
       filter = button.dataset.chatFilter;
@@ -200,7 +227,6 @@
       root.querySelector(`[data-chat-filter="${filter}"]`).focus({ preventScroll: true });
     }
     if (button.dataset.conversation) {
-      previousScreen = screen;
       activeContact = button.dataset.conversation;
       render();
       root.querySelector('[data-chat-back]').focus({ preventScroll: true });
@@ -209,18 +235,18 @@
 
   function unmount() {
     window.IFStickerPicker.close();
+    window.IFGroupComposer.close();
     window.IFStickers.releaseImages();
     root?.removeEventListener('click', onClick);
     root = undefined;
     activeContact = undefined;
   }
 
-  function mount(container, contactId) {
+  function mount(container, contactId, options = {}) {
     unmount();
     root = container;
-    screen = 'chats';
-    previousScreen = 'chats';
-    if (store.get(contactId)) activeContact = contactId;
+    openContacts = options.openContacts || (() => {});
+    if (store.get(contactId) || store.getGroup(contactId)) activeContact = contactId;
     search = '';
     render();
     root.addEventListener('click', onClick);

@@ -1,0 +1,63 @@
+/* A user message triggers one bounded, ordered pass over the group's members. */
+(() => {
+  function historyForMember(history, member, userName) {
+    return history.map(message => ({
+      from: message.from === 'them' && message.authorId === member.id ? 'them' : 'me',
+      text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${message.text || ''}`,
+      ...(message.stickers?.length ? {stickers: message.stickers} : {}),
+    }));
+  }
+  async function createTurn(member) {
+    const base = member.stickerTools !== false ? await window.IFChatTools.createTurn() : null;
+    const turn = {
+      tools: [...(base?.tools || []), {type: 'function', function: {
+        name: 'group_silence', description: 'Choose not to speak this round when you have nothing to add. No chat message will be sent.',
+        parameters: {type: 'object', properties: {}, required: []},
+      }}],
+      stickers: base?.stickers || [], silent: false, group: true,
+      async execute(name, args) {
+        if (name === 'group_silence') {
+          if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length) return {ok: false, error: 'Silence takes an empty object.'};
+          turn.silent = true;
+          return {ok: true, data: {state: 'silent'}};
+        }
+        return base ? base.execute(name, args) : {ok: false, error: 'Unknown group tool.'};
+      },
+    };
+    return turn;
+  }
+  async function reply(group, {signal, onStatus}) {
+    const store = window.IFContactsStore;
+    const errors = [];
+    const quiet = [];
+    for (const id of group.members) {
+      if (signal.aborted) break;
+      const member = store.get(id);
+      if (!member) { errors.push('A group member is unavailable.'); continue; }
+      onStatus(`${member.name} is replying…`);
+      try {
+        if (!window.IFChatAPI.hasKey(id)) throw Error('Enter this companion’s API key in Contacts.');
+        const toolTurn = await createTurn(member);
+        const userName = window.IFOurProfiles.get('yueyue').name;
+        const history = historyForMember(store.thread(group.id), member, userName);
+        const prompt = [store.combined(member), `You are ${member.name}, replying in the group ${group.name}. `
+          + 'Messages are labelled with their speakers. Reply only as yourself. You may use group_silence to stay quiet when you have nothing to add; silence is welcome and does not need an explanation.'].filter(Boolean).join('\n\n');
+        const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn});
+        if (signal.aborted) break;
+        if (result.silent) { quiet.push(member.name); continue; }
+        store.append(group.id, {from: 'them', author: member.name, authorId: id, text: result.text,
+          ...(result.stickers?.length ? {stickers: result.stickers} : {}),
+          time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})});
+      } catch (error) {
+        if (signal.aborted) break;
+        errors.push(`${member.name}: ${error.message}`);
+      }
+    }
+    return {
+      complete: !signal.aborted && !errors.length,
+      text: signal.aborted ? 'Group replies stopped. Saved replies remain.'
+        : [...errors, ...(quiet.length ? [quiet.join(', ') + ' chose to stay quiet.'] : [])].join(' · ') || 'Group round complete. Saved on this device.',
+    };
+  }
+  window.IFGroupChat = {reply};
+})();

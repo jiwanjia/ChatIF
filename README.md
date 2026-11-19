@@ -4,6 +4,12 @@
 
 ## Android test app
 
+最新补充版为 **0.4.1-test**：[IF-0.4.1-test.apk](.tmp/android/IF-0.4.1-test.apk)。Messages右上角加号打开Create group，填写群名并选择2–8位已保存联系人；用户自动计为一位成员，回复顺序沿选择列表的联系人顺序。原底部Chats/Contacts重复导航撤下，页首联系人图标直接进入真实Contacts管理页。
+
+每条用户消息触发群内小机依次轮到一次，成员只收到本群上下文及自己的提示词，不读取各自私聊。每位可以回复或通过group_silence选择安静；安静不保存空消息、不自动催答。后面的成员可看到前面已发送的回复，Stop取消剩余成员；单个失败显示原因后继续，Retry显式开始新一轮成员遍历，不重复保存用户消息。各成员需在Contacts配置自己的API并在本次打开App后填入Key；群聊的安静动作需要服务商支持工具调用。
+
+群目录和历史保存在当前设备，刷新后保留；目前不含群编辑/成员调整或群配置导出，原联系人对话JSON流程保持。`group-composer.js`负责建群表单，`group-chat.js`负责有界的成员回复流程；范围与证据见[Messages groups](docs/2026-11-19-messages-groups.md)。以下0.4及更早说明保留作历史。
+
 最新版本为 **0.4-test**：[IF-0.4-test.apk](.tmp/android/IF-0.4-test.apk)，沿原包名与测试签名覆盖升级，不必卸载。Messages 聊天输入框旁的笑脸按钮打开 Stickers：展开 Add or edit stickers，添加 PNG/JPEG/WebP/GIF（单张最多10 MiB、1600万像素），填写 Name 和 Description；点一张表情加入待发消息，再点发送。可编辑描述或移出素材库，旧消息的图片保留。
 
 自建联系人可启用 Companion can send stickers；模型通过工具按素材名称/描述选择，原始图片不会因此发送给服务商。Compatible、Anthropic、Gemini沿原直连API接工具往返，具体服务商和模型仍须支持工具调用；失败可在表情面板关闭该开关继续文字聊天，不自动换服务商或借用家中Key。工具每条回复最多5次API请求、8张表情，总等待仍受原60秒/Stop约束。

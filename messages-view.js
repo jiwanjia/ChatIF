@@ -25,12 +25,6 @@
     return `<span class="chat-avatar ${contact.portrait}${small ? ' chat-avatar-small' : ''}" aria-hidden="true">${face}</span>`;
   }
 
-  function navigation(screen) {
-    return `<nav class="chat-navigation" aria-label="Messages navigation">${['chats', 'contacts'].map(tab =>
-      `<button type="button" data-chat-tab="${tab}" ${screen === tab ? 'aria-current="page"' : ''}>${icon(tab)}<span>${tab === 'chats' ? 'Chats' : 'Contacts'}</span></button>`
-    ).join('')}</nav>`;
-  }
-
   function conversationRow(contact, message) {
     return `<button class="conversation-row" type="button" data-conversation="${contact.id}">
       ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text || (message.stickers?.length ? 'Sticker: '+message.stickers[0].name : ''))}</span></span>
@@ -42,7 +36,7 @@
     const visible = contacts.filter(contact => filter === 'favorites' ? contact.favorite : (contact.kind === 'group') === (filter === 'groups'));
     return `<section class="chat-shell" aria-label="Messages">
       <div class="chat-page-scroll">
-        <header class="chat-welcome"><span class="chat-eyebrow">A LITTLE CLOSER</span><div class="chat-welcome-row"><h2 class="chat-greeting"></h2><button class="chat-icon-button" type="button" data-chat-tab="contacts" aria-label="New conversation">${icon('plus')}</button></div><p>今天的小事，也想听你慢慢说。</p></header>
+        <header class="chat-welcome"><span class="chat-eyebrow">A LITTLE CLOSER</span><div class="chat-welcome-row"><h2 class="chat-greeting"></h2><button class="chat-icon-button" type="button" data-create-group aria-label="Create group">${icon('plus')}</button><button class="chat-icon-button" type="button" data-open-contacts aria-label="Open Contacts">${icon('contacts')}</button></div><p>今天的小事，也想听你慢慢说。</p></header>
         <div class="chat-cover" aria-hidden="true"><span>some words<br><i>feel like home.</i></span><span class="chat-cover-heart">♡</span></div>
         <div class="chat-section-heading"><h3>Our conversations</h3><span>${visible.length.toString().padStart(2, '0')}</span></div>
         <div class="chat-filters" aria-label="Conversation filters"><button type="button" data-chat-filter="chats" aria-pressed="${filter === 'chats'}">Chats</button><button type="button" data-chat-filter="groups" aria-pressed="${filter === 'groups'}">Groups</button><button type="button" data-chat-filter="favorites" aria-pressed="${filter === 'favorites'}">${icon('heart')} Favorites</button></div>
@@ -50,18 +44,7 @@
         <div class="chat-conversations">${visible.map(contact => conversationRow(contact, messages[contact.id].at(-1))).join('')}</div>
         <p class="chat-empty" hidden>No conversations found.</p>
         <p class="chat-preview-note">A little preview of the conversations to come.</p>
-      </div>${navigation('chats')}</section>`;
-  }
-
-  function contactsPage(contacts) {
-    return `<section class="chat-shell" aria-label="Contacts"><div class="chat-page-scroll">
-      <header class="chat-contacts-heading"><span class="chat-eyebrow">PEOPLE & LITTLE WORLDS</span><h2>Close to you.</h2><p>A familiar name. A place to begin.</p></header>
-      <div class="chat-contact-orbit">${contacts.map(contact => `<button type="button" data-conversation="${contact.id}">${avatar(contact)}<span>${escapeText(contact.name)}</span></button>`).join('')}</div>
-      <label class="chat-search">${icon('search')}<input type="search" class="chat-search-input" placeholder="Find someone" aria-label="Search contacts" autocomplete="off"></label>
-      <div class="chat-section-heading"><h3>Your circle</h3><span>${contacts.length} CONTACTS</span></div>
-      <div class="chat-conversations">${contacts.map(contact => `<button class="conversation-row" type="button" data-conversation="${contact.id}">${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(contact.caption)}</span></span><span class="contact-arrow" aria-hidden="true">›</span></button>`).join('')}</div>
-      <p class="chat-empty" hidden>No contacts found.</p><p class="chat-preview-note">Your circle has room to grow.</p>
-    </div>${navigation('contacts')}</section>`;
+      </div></section>`;
   }
 
   function messageBubble(message) {
@@ -71,13 +54,13 @@
 
   function conversation(contact, messages, draft, selected = []) {
     return `<section class="chat-thread" aria-label="Conversation with ${escapeText(contact.name)}">
-      <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.custom ? 'Private conversation' : contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
-      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map(messageBubble).join('')}</div><p class="chat-thread-footnote">${contact.custom ? 'Saved on this device.' : 'Only a preview. Your words stay on this page.'}</p></div>
+      <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.savedGroup ? 'Group · '+(contact.members.length+1)+' members' : contact.custom ? 'Private conversation' : contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
+      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map(messageBubble).join('')}</div><p class="chat-thread-footnote">${contact.custom || contact.savedGroup ? 'Saved on this device.' : 'Only a preview. Your words stay on this page.'}</p></div>
       ${selected.length ? `<div class="if-sticker-draft">${selected.map(window.IFStickerPicker.image).join('')}<button type="button" data-sticker-clear>Clear sticker</button></div>` : ''}
-      <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Open stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length ? '' : 'disabled'}>${icon('send')}</button></form>
-      <div class="chat-compose-status"><span class="chat-status-text" role="status">${contact.custom ? 'Messages go directly to your configured API.' : 'Preview only · no message will be sent.'}</span>${contact.custom ? '<button type="button" data-chat-stop hidden>Stop</button><button type="button" data-chat-retry hidden>Retry</button>' : ''}</div>
+      <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Open stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom || contact.savedGroup ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length ? '' : 'disabled'}>${icon('send')}</button></form>
+      <div class="chat-compose-status"><span class="chat-status-text" role="status">${contact.savedGroup ? 'Each companion replies once, in member order.' : contact.custom ? 'Messages go directly to your configured API.' : 'Preview only · no message will be sent.'}</span>${contact.custom || contact.savedGroup ? '<button type="button" data-chat-stop hidden>Stop</button><button type="button" data-chat-retry hidden>Retry</button>' : ''}</div>
     </section>`;
   }
 
-  window.IFMessagesView = { home, contactsPage, conversation, messageBubble, escapeText };
+  window.IFMessagesView = { home, conversation, messageBubble, escapeText };
 })();

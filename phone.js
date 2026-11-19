@@ -89,12 +89,12 @@ function openApp(button) {
   backButton.focus({ preventScroll: true });
   if (button.dataset.app === 'tomatoclock') bindTimerPreview();
   if (button.dataset.app === 'settings') bindIconThemeSettings(panelContent, room);
-  if (button.dataset.app === 'messages') window.IFMessages.mount(panelContent);
+  if (button.dataset.app === 'messages') window.IFMessages.mount(panelContent, undefined, {openContacts: () => openApp(document.querySelector('[data-app=contacts]'))});
   if (button.dataset.app === 'phone') window.IFCalls.mount(panelContent);
   if (button.dataset.app === 'photo') window.IFAlbum.mount(panelContent);
   if (button.dataset.app === 'contacts') window.IFContacts.mount(panelContent, id => {
     openApp(document.querySelector('[data-app="messages"]'));
-    window.IFMessages.mount(panelContent, id);
+    window.IFMessages.mount(panelContent, id, {openContacts: () => openApp(document.querySelector('[data-app=contacts]'))});
   });
 }
 

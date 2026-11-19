@@ -85,6 +85,15 @@
 .chat-compose-status { flex-shrink: 0; margin: 0; padding: 7px 12px 2px; text-align: center; font-size: 7px; color: rgb(var(--if-muted-rgb, 151 163 139) / 1); background: rgb(var(--if-panel-rgb, 238 241 230) / 0.70196); }
 .chat-compose-status button { margin-left: 8px; padding: 5px 8px; color: rgb(var(--if-ink-rgb, 72 101 72) / 1); font: inherit; font-size: 11px; text-decoration: underline; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chat-group-composer { padding:14px; margin-bottom:16px; border:1px solid #fffdf2; border-radius:15px; background:#fffaf1b3; color:rgb(var(--if-ink-rgb,75 96 76)/1); font-size:12px; }
+.chat-group-composer header { display:flex; align-items:center; justify-content:space-between; }
+.chat-group-composer h3 { margin:0 0 10px; font:500 18px Georgia,serif; }
+.chat-group-composer form>label { display:grid; gap:6px; }
+.chat-group-composer input[name=groupName] { width:100%; box-sizing:border-box; padding:10px; border:1px solid #fff; border-radius:9px; font:inherit; background:#fff9; }
+.chat-group-composer fieldset { display:grid; gap:8px; max-height:180px; overflow:auto; margin:12px 0; border:1px solid #fff; border-radius:9px; padding:10px; }
+.chat-group-composer .chat-group-member { display:flex; gap:8px; align-items:center; }
+.chat-group-composer button { padding:8px 12px; border-radius:9px; background:rgb(var(--if-accent-rgb,126 153 118)/1); color:#fff; font:inherit; }
+.chat-group-composer button:disabled { opacity:.4; }
 @media (max-height:660px) {
   .chat-page-scroll { padding: 12px 15px 15px; }
   .chat-cover { min-height: 76px; padding: 15px 18px; }

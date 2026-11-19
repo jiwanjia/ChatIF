@@ -11,6 +11,7 @@
       state = saved;
     }
   } catch { notice = 'Saved data could not be read. This session still works; the original data is kept.'; }
+  state.groups = Array.isArray(state.groups) ? state.groups : [];
   const clone = value => JSON.parse(JSON.stringify(value));
   function persist() {
     try { localStorage.setItem(key, JSON.stringify(state)); notice = ''; }
@@ -37,12 +38,32 @@
   }
   function thread(id) { return clone(state.threads[id] || []); }
   function append(id, message) {
-    if (!state.contacts.some(item => item.id === id)) return;
+    if (![...state.contacts, ...state.groups].some(item => item.id === id)) return;
     state.threads[id].push(message);
     persist();
   }
+  function saveGroup(name, members) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw Error('Give the group a name up to 60 characters.');
+    if (!Array.isArray(members) || members.length < 2 || members.length > 8 || new Set(members).size !== members.length
+        || members.some(id => !state.contacts.some(contact => contact.id === id))) throw Error('Choose 2–8 different saved contacts.');
+    const group = {id: crypto.randomUUID(), name: name.trim(), members: [...members], kind: 'group', savedGroup: true,
+      portrait: 'chat-portrait-group', caption: 'Group conversation'};
+    state.groups.push(group);
+    state.threads[group.id] = [];
+    if (!persist()) {
+      state.groups.pop();
+      delete state.threads[group.id];
+      throw Error(notice);
+    }
+    return clone(group);
+  }
   window.IFContactsStore = {
     list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
+    completeGroupRound(id) {
+      const group = state.groups.find(item => item.id === id);
+      if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
+    },
+    groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
     save, thread, append, notice: () => notice,
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}) })) }));

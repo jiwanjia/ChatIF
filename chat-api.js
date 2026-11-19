@@ -82,6 +82,7 @@
         if (!response.ok) {
           const reason = response.status === 401 || response.status === 403 ? 'Check the key and model access.'
             : response.status === 429 ? 'Rate or balance limit reached. Retry when ready.'
+            : turn?.group ? 'Group replies require a model with tool calling so members can choose silence.'
             : turn ? 'Check tool-calling support, or turn off Companion stickers in the sticker panel.' : 'Check the API type, base URL and model.';
           throw Error(`API request failed (HTTP ${response.status}). ${reason}`);
         }
@@ -103,6 +104,7 @@
         for (const call of calls) {
           if (controller.signal.aborted) throw Error('Stopped.');
           results.push(await turn.execute(call.name, call.args));
+          if (turn.silent) return {text: '', stickers: [], silent: true, truncated: false};
         }
         window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);
       }
