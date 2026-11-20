@@ -47,17 +47,23 @@
       </div></section>`;
   }
 
-  function messageBubble(message) {
+  function quoteCard(message, contact) {
+    if (!message) return '';
+    const speaker = message.author || (message.from === 'me' ? window.IFOurProfiles.get('yueyue').name : contact.name);
+    return `<blockquote class="chat-quote"><strong>${escapeText(speaker)}</strong><span>${escapeText(window.IFChatContext.quoteText(message))}</span></blockquote>`;
+  }
+  function messageBubble(message, index, history = [], contact = {}) {
     const stickers = (message.stickers || []).filter(item => window.IFStickers?.validId(item.id)).slice(0, 8);
     const files = (message.files || []).filter(item => window.IFFileStore?.validId(item.id)).slice(0, 8);
     const attachments = files.map(file => `${file.type.startsWith('audio/') ? `<div class="chat-voice-note"><span>Voice message</span><audio controls preload="none" data-voice-file="${file.id}"></audio></div>` : ''}<button type="button" class="chat-file-reference" data-view-file="${file.id}">▧ ${escapeText(file.name)}<br><small>${escapeText(window.IFFileStore.sourceLabel(file.source))}</small></button>`).join('');
-    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}">${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}${message.text ? `<p>${escapeText(message.text)}</p>` : ''}${attachments}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<time>${escapeText(message.time)}</time></article>`;
+    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}" ${Number.isInteger(index) ? `data-message-index="${index}" tabindex="0" aria-label="Message actions" aria-haspopup="dialog"` : ''}>${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}${Number.isInteger(message.quoteIndex) ? quoteCard(history[message.quoteIndex], contact) : ''}${message.text ? `<p>${escapeText(message.text)}</p>` : ''}${attachments}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<time>${escapeText(message.time)}</time></article>`;
   }
 
-  function conversation(contact, messages, draft, selected = [], files = []) {
+  function conversation(contact, messages, draft, selected = [], files = [], quoteIndex) {
     return `<section class="chat-thread" aria-label="Conversation with ${escapeText(contact.name)}">
       <header class="chat-thread-header"><button class="chat-icon-button" type="button" data-chat-back aria-label="Back to conversations">${icon('back')}</button>${avatar(contact, true)}<div><h2>${escapeText(contact.name)}</h2><span>${contact.savedGroup ? 'Group · '+(contact.members.length+1)+' members' : contact.custom ? 'Private conversation' : contact.kind === 'group' ? 'Sample group · 2 members' : 'Sample conversation'}</span></div><span class="chat-thread-flower" aria-hidden="true">✧</span></header>
-      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map((message, index) => messageBubble(message) + (message.from === 'them' && message.text ? `<button type="button" class="chat-voice-play" data-play-voice="${index}" hidden>▷ Play voice · API</button>` : '')).join('')}</div><p class="chat-thread-footnote">${contact.custom || contact.savedGroup ? 'Saved on this device.' : 'Only a preview. Your words stay on this page.'}</p></div>
+      <div class="chat-message-scroll" tabindex="0" aria-label="Conversation messages"><p class="chat-day-divider">A little beginning</p><div class="chat-message-list" role="log" aria-label="Messages">${messages.map((message, index) => messageBubble(message, index, messages, contact) + (message.from === 'them' && message.text ? `<button type="button" class="chat-voice-play" data-play-voice="${index}" hidden>▷ Play voice · API</button>` : '')).join('')}</div><p class="chat-thread-footnote">${contact.custom || contact.savedGroup ? 'Saved on this device.' : 'Only a preview. Your words stay on this page.'}</p></div>
+      ${Number.isInteger(quoteIndex) && messages[quoteIndex] ? `<div class="chat-quote-draft">${quoteCard(messages[quoteIndex], contact)}<button type="button" data-quote-clear aria-label="Cancel quote">×</button></div>` : ''}
       ${selected.length ? `<div class="if-sticker-draft">${selected.map(window.IFStickerPicker.image).join('')}<button type="button" data-sticker-clear>Clear sticker</button></div>` : ''}
       ${files.length ? `<div class="chat-file-draft">${files.map(file => `<button type="button" data-remove-file="${file.id}">${escapeText(file.name)} ×</button>`).join('')}</div>` : ''}
       <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-attachments aria-label="Add text files">＋</button><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom || contact.savedGroup ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length || files.length ? '' : 'disabled'}>${icon('send')}</button></form>

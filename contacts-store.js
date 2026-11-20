@@ -65,6 +65,24 @@
     }
     return clone(group);
   }
+  function removeMessage(id, index, expected) {
+    const history = state.threads[id];
+    if (!Number.isInteger(index) || !history?.[index] || JSON.stringify(history[index]) !== JSON.stringify(expected)) return false;
+    const previous = history;
+    const group = state.groups.find(item => item.id === id);
+    const previousCount = group?.lastRoundMessageCount;
+    state.threads[id] = history.filter((_, position) => position !== index).map(message => {
+      const next = {...message};
+      if (next.quoteIndex === index) delete next.quoteIndex;
+      else if (next.quoteIndex > index) next.quoteIndex--;
+      return next;
+    });
+    if (group && previousCount > index) group.lastRoundMessageCount--;
+    if (persist()) return true;
+    state.threads[id] = previous;
+    if (group) group.lastRoundMessageCount = previousCount;
+    return false;
+  }
   window.IFContactsStore = {
     list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
     completeGroupRound(id) {
@@ -72,9 +90,9 @@
       if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
     },
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
-    save, thread, append, notice: () => notice,
+    save, thread, append, removeMessage, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
     importConversations(conversations) {
       const imported = conversations.map(conversation => ({

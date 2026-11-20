@@ -4,7 +4,7 @@
     return history.map(message => ({
       id: message.id, createdAt: message.createdAt,
       from: message.from === 'them' && message.authorId === member.id ? 'them' : 'me',
-      text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${message.text || ''}`,
+      text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${window.IFChatContext.text(message, history)}`,
       ...(message.stickers?.length ? {stickers: message.stickers} : {}),
       ...(message.files?.length ? {files: message.files} : {}),
     }));

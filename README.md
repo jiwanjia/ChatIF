@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Quote and delete messages · 0.7.6-test (current)
+
+当前测试包：[月月版 0.7.6](.tmp/android/IF-0.7.6-personal-test.apk) · [通用版 0.7.6](.tmp/android/IF-0.7.6-general-test.apk)。沿原包名和签名覆盖安装，旧包保留；下方为历史版本说明。
+
+长按消息约半秒可选Quote/Delete/Cancel，桌面也可右键或聚焦后按Enter。引用在输入框上方预览，可点×取消；发送后气泡显示原话，模型上下文也包含引用。引用只关联当前聊天的原消息；删除原消息后关联卡片随之移除，对话JSON保留有效引用，旧版无ID记录兼容。删除同时更新本机记录、前端和后续上下文，清除此聊天所有派生摘要并停止在途回复。已经发往服务商的内容无法撤回，已完成工具动作与附件实体保留。
+
+8项新功能定向检查与一次390px合并页面冒烟通过，覆盖引用发送、删除重开和在途取消；仅合成记录与模拟API。职责与范围见[message actions](docs/2026-11-21-message-actions.md)。
+
 ## Clear tools and ordinary text · 0.7.5-test (current)
 
 当前测试包：[月月版 0.7.5](.tmp/android/IF-0.7.5-personal-test.apk) · [通用版 0.7.5](.tmp/android/IF-0.7.5-general-test.apk)。沿原包名/签名覆盖安装，旧包保留。

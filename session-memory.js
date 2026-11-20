@@ -3,8 +3,9 @@
   const prefix = 'if.context.v1.';
   const estimate = value => Math.ceil(new TextEncoder().encode(typeof value === 'string' ? value : JSON.stringify(value)).length / 3);
   const check = signal => { if (signal?.aborted) throw Error('Stopped. Original conversation kept.'); };
-  const messageText = (message, forSummary = false) => JSON.stringify({speaker: message.author || message.from,
-    text: forSummary ? window.IFChatContext.text(message) : message.text || '', files: message.files,
+  const messageText = (message, forSummary = false, history = []) => JSON.stringify({speaker: message.author || message.from,
+    text: forSummary ? window.IFChatContext.text(message, history) : message.text || '', files: message.files,
+    ...(!forSummary && Number.isInteger(message.quoteIndex) ? {quote: window.IFChatContext.quoteText(history[message.quoteIndex] || {})} : {}),
     ...(!forSummary && message.stickers ? {stickers: message.stickers} : {}), at: message.createdAt});
   async function fingerprint(history) {
     const bytes = new TextEncoder().encode(JSON.stringify(history));
@@ -19,7 +20,8 @@
     return entry.hash === await fingerprint(history.slice(0, entry.count)) ? entry : null;
   }
   function compose(history, entry) {
-    return entry ? [{from: 'me', text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${window.IFChatContext.clean(entry.text)}`}, ...history.slice(entry.count)] : history;
+    const projected = window.IFChatContext.resolve(history);
+    return entry ? [{from: 'me', text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${window.IFChatContext.clean(entry.text)}`}, ...projected.slice(entry.count)] : projected;
   }
   async function prepare(profile, history, prompt, {signal, conversationId = profile.id, onStatus = () => {}, force = false, overheadTokens = 0} = {}) {
     const key = `${conversationId}:${profile.id}`;
@@ -39,7 +41,7 @@
     const chunks = [];
     let chunk = '';
     for (const message of history.slice(start, end)) {
-      const text = messageText(message, true);
+      const text = messageText(message, true, history);
       for (let offset = 0; offset < text.length; offset += 12000) {
         const piece = text.slice(offset, offset + 12000);
         if (chunk.length + piece.length > 24000) { chunks.push(chunk); chunk = ''; }
@@ -78,13 +80,13 @@
       const index = args.message_index;
       if (!Number.isInteger(index) || index < 0 || index >= history.length) throw Error('Message is outside this conversation.');
       const message = history[index];
-      const text = messageText(message);
+      const text = messageText(message, false, history);
       return {message_index: index, text: text.slice(offset, offset + 12000), next_offset: offset + 12000 < text.length ? offset + 12000 : null};
     }
     if (args.action !== 'search' || typeof args.query !== 'string' || !args.query.trim() || args.query.length > 200) throw Error('Search with 1–200 characters.');
     const query = args.query.toLocaleLowerCase();
     const matches = history.flatMap((message, index) => {
-      const text = messageText(message);
+      const text = messageText(message, false, history);
       const position = text.toLocaleLowerCase().indexOf(query);
       return position < 0 ? [] : [{message_index: index, speaker: message.author || message.from, at: message.createdAt || message.time,
         excerpt: text.slice(Math.max(0, position - 120), position + 500)}];
@@ -92,5 +94,12 @@
     return {matches: matches.slice(offset, offset + 10), next_offset: offset + 10 < matches.length ? offset + 10 : null};
   }
   window.IFSessionMemory = {estimate, prepare, search, saved: (conversationId, profileId) => saved(`${conversationId}:${profileId}`),
+    resetConversation(conversationId) {
+      const start = prefix + conversationId + ':';
+      for (let index = localStorage.length - 1; index >= 0; index--) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(start)) localStorage.removeItem(key);
+      }
+    },
     reset(conversationId, profileId) { localStorage.removeItem(prefix + `${conversationId}:${profileId}`); }};
 })();

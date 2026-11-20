@@ -15,6 +15,7 @@
   }
 
   function requestFor(profile, history, prompt, key, maxTokens) {
+    history = window.IFChatContext.resolve(history);
     if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Saved keys stay on this device across updates.');
     if (!profile.model?.trim()) throw Error('Enter a model ID in Contacts.');
     let url;

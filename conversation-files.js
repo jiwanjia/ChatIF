@@ -10,7 +10,7 @@
       if (!conversation || typeof conversation.name !== 'string' || !conversation.name.trim() || conversation.name.length > 60 || !Array.isArray(conversation.messages)) {
         throw Error('The file contains an invalid conversation. Nothing was imported.');
       }
-      const messages = conversation.messages.map(message => {
+      const messages = conversation.messages.map((message, index) => {
         count++;
         if (count > 10000 || !['me', 'them'].includes(message?.from) || typeof message.text !== 'string' || message.text.length > 200000 || typeof message.time !== 'string' || message.time.length > 80 || (message.author !== undefined && (typeof message.author !== 'string' || message.author.length > 120))) {
           throw Error('The file contains invalid or too many messages. Nothing was imported.');
@@ -30,6 +30,10 @@
           files = message.files.map(window.IFFileStore.snapshot);
         }
         const identity = {};
+        if (message.quoteIndex !== undefined) {
+          if (!Number.isInteger(message.quoteIndex) || message.quoteIndex < 0 || message.quoteIndex >= index) throw Error('Invalid message quote. Nothing was imported.');
+          identity.quoteIndex = message.quoteIndex;
+        }
         for (const key of ['id', 'createdAt']) {
           if (message[key] === undefined) continue;
           if (typeof message[key] !== 'string' || message[key].length > 100) throw Error('Invalid message identity. Nothing was imported.');
