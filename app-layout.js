@@ -1,40 +1,28 @@
-/* Long-press editing for the seven existing home slots; no app lifecycle changes. */
+/* Long-press, empty-slot placement and edge paging over one saved home layout. */
 (() => {
   const home = document.querySelector('.phone-home');
   const grid = home.querySelector('.app-grid');
   const dock = home.querySelector('.dock');
   const done = home.querySelector('.app-layout-done');
   const status = home.querySelector('.app-layout-status');
-  const buttons = [...home.querySelectorAll('.app[data-app]')];
-  const defaultOrder = buttons.map(button => button.dataset.app);
-  let dockCount = 4;
-  try { const saved = Number(localStorage.getItem('if.dockCount')); if (saved >= 1 && saved <= 4 && Number.isInteger(saved)) dockCount = saved; } catch {}
-  let gridSlots = buttons.length - dockCount;
-  let pageSize = window.innerHeight <= 680 ? 4 : 8;
-  let page = 0;
+  const allButtons = [...home.querySelectorAll('.app[data-app]')];
+  const buttons = allButtons.filter(button => window.IFEdition.personal || button.dataset.app !== 'playtogether');
+  const byId = new Map(buttons.map(button => [button.dataset.app, button]));
+  const stash = document.createElement('div');
+  stash.hidden = true;
+  home.append(stash);
   const pages = document.createElement('nav');
   pages.className = 'home-pages';
   pages.setAttribute('aria-label', 'App pages');
   grid.after(pages);
-  const dockControl = document.createElement('label');
-  dockControl.className = 'dock-count-control';
-  dockControl.hidden = true;
-  dockControl.innerHTML = `Dock <select aria-label="Number of dock apps">${[1,2,3,4].map(count => `<option value="${count}">${count} app${count === 1 ? '' : 's'}</option>`).join('')}</select>`;
-  home.querySelector('.status-bar').insertBefore(dockControl, done);
-  dockControl.querySelector('select').value = dockCount;
-  dockControl.querySelector('select').addEventListener('change', event => {
-    resetDrag();
-    dockCount = Number(event.target.value);
-    gridSlots = buttons.length - dockCount;
-    apply();
-    save();
-    window.dispatchEvent(new Event('resize'));
-  });
-  const byId = new Map(buttons.map(button => [button.dataset.app, button]));
-  const key = 'if.appOrder';
-  let order = [...defaultOrder];
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  const layout = window.IFAppLayoutState.create([...byId.keys()], read('if.appLayout.v2'), read('if.appOrder'), read('if.dockCount'));
+  let page = 0;
+  let pageSize = window.innerHeight <= 680 ? 4 : 8;
   let editing = false;
-  let press, timer, ghost, target;
+  let press, pressTimer, ghost, target, pageTimer, pendingPage;
   let suppressClickUntil = 0;
   let noticeTimer;
   function announce(message, visible = false) {
@@ -44,164 +32,155 @@
     if (visible) noticeTimer = setTimeout(() => status.classList.remove('home-layout-notice'), 4500);
   }
   window.IFHomeLayoutNotice = announce;
-
+  function pageCount() {
+    return Math.max(1, Math.ceil(layout.snapshot().slots.length / pageSize));
+  }
+  function render() {
+    const state = layout.snapshot();
+    if (!editing) page = Math.min(page, pageCount() - 1);
+    allButtons.forEach(button => { button.hidden = !byId.has(button.dataset.app); stash.append(button); });
+    grid.replaceChildren();
+    let occupiedRows = 0;
+    for (let index = 0; index < pageSize; index++) {
+      const position = page * pageSize + index;
+      const id = state.slots[position];
+      const slot = document.createElement('div');
+      slot.className = 'app-slot';
+      slot.dataset.appSlot = position;
+      slot.style.gridColumn = index % 4 + 1;
+      slot.style.gridRow = Math.floor(index / 4) + 1;
+      slot.hidden = !editing && !id;
+      if (id) { slot.append(byId.get(id)); occupiedRows = Math.floor(index / 4) + 1; }
+      grid.append(slot);
+    }
+    grid.style.setProperty('--home-app-rows', editing ? pageSize / 4 : occupiedRows);
+    state.dock.forEach(id => dock.insertBefore(byId.get(id), dock.querySelector('.dock-star-last')));
+    dock.style.setProperty('--dock-count', state.dock.length);
+    const count = Math.min(160 / pageSize, Math.max(pageCount(), page + 1) + (editing ? 1 : 0));
+    pages.innerHTML = Array.from({length:count}, (_, index) => `<button type="button" data-home-page="${index}" aria-label="App page ${index + 1}" aria-current="${index === page ? 'page' : 'false'}"></button>`).join('');
+    home.dispatchEvent(new CustomEvent('if-home-layout-change', {bubbles:true}));
+  }
   function showPage(value) {
-    page = Math.max(0, Math.min(Math.ceil(gridSlots / pageSize) - 1, value));
-    order.slice(0, gridSlots).forEach((id, index) => { byId.get(id).hidden = Math.floor(index / pageSize) !== page; });
-    order.slice(gridSlots).forEach(id => { byId.get(id).hidden = false; });
-    pages.innerHTML = Array.from({length: Math.ceil(gridSlots / pageSize)}, (_, index) =>
-      `<button type="button" data-home-page="${index}" aria-label="App page ${index + 1}" aria-current="${index === page ? 'page' : 'false'}"></button>`).join('');
+    const max = editing ? Math.min(160 / pageSize - 1, Math.max(pageCount(), page + 1)) : pageCount() - 1;
+    page = Math.max(0, Math.min(max, value));
+    render();
   }
-  pages.addEventListener('click', event => {
-    const button = event.target.closest('[data-home-page]');
-    if (button) showPage(Number(button.dataset.homePage));
-  });
-  let swipe;
-  grid.addEventListener('pointerdown', event => { if (!editing) swipe = {x:event.clientX, y:event.clientY}; });
-  home.addEventListener('pointerup', event => {
-    if (!swipe || editing) { swipe = undefined; return; }
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      showPage(page + (dx < 0 ? 1 : -1));
-      suppressClickUntil = performance.now() + 350;
-    }
-    swipe = undefined;
-  });
-  home.addEventListener('pointercancel', () => { swipe = undefined; });
-  function apply() {
-    order.forEach((id, index) => {
-      const button = byId.get(id);
-      if (index < gridSlots) grid.append(button);
-      else dock.insertBefore(button, dock.querySelector('.dock-star-last'));
-      button.hidden = false;
-    });
-    dock.style.setProperty('--dock-count', dockCount);
-    showPage(page);
-  }
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || 'null');
-    if (Array.isArray(saved) && new Set(saved).size === saved.length && saved.every(id => byId.has(id))) {
-      const added = defaultOrder.filter(id => !saved.includes(id));
-      order = [...saved.slice(0, Math.max(0, saved.length - dockCount)), ...added, ...saved.slice(-dockCount)];
-    }
-  } catch { /* Keep the current home if storage is unavailable or malformed. */ }
-  apply();
-  window.addEventListener('resize', () => { pageSize = window.innerHeight <= 680 ? 4 : 8; apply(); });
-
   function save() {
-    try { localStorage.setItem(key, JSON.stringify(order)); localStorage.setItem('if.dockCount', String(dockCount)); announce('App positions saved on this device.'); }
+    try { localStorage.setItem('if.appLayout.v2', JSON.stringify(layout.snapshot())); announce('App positions saved on this device.'); }
     catch { announce('Positions changed for now. This browser could not save them.', true); }
   }
   function setEditing(value) {
     editing = value;
     home.classList.toggle('is-editing-apps', value);
     done.hidden = !value;
-    dockControl.hidden = !value;
-    status.textContent = value ? 'Drag apps to rearrange. Use arrow keys to move a focused app. Done exits.' : status.textContent;
-    buttons.forEach(button => button.setAttribute('aria-description', value ? 'Use arrow keys to rearrange. Escape finishes.' : 'Long press to rearrange.'));
+    if (value) status.textContent = 'Drag into or out of the dock. Hold at a side edge to change pages. Done finishes.';
+    render();
   }
+  function clearPageTimer() { clearTimeout(pageTimer); pageTimer = undefined; pendingPage = undefined; }
   function resetDrag() {
-    clearTimeout(timer);
-    ghost?.remove();
-    ghost = undefined;
-    target?.classList.remove('app-drop-target');
-    target = undefined;
-    press?.button.classList.remove('app-drag-source');
-    press = undefined;
+    clearTimeout(pressTimer); clearPageTimer();
+    ghost?.remove(); ghost = undefined;
+    target?.node.classList.remove('app-drop-target'); target = undefined;
+    press?.button.classList.remove('app-drag-source'); press = undefined;
   }
+  function contains(rect, x, y) { return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom; }
   function moveGhost(x, y) {
-    ghost.style.left = `${x}px`;
-    ghost.style.top = `${y}px`;
-    target?.classList.remove('app-drop-target');
-    target = undefined;
-    let distance = Infinity;
-    for (const button of buttons) {
-      if (button.hidden) continue;
-      const rect = button.getBoundingClientRect();
-      const next = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
-      if (next < distance && next < 70) { distance = next; target = button; }
+    ghost.style.left = `${x}px`; ghost.style.top = `${y}px`;
+    target?.node.classList.remove('app-drop-target'); target = undefined;
+    const dockRect = dock.getBoundingClientRect();
+    if (contains(dockRect, x, y)) {
+      const items = [...dock.querySelectorAll('.app')];
+      if (items.length === 4 && layout.locate(press.button.dataset.app).area === 'grid') {
+        const distances = items.map(button => { const rect = button.getBoundingClientRect(); return Math.abs(x - rect.left - rect.width / 2); });
+        const index = distances.indexOf(Math.min(...distances));
+        target = {area:'dock', index, node:items[index]};
+      } else {
+        const index = items.findIndex(button => { const rect = button.getBoundingClientRect(); return x < rect.left + rect.width / 2; });
+        target = {area:'dock', index:index < 0 ? items.length : index, node:dock};
+      }
+    } else {
+      for (const slot of grid.children) if (contains(slot.getBoundingClientRect(), x, y)) {
+        target = {area:'grid', index:Number(slot.dataset.appSlot), node:slot}; break;
+      }
     }
-    if (target !== press.button) target?.classList.add('app-drop-target');
+    target?.node.classList.add('app-drop-target');
+    const bounds = home.getBoundingClientRect();
+    const nearPages = [...pages.children].find(button => contains(button.getBoundingClientRect(), x, y));
+    const next = nearPages ? Number(nearPages.dataset.homePage) : x < bounds.left + 25 ? page - 1 : x > bounds.right - 25 ? page + 1 : page;
+    if (next === page || next < 0 || next >= 160 / pageSize) { clearPageTimer(); return; }
+    if (pendingPage === next) return;
+    clearPageTimer(); pendingPage = next;
+    pageTimer = setTimeout(() => { clearPageTimer(); showPage(next); moveGhost(x, y); }, 650);
   }
   function startDrag() {
     if (!press || home.classList.contains('is-app-open')) return;
+    home.setPointerCapture(press.pointerId);
     setEditing(true);
-    press.button.setPointerCapture(press.pointerId);
     press.button.classList.add('app-drag-source');
     ghost = press.button.cloneNode(true);
     ghost.className = 'app app-drag-ghost';
-    ghost.removeAttribute('data-app');
-    ghost.removeAttribute('aria-description');
-    ghost.setAttribute('aria-hidden', 'true');
-    ghost.inert = true;
-    const style = getComputedStyle(home);
-    ghost.style.setProperty('--app-size', style.getPropertyValue('--app-size'));
+    ghost.removeAttribute('data-app'); ghost.removeAttribute('hidden');
+    ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+    ghost.style.setProperty('--app-size', getComputedStyle(home).getPropertyValue('--app-size'));
     ghost.dataset.iconTheme = document.querySelector('.little-room').dataset.iconTheme;
     document.body.append(ghost);
     moveGhost(press.x, press.y);
   }
-  function reorder(from, to) {
-    if (from === to) return;
-    const a = order.indexOf(from), b = order.indexOf(to);
-    if ((a < gridSlots) !== (b < gridSlots)) [order[a], order[b]] = [order[b], order[a]];
-    else { order.splice(a, 1); order.splice(b, 0, from); }
-    if (b < gridSlots) page = Math.floor(b / pageSize);
-    apply(); save();
-  }
+  pages.addEventListener('click', event => {
+    const button = event.target.closest('[data-home-page]');
+    if (button) showPage(Number(button.dataset.homePage));
+  });
+  let swipe;
+  grid.addEventListener('pointerdown', event => { if (!editing) swipe = {x:event.clientX,y:event.clientY}; });
   home.addEventListener('pointerdown', event => {
     const button = event.target.closest('.app[data-app]');
     if (!button || event.button !== 0 || home.classList.contains('is-app-open')) return;
     resetDrag();
-    press = {button, x:event.clientX, y:event.clientY, pointerId:event.pointerId};
-    if (editing) startDrag();
-    else timer = setTimeout(startDrag, 480);
+    press = {button,x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+    if (editing) startDrag(); else pressTimer = setTimeout(startDrag, 480);
   });
   home.addEventListener('pointermove', event => {
     if (!press || press.pointerId !== event.pointerId) return;
-    if (!ghost) {
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) resetDrag();
-      return;
-    }
-    event.preventDefault();
-    moveGhost(event.clientX, event.clientY);
+    if (!ghost) { if (Math.hypot(event.clientX - press.x,event.clientY - press.y) > 10) resetDrag(); return; }
+    event.preventDefault(); moveGhost(event.clientX,event.clientY);
   });
   home.addEventListener('pointerup', event => {
-    if (!press || press.pointerId !== event.pointerId) return;
-    if (ghost) {
-      const source = press.button;
-      if (target) reorder(source.dataset.app, target.dataset.app);
+    if (ghost && press) {
+      const id = press.button.dataset.app;
+      if (target && layout.move(id,target.area,target.index)) { render(); save(); }
+      else if (target) announce('Keep at least one app in the dock. Swap it with another app to replace it.',true);
       suppressClickUntil = performance.now() + 350;
-      source.focus({preventScroll:true});
+      resetDrag(); byId.get(id).focus({preventScroll:true});
+    } else {
+      resetDrag();
+      if (swipe && !editing && Math.abs(event.clientX-swipe.x)>45 && Math.abs(event.clientX-swipe.x)>Math.abs(event.clientY-swipe.y)*1.5) {
+        showPage(page + (event.clientX < swipe.x ? 1 : -1)); suppressClickUntil=performance.now()+350;
+      }
     }
-    resetDrag();
+    swipe = undefined;
   });
-  home.addEventListener('pointercancel', resetDrag);
+  home.addEventListener('pointercancel', () => { resetDrag(); swipe=undefined; });
   home.addEventListener('click', event => {
-    if (event.target.closest('.app[data-app]') && (editing || performance.now() < suppressClickUntil)) {
-      event.preventDefault(); event.stopImmediatePropagation();
-    }
-  }, true);
-  home.addEventListener('contextmenu', event => {
-    if (event.target.closest('.app[data-app]')) { event.preventDefault(); setEditing(true); }
-  });
+    if (event.target.closest('.app[data-app]') && (editing || performance.now()<suppressClickUntil)) { event.preventDefault(); event.stopImmediatePropagation(); }
+  },true);
+  home.addEventListener('contextmenu', event => { if (event.target.closest('.app[data-app]')) { event.preventDefault(); setEditing(true); } });
   home.addEventListener('keydown', event => {
     const button = event.target.closest('.app[data-app]');
-    if (event.key === 'Escape' && editing) {
-      event.preventDefault(); event.stopPropagation(); suppressClickUntil = performance.now() + 350; resetDrag(); setEditing(false); return;
-    }
+    if (event.key==='Escape' && editing) { event.preventDefault(); event.stopPropagation(); resetDrag(); setEditing(false); return; }
     if (!button) return;
-    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
-      event.preventDefault(); setEditing(true); return;
-    }
+    if (event.key==='ContextMenu' || (event.key==='F10' && event.shiftKey)) { event.preventDefault(); setEditing(true); return; }
     if (!editing || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
     event.preventDefault();
-    const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' ? -4 : 4;
-    const index = order.indexOf(button.dataset.app);
-    const destination = Math.max(0, Math.min(order.length - 1, index + offset));
-    reorder(button.dataset.app, order[destination]);
-    button.focus({preventScroll:true});
+    const id=button.dataset.app; const source=layout.locate(id);
+    let area=source.area; let index=source.index;
+    if (event.key==='ArrowLeft') index--;
+    if (event.key==='ArrowRight') index++;
+    if (event.key==='ArrowUp') { if (area==='dock') {area='grid';index=page*pageSize;} else index-=4; }
+    if (event.key==='ArrowDown') { if (area==='grid' && index%pageSize>=pageSize-4) {area='dock';index=layout.snapshot().dock.length;} else index+=4; }
+    if (layout.move(id,area,index)) { if (area==='grid') page=Math.floor(index/pageSize); render(); save(); byId.get(id).focus({preventScroll:true}); }
   });
-  done.addEventListener('click', () => { resetDrag(); setEditing(false); buttons[0].focus({preventScroll:true}); });
+  done.addEventListener('click', () => { resetDrag(); setEditing(false); home.querySelector('.dock .app')?.focus({preventScroll:true}); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { resetDrag(); setEditing(false); } });
+  window.addEventListener('resize', () => { pageSize=window.innerHeight<=680?4:8; render(); });
+  render();
 })();

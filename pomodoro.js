@@ -15,7 +15,7 @@
         && Number.isInteger(saved.completed) && saved.completed >= 0) state = saved;
   } catch { notice = 'Saved timer could not be read. Ready for a new session.'; }
   state.title = typeof state.title === 'string' ? state.title.slice(0, 120) : '';
-  state.tasks = Array.isArray(state.tasks) ? state.tasks.filter(task => typeof task.text === 'string' && typeof task.done === 'boolean').slice(0, 30) : [];
+  state.tasks = Array.isArray(state.tasks) ? state.tasks.filter(task => typeof task.text === 'string' && typeof task.done === 'boolean').slice(0, 30).map((task,index) => ({...task, id:typeof task.id === 'string' ? task.id : `task-${index}`})) : [];
   state.total = Number.isFinite(state.total) && state.total > 0 ? state.total : state.durations[state.mode] * 60000;
   const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
   let reminder;
@@ -81,6 +81,13 @@
       button.setAttribute('aria-pressed', String(button.dataset.timerMode === state.mode));
       button.disabled = state.status === 'running' || state.status === 'paused';
     });
+    root.querySelectorAll('[data-focus-task]').forEach(button => {
+      const task = state.tasks[Number(button.dataset.focusTask)];
+      const active = task.id === state.activeTaskId && state.mode === 'focus';
+      button.disabled = task.done;
+      button.setAttribute('aria-pressed', String(active));
+      button.querySelector('small').textContent = task.done ? 'Completed' : active && state.status === 'running' ? 'Focusing' : active && state.status === 'paused' ? 'Tap to resume' : 'Tap to focus';
+    });
     root.querySelectorAll('.timer-settings input').forEach(input => { input.disabled = state.status === 'running' || state.status === 'paused'; });
   }
   function reset() {
@@ -91,6 +98,31 @@
     scheduleReminder();
     save();
     update();
+  }
+  function focusTask(index) {
+    tick();
+    const task = state.tasks[index];
+    if (!task || task.done) throw Error('Choose an unfinished task.');
+    const active = state.status === 'running' || state.status === 'paused';
+    if (active && (state.activeTaskId !== task.id || state.mode !== 'focus')) throw Error('Reset the current timer before starting another task.');
+    if (!active) {
+      dismissReminder();
+      notice = '';
+      state.mode = 'focus';
+      state.remaining = state.durations.focus * 60000;
+      state.total = state.remaining;
+    }
+    state.title = task.text;
+    state.activeTaskId = task.id;
+    if (state.status !== 'running') {
+      state.status = 'running';
+      state.deadline = Date.now() + state.remaining;
+    }
+    scheduleReminder();
+    save();
+    if (root) root.querySelector('[name=sessionTitle]').value = state.title;
+    update();
+    return {title:state.title, status:state.status, remaining_seconds:Math.ceil(state.remaining / 1000)};
   }
   function mount(container) {
     root = container;
@@ -103,7 +135,7 @@
       <details class="timer-settings"><summary>Session lengths</summary>${Object.entries(names).map(([mode, label]) => `<label>${label}<input type="number" name="${mode}" min="1" max="180" step="1" value="${state.durations[mode]}"><span>min</span></label>`).join('')}</details>
       <p class="timer-completed"></p><p class="panel-note">Keeps time when you switch IF apps. If the phone suspends IF, the result appears when you return; Android can show a break reminder when notifications are allowed. System sleep may delay it.</p></section>`;
     function renderTasks() {
-      root.querySelector('.timer-task-list').innerHTML = state.tasks.map((task, index) => `<li><label><input type="checkbox" data-task="${index}" ${task.done ? 'checked' : ''}><span>${esc(task.text)}</span></label><button type="button" data-remove-task="${index}" aria-label="Remove task">×</button></li>`).join('');
+      root.querySelector('.timer-task-list').innerHTML = state.tasks.map((task, index) => `<li><input type="checkbox" data-task="${index}" aria-label="Complete task: ${esc(task.text)}" ${task.done ? 'checked' : ''}><button type="button" class="timer-task-start" data-focus-task="${index}"><span>${esc(task.text)}</span><small>Tap to focus</small></button><button type="button" data-remove-task="${index}" aria-label="Remove task">×</button></li>`).join('');
     }
     renderTasks();
     root.querySelector('[name=sessionTitle]').addEventListener('input', event => { state.title = event.target.value; save(); });
@@ -112,16 +144,24 @@
       const input = event.target.elements.task;
       if (!input.value.trim()) return;
       if (state.tasks.length >= 30) { root.querySelector('.timer-task-status').textContent = 'Keep up to 30 tasks here.'; return; }
-      state.tasks.push({text: input.value.trim().slice(0, 120), done: false});
-      input.value = ''; save(); renderTasks();
+      state.tasks.push({id:crypto.randomUUID(), text: input.value.trim().slice(0, 120), done: false});
+      input.value = ''; save(); renderTasks(); update();
     });
     root.querySelector('.timer-task-list').addEventListener('change', event => {
       if (!event.target.matches('[data-task]')) return;
-      state.tasks[Number(event.target.dataset.task)].done = event.target.checked; save();
+      state.tasks[Number(event.target.dataset.task)].done = event.target.checked; save(); update();
     });
     root.querySelector('.timer-task-list').addEventListener('click', event => {
+      const start = event.target.closest('[data-focus-task]');
+      if (start) {
+        try {
+          focusTask(Number(start.dataset.focusTask));
+          root.querySelector('.timer-task-status').textContent = '';
+          root.querySelector('.timer-title-field').scrollIntoView({block:'start', behavior:'smooth'});
+        } catch (error) { root.querySelector('.timer-task-status').textContent = error.message; }
+      }
       const button = event.target.closest('[data-remove-task]');
-      if (button) { state.tasks.splice(Number(button.dataset.removeTask), 1); save(); renderTasks(); }
+      if (button) { state.tasks.splice(Number(button.dataset.removeTask), 1); save(); renderTasks(); update(); }
     });
     root.querySelector('.timer-toggle').addEventListener('click', () => {
       tick();
@@ -178,5 +218,5 @@
     return {mode: state.mode, status: state.status, remaining_seconds: Math.ceil(state.remaining / 1000), completed: state.completed,
       title: state.title, tasks: state.tasks, persistence: notice || 'saved', background_alarm: false};
   }
-  window.IFPomodoro = {mount, unmount() { root = undefined; }, tick, tool};
+  window.IFPomodoro = {mount, unmount() { root = undefined; }, tick, tool, focusTask};
 })();

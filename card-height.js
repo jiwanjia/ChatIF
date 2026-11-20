@@ -7,31 +7,35 @@
   const appGrid = document.querySelector('.app-grid');
   const announce = window.IFHomeLayoutNotice;
   const key = 'if.cardRows';
-  let rows = 0, base = 0, step = 0, available = [0], drag;
+  let rows = 0, base = 0, step = 0, maximum = 0, available = [0], drag;
   try { const saved = JSON.parse(localStorage.getItem(key)); if (Number.isInteger(saved) && Math.abs(saved) <= 3) rows = saved; } catch { /* Keep the default height. */ }
 
   function display(value) {
     const effective = available.includes(value) ? value : 0;
-    card.style.height = `${base + effective * step}px`;
-    card.style.setProperty('--card-height', `${base + effective * step}px`);
-    card.classList.toggle('is-compact-card', base + effective * step < 190);
+    const height = Math.min(maximum, base + effective * step);
+    card.style.height = `${height}px`;
+    card.style.setProperty('--card-height', `${height}px`);
+    card.classList.toggle('is-compact-card', height < 190);
     handle.setAttribute('aria-valuenow', String(effective));
-    handle.setAttribute('aria-valuetext', `${Math.round(base + effective * step)} pixels. One app row per step.`);
+    handle.setAttribute('aria-valuetext', `${Math.round(height)} pixels. One app row per step, up to the available edge.`);
   }
   function measure() {
     card.style.removeProperty('height');
     card.classList.remove('is-compact-card');
     const naturalHeight = card.offsetHeight;
-    step = document.querySelector('.app-grid .app-icon').offsetHeight + 24;
+    step = document.querySelector('.dock .app-icon').offsetHeight + 24;
     const musicTop = content.offsetTop + content.clientHeight - musicArea.offsetHeight;
     const max = naturalHeight + musicTop - appGrid.offsetTop - appGrid.offsetHeight - 34;
-    base = Math.max(96, Math.min(naturalHeight, max));
+    maximum = Math.max(96, max);
+    base = Math.max(96, Math.min(naturalHeight, maximum));
     const min = Math.min(base, 125);
     available = [0];
     for (let index = -3; index <= 3; index++) {
       const height = base + index * step;
       if (index !== 0 && height >= min && height <= max) available.push(index);
     }
+    const lastStep = Math.max(...available);
+    if (lastStep < 3 && maximum > base + lastStep * step + 1) available.push(lastStep + 1);
     available.sort((a,b) => a-b);
     handle.setAttribute('aria-valuemin', String(available[0]));
     handle.setAttribute('aria-valuemax', String(available.at(-1)));
@@ -68,5 +72,6 @@
     commit(next);
   });
   window.addEventListener('resize', measure);
+  document.addEventListener('if-home-layout-change', measure);
   measure();
 })();

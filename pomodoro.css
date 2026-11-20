@@ -51,3 +51,11 @@
 @media(max-width:350px) { .timer-face { width:190px; height:190px; }.timer-plans { padding:14px; } }
 
 .panel-content .pomodoro-shell h2 { font:28px Georgia,serif; letter-spacing:0; }
+
+.timer-task-list .timer-task-start { flex:1; min-width:0; width:auto; height:auto; padding:8px 6px; text-align:left; color:#6c5841; border-radius:9px; }
+.timer-task-start span { display:block; font:12px/1.5 sans-serif; overflow-wrap:anywhere; }
+.timer-task-start small { display:block; margin-top:3px; font:italic 10px Georgia,serif; color:#a19173; }
+.timer-task-start[aria-pressed=true] { background:#e4e4d17a; }
+.timer-task-start[aria-pressed=true] small { color:#7f6749; }
+.timer-task-list input:checked + .timer-task-start span { text-decoration:line-through; opacity:.5; }
+.timer-task-start:disabled { opacity:.6; cursor:default; }
