@@ -24,7 +24,7 @@
     if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
       throw Error('Use an HTTPS base URL without credentials, query parameters or a fragment.');
     }
-    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Sticker: ${sticker.name} — ${sticker.description}]`),
+    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Attached sticker metadata (not message text): ${JSON.stringify({id: sticker.id, name: sticker.name, description: sticker.description})}]`),
       ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; image pixels are not included.]`)].filter(Boolean).join('\n');
     const messages = history.filter(item => ['me', 'them'].includes(item.from) && (item.text || item.stickers?.length || item.files?.length) && !(item.from === 'them' && item.text === legacyPreview))
       .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: messageText(item) }));
@@ -74,7 +74,10 @@
   }
 
   async function send(profile, history, prompt = '', options = {}) {
-    const request = requestFor(profile, history, prompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048);
+    const turn = options.toolTurn;
+    const stickerTool = turn?.tools.some(tool => tool.function?.name === 'stickers');
+    const runtimePrompt = [prompt, ...(stickerTool ? ['Sticker attachments in history are metadata, not text to imitate. When a sticker fits, use the native stickers tool: list the catalog, choose an available ID, then send it with action="send" and sticker_id. Only a successful send attaches the image. Do not substitute [sticker:name] or a written sticker description for an attachment. If no suitable sticker is available, reply naturally in text.'] : [])].filter(Boolean).join('\n\n');
+    const request = requestFor(profile, history, runtimePrompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048);
     const controller = new AbortController();
     let timedOut = false;
     const cancel = () => controller.abort();
@@ -82,7 +85,6 @@
     options.signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     try {
-      const turn = options.toolTurn;
       turn?.setSignal?.(controller.signal);
       if (turn?.tools.length) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
       const parts = [];

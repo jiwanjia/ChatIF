@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Sticker reply guidance · 0.7.3-test (current)
+
+当前测试包：[月月版 0.7.3](.tmp/android/IF-0.7.3-personal-test.apk) · [通用版 0.7.3](.tmp/android/IF-0.7.3-general-test.apk)。沿各自原包名和签名覆盖安装，旧包保留；下方版本说明为历史。
+
+针对DeepSeek把表情写成`[sticker:xxx]`文字的反馈，补清楚表情工具的“查目录→按ID发送”步骤；历史表情明确标为附件元数据，启用表情时提醒模型通过原生工具发送。正文标记不会被解析执行，不增加自动重试或强制调用。现有工具、权限、聊天和素材存储保持。18项定向Node检查通过，含三服务商的请求提示/关闭权限/list→send→保存附件模拟；未调用真实服务商或使用用户Key，实际DeepSeek表现仍待手机试用。
+
 ## Free placement and task focus · 0.7.2-test (current)
 
 当前测试包：[月月版 0.7.2](.tmp/android/IF-0.7.2-personal-test.apk) · [通用版 0.7.2](.tmp/android/IF-0.7.2-general-test.apk)。沿各自原包名/签名覆盖安装，旧包保留；下方0.7.1及更早版本说明作为历史。

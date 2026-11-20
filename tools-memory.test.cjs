@@ -172,6 +172,59 @@ test('200k recommendation remains visible with automatic compression disabled', 
 });
 
 for (const provider of ['compatible', 'anthropic', 'gemini']) {
+  test(`${provider} distinguishes sticker metadata from text and sends only through the authorized tool`, async () => {
+    const bodies = [];
+    let nativeCalls = true;
+    const sticker = {id: 'a'.repeat(32), name: 'Happy', description: 'A happy wave'};
+    const response = (action, text) => {
+      const args = {action, ...(action === 'send' ? {sticker_id: sticker.id} : {})};
+      if (provider === 'compatible') return {choices: [{message: {content: action ? null : text, ...(action ? {tool_calls: [{id: action, type: 'function', function: {name: 'stickers', arguments: JSON.stringify(args)}}]} : {})}}]};
+      if (provider === 'anthropic') return {content: action ? [{type: 'tool_use', id: action, name: 'stickers', input: args}] : [{type: 'text', text}]};
+      return {candidates: [{content: {role: 'model', parts: action ? [{functionCall: {name: 'stickers', args}}] : [{text}]}}]};
+    };
+    const {window: w} = fixture([...base, 'chat-tool-protocol', 'chat-api'], {
+      fetch: async (_url, options) => {
+        bodies.push(JSON.parse(options.body));
+        const action = nativeCalls ? (bodies.length === 1 ? 'list' : bodies.length === 2 ? 'send' : null) : null;
+        return {ok: true, json: async () => response(action, 'Hello!')};
+      },
+    });
+    w.IFStickers = {list: async () => ({stickers: [sticker], next_offset: null}), get: async id => {
+      assert.equal(id, sticker.id);
+      return sticker;
+    }};
+    const profile = w.IFContactsStore.save({name: 'One', provider, baseUrl: 'https://example.test/v1', model: 'fixture'});
+    const history = [{from: 'them', text: 'Earlier', stickers: [sticker]}, {from: 'me', text: 'Wave hello'}];
+    const original = JSON.stringify(history);
+    const turn = await w.IFChatTools.createTurn(profile.id, {profile});
+    const reply = await w.IFChatAPI.send(profile, history, 'Keep the companion prompt.', {key: 'fixture', toolTurn: turn});
+    const first = bodies[0];
+    const prompt = provider === 'compatible' ? first.messages[0].content : provider === 'anthropic' ? first.system : first.systemInstruction.parts[0].text;
+    assert.match(prompt, /Keep the companion prompt/);
+    assert.match(prompt, /native stickers tool/);
+    assert.match(prompt, /Only a successful send attaches/);
+    const encoded = JSON.stringify(first);
+    assert.match(encoded, /Attached sticker metadata \(not message text\)/);
+    assert.ok(!encoded.includes('[Sticker: Happy'));
+    assert.match(turn.tools.find(tool => tool.function.name === 'stickers').function.description, /first call action="list"/);
+    assert.equal(bodies.length, 3);
+    assert.equal(reply.text, 'Hello!');
+    assert.equal(reply.stickers[0].id, sticker.id);
+    assert.equal(reply.trace.join(','), 'stickers: done,stickers: done');
+    await w.IFChatTools.saveReply(profile.id, profile, reply);
+    assert.equal(w.IFContactsStore.thread(profile.id)[0].stickers[0].id, sticker.id);
+    assert.equal(JSON.stringify(history), original);
+
+    nativeCalls = false;
+    const disabled = await w.IFChatTools.createTurn(profile.id, {profile, stickersEnabled: false});
+    await w.IFChatAPI.send(profile, history, 'Keep the companion prompt.', {key: 'fixture', toolTurn: disabled});
+    const last = bodies.at(-1);
+    const lastPrompt = provider === 'compatible' ? last.messages[0].content : provider === 'anthropic' ? last.system : last.systemInstruction.parts[0].text;
+    assert.equal(lastPrompt, 'Keep the companion prompt.');
+    assert.equal(disabled.tools.some(tool => tool.function.name === 'stickers'), false);
+    assert.equal((await disabled.execute('stickers', {action: 'send', sticker_id: sticker.id})).ok, false);
+  });
+
   test(`${provider} uses native calls, keeps results out of reply and blocks XML before execution`, async () => {
     let requests = 0;
     let executed = 0;
