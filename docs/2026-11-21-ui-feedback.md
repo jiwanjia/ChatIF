@@ -1,4 +1,4 @@
-目的与需求：完成月月试用 IF 后提出的七项 UI 优化：主屏分页、月月/通用双版本隐私素材、聊天仅加文本与表情两入口、更新保留 API Key、Files 排除图片且可选所有小机、Tools 顶部 MCP 与固定卡片展开、番茄钟标题/待办/深棕进度/休息结束提醒。
+目的与需求：完成月月试用 IF 后提出的七项 UI 优化：主屏分页、月月/通用双版本隐私素材、聊天仅加文本与表情两入口、更新保留 API Key、Files 排除图片且可选所有小机、Tools 顶部 MCP 与固定卡片展开、番茄钟标题/待办/深棕进度/休息结束提醒。 追加需求：给 IF 小机增加当前时间查询工具。
 
 ## 范围与动作
 
@@ -45,3 +45,16 @@
 - 原0.6.1及两份0.7 APK证书SHA256相同：2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538。personal applicationId保持com.yueyue.ifphone、versionCode从9增至10；general为独立com.yueyue.ifphone.public；LocalAssets稳定HTTPS origin未变。
 - APK SHA256：personal `234e8b72410a96147f5a4a477f00c69a3b3a22d281e05ae0c3614b5fe04f1a21`；general `ae7533b776882ff9bf2abdf9dcb59fc7a7706e3d8e621a1c3d1c9bf8dc962393`。
 - 未完成的验收仅为真实Android：覆盖旧包/重开后Keystore Key保持、通知允许/拒绝、离开APP后休息通知及手机睡眠；ADB devices现场为空。没有用浏览器或签名核对冒充真机通过，goal保持active。
+
+## 月月追加：当前时间工具
+
+- 在现有builtin-tools增加current_time，默认返回设备当前日期、时间、星期、IANA时区、UTC偏移和UTC/Unix时间；可选timezone参数，仅使用浏览器Intl校验与转换。不联网、不读取Key、不安装依赖。
+- tool-settings默认启用time，Profile可单独关闭；Tools沿现有labels展示。私聊/群聊共用注册与运行前权限复查。
+- 在既有tools-memory测试验证固定时刻、默认时区、首尔/夏令时、错误参数、权限撤销；CLI验Tools/Profile与真实浏览器Intl执行，不调用付费API。
+- 双版版本升级0.7.1、versionCode11；原0.7包保留，新包沿各自包名/签名，复用既有离线构建和资源校验。README/本plan/DEVLOG追加结果，精确提交；旧真机验收仍待月月反馈。
+
+### 时间工具交付证据
+
+- current_time已在原registry实现；Profile默认启用time且可关闭，调用前复查权限，群聊共用同一实现。默认时区缺参兼容旧Profile，返回source=device_clock。
+- Node合计26/26，新增固定UTC瞬间、设备默认时区、首尔、纽约DST、UTC偏移、错误时区/参数与私聊/群聊权限撤销检查；CLI当前RPphone-IF同窗口localhost隔离资料调用成功，采样Unix时间落在调用前后范围，首尔偏移+09:00，Tools清单和实际Profile表单开关可见/默认开启。
+- 0.7.1双APK已离线构建、验签及118/109资源字节/隐私排除核对，versionCode11，旧0.7包原位保留。旧真机验收仍待月月试用反馈；本次时间工具不依赖Android原生桥接。

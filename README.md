@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Time lookup · 0.7.1-test (current)
+
+当前包：[月月版 0.7.1](.tmp/android/IF-0.7.1-personal-test.apk) · [通用版 0.7.1](.tmp/android/IF-0.7.1-general-test.apk)。分别沿各自原包名和签名覆盖安装；以下0.7及更早包说明为历史。
+
+新增内置工具 `current_time`，小机可查当前日期、时分秒、星期、时区、UTC偏移及UTC/Unix时间。默认使用手机/浏览器时区，可选IANA时区（如`Asia/Seoul`）；读的是设备时钟，不联网、不需额外Key。默认开放，在Contacts → Profile → Tools & Memory的Current time开关可按小机关闭，Tools内置能力列表也可查看。私聊和群聊都沿现有工具注册和权限复查。
+
+26项Node检查、CLI真实浏览器调用/Tools清单/Profile开关、双APK离线构建和118/109资源校验通过；没有调用付费API。0.7的真机Key保留和后台休息提醒仍待月月试用反馈。
+
 ## UI feedback · 0.7-test (current)
 
 浏览器验收固定复用项目名会话 `RPphone-IF`；下方旧 `rp-phone` 会话名说明已由全局浏览器规则取代。

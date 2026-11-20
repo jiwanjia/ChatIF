@@ -16,11 +16,51 @@ function fixture(names, extras = {}) {
 }
 const base = ['contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'pomodoro', 'chat-tools'];
 
+test('current time uses one device instant and reports default, Seoul and daylight-saving zones', async () => {
+  const instant = '2026-03-08T07:01:02.000Z';
+  class DeviceDate extends Date { constructor(value) { super(value ?? instant); } }
+  const {window: w} = fixture(base, {Date: DeviceDate});
+  const profile = w.IFContactsStore.save({name: 'Clock companion'});
+  const turn = await w.IFChatTools.createTurn(profile.id, {profile});
+  const local = await turn.execute('current_time', {});
+  assert.equal(local.ok, true);
+  assert.equal(local.data.timezone, new Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.equal(local.data.utc, instant);
+  assert.equal(local.data.unix_ms, Date.parse(instant));
+  assert.equal(local.data.source, 'device_clock');
+  const seoul = (await turn.execute('current_time', {timezone: 'Asia/Seoul'})).data;
+  assert.equal(seoul.date, '2026-03-08');
+  assert.equal(seoul.time, '16:01:02');
+  assert.equal(seoul.weekday, 'Sunday');
+  assert.equal(seoul.utc_offset, '+09:00');
+  const newYork = (await turn.execute('current_time', {timezone: 'America/New_York'})).data;
+  assert.equal(newYork.time, '03:01:02');
+  assert.equal(newYork.utc_offset, '-04:00');
+  assert.equal((await turn.execute('current_time', {timezone: 'UTC'})).data.utc_offset, '+00:00');
+});
+
+test('current time validates arguments and rechecks per-profile permission in private and group chats', async () => {
+  const {window: w} = fixture(base);
+  const profile = w.IFContactsStore.save({name: 'Clock companion', toolSettings: {timer: false}});
+  const turn = await w.IFChatTools.createTurn(profile.id, {profile});
+  assert.equal(turn.tools.some(tool => tool.function.name === 'current_time'), true);
+  for (const args of [{timezone: 'Not/AZone'}, {timezone: ''}, {timezone: 9}, {surprise: true}]) {
+    assert.equal((await turn.execute('current_time', args)).ok, false);
+  }
+  const group = await w.IFChatTools.createTurn('fixture-group', {profile, group: true});
+  assert.equal((await group.execute('current_time', {})).ok, true);
+  w.IFContactsStore.save({...profile, toolSettings: {time: false}});
+  assert.equal((await turn.execute('current_time', {})).ok, false);
+  assert.equal((await group.execute('current_time', {})).ok, false);
+  const disabled = await w.IFChatTools.createTurn(profile.id);
+  assert.equal(disabled.tools.some(tool => tool.function.name === 'current_time'), false);
+});
+
 test('one registry enforces current permissions, known names, parameter bounds and timer ownership', async () => {
   const {window: w} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One'});
   const turn = await w.IFChatTools.createTurn(profile.id, {profile});
-  assert.equal(turn.tools.length, 4);
+  assert.equal(turn.tools.length, 5);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 2})).data.remaining_seconds, 120);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 5})).ok, false);
   assert.equal((await turn.execute('tomato_clock', {action: 'status', surprise: true})).ok, false);

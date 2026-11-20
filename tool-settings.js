@@ -3,7 +3,7 @@
   const key = 'if.mcp.servers.v1';
   let servers = [];
   try { servers = JSON.parse(localStorage.getItem(key) || '[]'); if (!Array.isArray(servers)) servers = []; } catch { /* Keep storage intact. */ }
-  const defaults = {timer: true, stickers: true, files: true, search: true, voice: false, autoCompact: true, threshold: 250000, servers: []};
+  const defaults = {time: true, timer: true, stickers: true, files: true, search: true, voice: false, autoCompact: true, threshold: 250000, servers: []};
   function settings(profile) { return {...defaults, ...profile?.toolSettings}; }
   function persist(next) { localStorage.setItem(key, JSON.stringify(next)); servers = next; }
   function endpoint(value) {

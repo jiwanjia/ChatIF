@@ -4,6 +4,9 @@
   const tool = (name, description, properties, required) => ({type: 'function', function: {name, description,
     parameters: {type: 'object', properties, required, additionalProperties: false}}});
   const definitions = {
+    time: tool('current_time', 'Read the current date, time and weekday from this device clock. Defaults to the device time zone; optionally use an IANA time zone such as Asia/Seoul. No network request.', {
+      timezone: property('string', {minLength: 1, maxLength: 80}),
+    }, []),
     timer: tool('tomato_clock', 'View, start or cancel the shared IF timer. Only one timer can be active. This is not a background alarm.', {
       action: property('string', {enum: ['status', 'start', 'cancel']}), mode: property('string', {enum: ['focus', 'short', 'long']}), minutes: property('integer', {minimum: 1, maximum: 180}),
     }, ['action']),
@@ -34,6 +37,19 @@
     }
   }
   async function execute(kind, args, turn) {
+    if (kind === 'time') {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        ...(args.timezone ? {timeZone: args.timezone} : {}),
+        year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'longOffset'
+      });
+      const parts = Object.fromEntries(formatter.formatToParts(now).map(part => [part.type, part.value]));
+      return {date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}:${parts.second}`,
+        weekday: parts.weekday, timezone: formatter.resolvedOptions().timeZone,
+        utc_offset: parts.timeZoneName === 'GMT' ? '+00:00' : parts.timeZoneName.replace('GMT', ''),
+        utc: now.toISOString(), unix_ms: now.getTime(), source: 'device_clock'};
+    }
     if (kind === 'timer') return window.IFPomodoro.tool(args);
     if (kind === 'search') return window.IFSessionMemory.search(turn.conversationId, args);
     if (kind === 'files') {
