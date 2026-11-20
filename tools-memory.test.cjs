@@ -14,7 +14,7 @@ function fixture(names, extras = {}) {
   for (const name of names) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
   return {window, storage, context};
 }
-const base = ['contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'pomodoro', 'chat-tools'];
+const base = ['contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'pomodoro', 'message-submission', 'chat-tools'];
 
 test('current time uses one device instant and reports default, Seoul and daylight-saving zones', async () => {
   const instant = '2026-03-08T07:01:02.000Z';
@@ -60,7 +60,7 @@ test('one registry enforces current permissions, known names, parameter bounds a
   const {window: w} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One'});
   const turn = await w.IFChatTools.createTurn(profile.id, {profile});
-  assert.equal(turn.tools.length, 5);
+  assert.equal(turn.tools.length, 6);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 2})).data.remaining_seconds, 120);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 5})).ok, false);
   assert.equal((await turn.execute('tomato_clock', {action: 'status', surprise: true})).ok, false);
@@ -220,7 +220,9 @@ for (const provider of ['compatible', 'anthropic', 'gemini']) {
     await w.IFChatAPI.send(profile, history, 'Keep the companion prompt.', {key: 'fixture', toolTurn: disabled});
     const last = bodies.at(-1);
     const lastPrompt = provider === 'compatible' ? last.messages[0].content : provider === 'anthropic' ? last.system : last.systemInstruction.parts[0].text;
-    assert.equal(lastPrompt, 'Keep the companion prompt.');
+    assert.ok(lastPrompt.startsWith('Keep the companion prompt.'));
+    assert.match(lastPrompt, /send_message/);
+    assert.ok(!lastPrompt.includes('native stickers tool'));
     assert.equal(disabled.tools.some(tool => tool.function.name === 'stickers'), false);
     assert.equal((await disabled.execute('stickers', {action: 'send', sticker_id: sticker.id})).ok, false);
   });

@@ -11,7 +11,8 @@
       result = (data.choices?.[0]?.message?.tool_calls || []).map(call => {
         let args;
         try {
-          if (typeof call.function?.arguments !== 'string' || call.function.arguments.length > 10000) throw Error();
+          const limit = call.function?.name === 'send_message' ? 64000 : 10000;
+          if (typeof call.function?.arguments !== 'string' || call.function.arguments.length > limit) throw Error();
           args = JSON.parse(call.function.arguments);
         } catch { args = null; }
         return {id: call.id, name: call.function?.name, args};

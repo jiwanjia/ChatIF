@@ -16,7 +16,7 @@ $aapt = Join-Path $env:ANDROID_HOME 'build-tools/35.0.0/aapt2.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Android build failed. No dependencies were installed.' }
 foreach ($audience in @('personal', 'general')) {
     $apk = Join-Path $projectRoot ".tmp/android/app/outputs/apk/$audience/debug/app-$audience-debug.apk"
-    $delivery = Join-Path $projectRoot ".tmp/android/IF-0.7.3-$audience-test.apk"
+    $delivery = Join-Path $projectRoot ".tmp/android/IF-0.7.4-$audience-test.apk"
     Copy-Item -LiteralPath $apk -Destination $delivery
     & "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat" verify --verbose $delivery
     if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed: $audience" }

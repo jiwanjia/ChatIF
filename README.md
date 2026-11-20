@@ -2,6 +2,16 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Complete message submission · 0.7.4-test (current)
+
+当前测试包：[月月版 0.7.4](.tmp/android/IF-0.7.4-personal-test.apk) · [通用版 0.7.4](.tmp/android/IF-0.7.4-general-test.apk)。沿各自原包名/签名覆盖安装，旧包保留；下方版本段落为历史。
+
+自建联系人私聊/群聊的首次工具清单提供`send_message(text, sticker_ids)`：小机把完整答复放入text（最多30,000字符），用实际目录ID选择至多8张表情。此前工具暂存的表情/语音/文件保留；完成其它工具后单独提交。APP核验活动目录、权限、参数和取消状态，原样显示并保存最终答复，成功后不再请求模型改写。多工具批次混入最终提交时明确停止，不执行该批次动作；非法ID或提交失败不会保存伪成功。
+
+月月选择保留思考模式、先不强制工具：不设置required/any/ANY，不改变模型/思考参数/Key，不增加自动重试；普通文字回复仍兼容。模型仍可能不选用该通道，不能保证每次都会发表情。连接检查和上下文摘要保持原文字路径。
+
+`message-submission.js`负责完整消息的schema、核验与暂存；`chat-tools.js`负责白名单/执行/保存，`chat-api.js`在成功提交后结束，三服务商沿既有协议传递。39项定向Node检查及真实浏览器模拟图文发送/原文和图片重开保留通过；未调用真实服务商或使用用户Key，DeepSeek实际表现待月月试用。范围和证据见[message submission](docs/2026-11-21-message-submission.md)。
+
 ## Sticker reply guidance · 0.7.3-test (current)
 
 当前测试包：[月月版 0.7.3](.tmp/android/IF-0.7.3-personal-test.apk) · [通用版 0.7.3](.tmp/android/IF-0.7.3-general-test.apk)。沿各自原包名和签名覆盖安装，旧包保留；下方版本说明为历史。
