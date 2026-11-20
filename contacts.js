@@ -106,8 +106,10 @@
       }
       catch (error) { status(error.message); return; }
       selected = contact.id;
-      window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));
-      window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
+      try {
+        window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));
+        window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
+      } catch (error) { draft.id = selected; status(error.message); return; }
       if (!draft.id && voiceSessions.has('new')) { voiceSessions.set(selected, voiceSessions.get('new')); voiceSessions.delete('new'); }
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
       draft = undefined;

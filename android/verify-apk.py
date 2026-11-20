@@ -5,8 +5,12 @@ import re
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-staged = root / '.tmp/android/web-assets'
-apk = root / '.tmp/android/IF-0.6.1-test.apk'
+import sys
+
+audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
+assert audience in ('personal', 'general'), 'Choose personal or general'
+staged = root / f'.tmp/android/{audience}/web-assets'
+apk = root / f'.tmp/android/IF-0.7-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -14,12 +18,27 @@ with zipfile.ZipFile(apk) as package:
     assert actual == set(expected), 'APK asset list differs from the staged runtime files'
     for name, source in expected.items():
         assert package.read('assets/' + name) == source.read_bytes(), f'Outdated APK asset: {name}'
-        assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
+        if name == 'edition-config.js':
+            flag = 'true' if audience == 'personal' else 'false'
+            expected_config = f'/* Generated audience configuration. */\nwindow.IFEdition = {{personal: {flag}}};\n'
+            assert source.read_text(encoding='utf-8') == expected_config, 'Wrong audience configuration'
+        else:
+            assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
         assert not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
         assert not any(part.startswith('.') for part in Path(name).parts), f'Hidden data packaged: {name}'
-    for name in ('index.html', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js', 'assets/profile/avatar-yueyue.png',
-                 'assets/profile/avatar-yan.png', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
+    for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
+                 'assets/profile/default-user.svg', 'assets/profile/default-companion.svg', 'assets/profile/public-cover.jpg', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
         assert name in actual, f'Missing core asset: {name}'
+    private = {'assets/profile/avatar-yueyue.png', 'assets/profile/avatar-yan.png', 'assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg',
+               'assets/playtogether/assets/living-room/seated-handhold.png', 'assets/playtogether/assets/living-room/yan-poses.png',
+               'assets/playtogether/assets/living-room/yu-poses-v1.png', 'assets/playtogether/assets/living-room/yueyue-poses-upright.png',
+               'assets/playtogether/assets/bedroom/yueyue-yan-cuddle-preview.png'}
+    if audience == 'personal':
+        assert private <= actual, 'Personal edition lost original visual assets'
+    else:
+        assert not private & actual, 'Personal visual assets leaked into general edition'
+        forbidden_hashes = {hashlib.sha256((root / name).read_bytes()).digest() for name in private}
+        assert not any(hashlib.sha256(package.read('assets/' + name)).digest() in forbidden_hashes for name in actual), 'Renamed private visual leaked'
     html = package.read('assets/index.html').decode('utf-8')
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert reference in actual, f'Missing entry-point dependency: {reference}'

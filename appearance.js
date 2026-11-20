@@ -2,9 +2,9 @@
 (() => {
   const storageKey = 'if.appearance.v1';
   const defaultColor = '#7d967d';
-  const defaults = ['assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg'];
+  const defaults = window.IFEdition.personal ? ['assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg'] : ['assets/profile/public-cover.jpg', 'assets/profile/public-cover.jpg'];
   const presets = [['Sage', defaultColor], ['Rose', '#bc8294'], ['Sky', '#7e9dbb'], ['Lilac', '#9a88b5']];
-  let state = { color: defaultColor, layout: 'double', images: [null, null] };
+  let state = { color: defaultColor, layout: window.IFEdition.personal ? 'double' : 'single', images: [null, null] };
   let room;
   let notice = '';
   let binding = 0;
@@ -98,7 +98,7 @@
     panel.querySelector('.appearance-reset-color').addEventListener('click', () => { state.color = defaultColor; save(panel); refresh(panel); });
     panel.querySelector('[name="cover-layout"]').addEventListener('change', event => { state.layout = event.target.value; save(panel); });
     panel.querySelectorAll('[data-cover-upload]').forEach(input => input.addEventListener('change', () => { changeImage(input.files[0], Number(input.dataset.coverUpload), panel, binding); input.value = ''; }));
-    panel.querySelector('.appearance-reset').addEventListener('click', () => { binding++; state.layout = 'double'; state.images = [null, null]; save(panel); refresh(panel); });
+    panel.querySelector('.appearance-reset').addEventListener('click', () => { binding++; state.layout = window.IFEdition.personal ? 'double' : 'single'; state.images = [null, null]; save(panel); refresh(panel); });
   }
   window.IFAppearance = { initialize, markup, bind, leave() { binding++; } };
 })();

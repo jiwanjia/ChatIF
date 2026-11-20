@@ -7,3 +7,47 @@
 .timer-settings label { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
 .timer-settings input { width: 65px; margin-left: auto; border: 1px solid #a6b5a680; border-radius: 8px; padding: 8px; background: #fff8; color: inherit; }
 .timer-completed { text-align: center; margin: 22px 0 0; font-size: 11px; color: #6d806e; }
+
+.pomodoro-shell { color:#584538; padding-bottom:24px; }
+.pomodoro-shell h2 { margin:8px 0; font-weight:400; }
+.timer-title-field { display:block; margin:24px 0 18px; }
+.timer-title-field > span { display:block; font-size:9px; letter-spacing:2px; color:#9a8a70; margin-bottom:10px; }
+.timer-title-field input { width:100%; padding:12px 0; border:0; border-bottom:1px solid #bbae9166; background:transparent; color:#584538; font:18px Georgia,serif; border-radius:0; }
+.timer-title-field input::placeholder { color:#a59b84; font-size:15px; }
+.timer-modes { border:1px solid #b8ad9244; background:#e8e4d870; border-radius:30px; padding:4px; gap:2px; }
+.timer-modes button { border:0; background:transparent; border-radius:22px; color:#8b806b; padding:11px 4px; }
+.timer-modes button[aria-pressed=true] { background:#fcfaf2; color:#69513e; box-shadow:0 2px 8px #55442d12; }
+.timer-face { --timer-progress:0deg; width:218px; height:218px; padding:8px; border:0; letter-spacing:0; background:conic-gradient(#624632 var(--timer-progress),#d9d6c4 0); margin:28px auto 18px; box-shadow:0 8px 28px #806d3c0d; }
+.timer-face > div { width:100%; height:100%; border-radius:50%; background:#f2f1e7; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.timer-face span { font:8px sans-serif; letter-spacing:1.6px; color:#9a8c71; }
+.timer-face time { font:46px/1 Georgia,serif; font-variant-numeric:tabular-nums; color:#604a37; letter-spacing:-1px; }
+.timer-face small { font:italic 12px Georgia,serif; color:#a39579; }
+.timer-state { color:#8e8069; margin:0 0 18px; }
+.timer-actions button { border-radius:24px; background:#624a38; font-size:12px; padding:13px; }
+.timer-actions .timer-reset { background:#dedfce; color:#70624e; }
+.timer-plans { margin:28px 0 18px; padding:18px; border:1px solid #b9ae9055; border-radius:20px; background:#fff6; }
+.timer-plans header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.timer-plans h3 { font:19px Georgia,serif; margin:0; }
+.timer-plans header > span { font-size:7px; letter-spacing:1px; color:#a19377; }
+.timer-task-list { list-style:none; padding:0; margin:12px 0; }
+.timer-task-list li, .timer-task-list label { display:flex; align-items:center; gap:10px; }
+.timer-task-list li { margin-top:10px; }
+.timer-task-list label { flex:1; min-width:0; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.timer-task-list input { accent-color:#78624a; }
+.timer-task-list input:checked + span { text-decoration:line-through; opacity:.5; }
+.timer-task-list button { background:transparent; border:0; color:#a19680; width:28px; height:28px; }
+.timer-task-add { display:flex; gap:8px; border-top:1px solid #b9ae9033; padding-top:10px; }
+.timer-task-add input { flex:1; width:0; border:0; background:transparent; color:#665643; font:12px sans-serif; }
+.timer-task-add button { width:30px; height:30px; border:0; border-radius:50%; background:#e2e3d2; color:#74654f; }
+.timer-task-status { font-size:11px; }
+.timer-settings { margin-top:18px; color:#8b7c65; }
+.timer-completed { color:#9a8a70; font:italic 12px Georgia,serif; }
+.timer-reminder { width:min(340px,calc(100% - 32px)); border:1px solid #ded7bf; border-radius:26px; padding:26px; background:#f7f5eb; color:#67513d; box-shadow:0 20px 90px #322a3755; }
+.timer-reminder::backdrop { background:#302a2b66; backdrop-filter:blur(6px); }
+.timer-reminder h2 { font:28px Georgia,serif; }
+.timer-reminder p { font-size:12px; line-height:1.9; }
+.timer-reminder button { display:block; width:100%; margin-top:10px; padding:12px; border:0; border-radius:20px; background:#e5e3d1; color:#69533e; font-size:12px; }
+.timer-reminder [data-return-focus] { background:#68503d; color:#fff9e9; }
+@media(max-width:350px) { .timer-face { width:190px; height:190px; }.timer-plans { padding:14px; } }
+
+.panel-content .pomodoro-shell h2 { font:28px Georgia,serif; letter-spacing:0; }

@@ -17,11 +17,11 @@
 .room-sofa-hotspot:hover span, .room-sofa-hotspot:focus-visible span { opacity: 1; }
 .room-actor { position: absolute; width: 18%; aspect-ratio: 1; padding: 0; border: 0; background: transparent; transform: translate(-50%, -97%); cursor: pointer; }
 .room-sprite { position: absolute; inset: 0; background-size: 300% 100%; background-position: 0% 0%; background-repeat: no-repeat; transform: translateX(var(--room-frame-shift, 0%)); transform-origin: 50% 90%; filter: drop-shadow(0 3px 1px #8a674920); }
-.room-actor--yueyue .room-sprite { background-image: url('assets/living-room/yueyue-poses-upright.png'); --room-frame-shift: -6%; }
+[data-edition=personal] .room-actor--yueyue .room-sprite { background-image: url('assets/living-room/yueyue-poses-upright.png'); --room-frame-shift: -6%; }
 .room-actor--yueyue[data-frame='1'] .room-sprite { --room-frame-shift: 3.5%; }
 .room-actor--yueyue[data-frame='2'] .room-sprite { --room-frame-shift: 0%; }
-.room-actor--yan .room-sprite { background-image: url('assets/living-room/yan-poses.png'); }
-.room-actor--yu .room-sprite { background-image: url('assets/living-room/yu-poses-v1.png'); }
+[data-edition=personal] .room-actor--yan .room-sprite { background-image: url('assets/living-room/yan-poses.png'); }
+[data-edition=personal] .room-actor--yu .room-sprite { background-image: url('assets/living-room/yu-poses-v1.png'); }
 .room-actor--yu { pointer-events: none; }
 .room-actor--yu .room-name { pointer-events: auto; }
 .room-actor-hit { position: absolute; left: 28%; right: 28%; top: 10%; bottom: 2%; border-radius: 45%; pointer-events: auto; }

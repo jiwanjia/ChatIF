@@ -1,8 +1,8 @@
 .tools-shell { height:100%; min-height:0; display:flex; flex-direction:column; color:var(--if-ink,#354c40); }
 .tools-shell > header { padding:20px 22px 10px; flex-shrink:0; }
-.tools-shell h2 { margin:5px 0; font:36px Georgia,serif; }.tools-shell h2 span { color:#92a995; }
+.tools-shell h2 { margin:5px 0; font:28px Georgia,serif; }.tools-shell h2 span { color:#92a995; }
 .tools-shell header > p:last-child { font:italic 13px Georgia,serif; }
-.tools-scroll { min-height:0; overflow:auto; padding:0 18px 20px; scrollbar-width:thin; }
+.tools-scroll { min-height:0; overflow:auto; padding:0 10px 20px; scrollbar-width:thin; }
 .tools-card { border:1px solid #b7c8b682; border-radius:20px; background:#ffffff55; padding:18px; margin:12px 0; }
 .tools-card h3 { font:20px Georgia,serif; margin:0 0 12px; }.tools-card h4 { font:17px Georgia,serif; margin:0 0 8px; }
 .tools-card p { font-size:12px; line-height:1.65; }.tools-card .contacts-footnote { font-size:11px; }
@@ -18,3 +18,24 @@
 .chat-voice-note { display:grid; gap:6px; max-width:100%; padding:9px 0; }.chat-voice-note span { font-size:11px; }.chat-voice-note audio { width:230px; max-width:100%; height:38px; }
 .contacts-paper:has([name=contextThreshold]) h3 { font:19px Georgia,serif; margin-top:24px; }
 @media(max-width:350px) { .tools-scroll { padding-inline:10px; }.tools-card { padding:13px; }.tools-shell > header { padding-inline:16px; } }
+
+.tools-card h3 { font-size:17px; }
+.tools-card[data-tool-card], .mcp-server { padding:0; margin:10px 0; border:1px solid #bdcbb866; border-radius:18px; background:#fff6; overflow:hidden; }
+.tools-mcp { background:linear-gradient(135deg,#f9faf2e6,#dae5d6a1); padding:16px 12px; }
+.tools-mcp > .contacts-footnote { margin:10px 0 16px; }
+.tools-card summary, .mcp-server summary { display:flex; align-items:center; gap:12px; height:82px; padding:14px; cursor:pointer; list-style:none; }
+.tools-card summary::-webkit-details-marker { display:none; }
+.tools-card summary > span:nth-child(2) { flex:1; min-width:0; }
+.tools-card summary strong { display:block; font:16px Georgia,serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tools-card summary small { display:block; font:10px/1.5 sans-serif; color:#72806b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:5px; }
+.tool-card-icon { display:grid; place-items:center; width:38px; height:38px; flex-shrink:0; border-radius:13px; background:#e3eadb; color:#677458; font:23px Georgia,serif; }
+.tools-card summary i { font:18px sans-serif; color:#7c896e; }
+.tools-card[open] > summary i, .mcp-server[open] > summary i { transform:rotate(45deg); }
+.tool-card-body { padding:0 16px 16px; border-top:1px solid #b9c7ad44; }
+.mcp-server .tool-card-body { padding-top:14px; }
+
+.app-panel[data-app=tools] .panel-content { padding:0; overflow:hidden; }
+
+.app-panel[data-app=tools] { padding-inline:8px; }
+.app-panel[data-app=tools] .panel-header { padding-inline:14px; }
+.panel-content .tools-shell h2 { font:26px Georgia,serif; letter-spacing:0; }

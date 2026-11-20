@@ -1,6 +1,11 @@
 /* Bounded Streamable HTTP client. No local process or server-initiated execution. */
 (() => {
-  const tokens = new Map();
+  const tokens = {
+    get: id => window.IFCredentials?.get('mcp', id) || '',
+    has: id => !!window.IFCredentials?.get('mcp', id),
+    set: (id, value) => window.IFCredentials.set('mcp', id, value),
+    delete: id => window.IFCredentials.set('mcp', id, '')
+  };
   const connections = new Map();
   const pending = new Map();
   let serial = 0;

@@ -6,7 +6,7 @@
   let selected;
   const esc = value => window.IFMessagesView.escapeText(value ?? '');
   const store = () => window.IFFileStore;
-  const accept = 'image/png,image/jpeg,image/webp,image/gif,.txt,.md';
+  const accept = '.txt,.md';
   function row(item, action = 'open-file') {
     return `<button type="button" class="files-row" data-${action}="${item.id}"><span class="files-kind">${item.type.startsWith('image/') ? '▧' : '≡'}</span><span><strong>${esc(item.name)}</strong><small>${esc(store().sourceLabel(item.source))}</small><small>${esc(item.type)} · ${Math.ceil(item.size / 1024)} KB</small></span><span aria-hidden="true">›</span></button>`;
   }
@@ -26,14 +26,18 @@
       const query = container.querySelector('[name=fileSearch]').value;
       const type = container.querySelector('[name=fileType]').value;
       const source = container.querySelector('[name=fileSource]').value;
-      const all = await store().list({query});
+      const all = (await store().list({query})).filter(item => !item.type.startsWith('image/'));
+      const shares = await store().read('shares');
       if (current !== revision) return;
-      const sources = new Map(all.map(item => [item.source?.conversationId || 'device', item.source?.chatName || 'On this device']));
+      const sources = new Map([['device', 'On this device'], ...window.IFContactsStore.list().map(item => [item.id, item.name]),
+        ...window.IFContactsStore.groups().map(item => [item.id, item.name]),
+        ...all.map(item => [item.source?.conversationId || 'device', item.source?.chatName || 'On this device']),
+        ...shares.map(item => [item.conversationId, item.chatName || item.conversationId])]);
       const select = container.querySelector('[name=fileSource]');
       select.innerHTML = '<option value="">All sources</option>' + [...sources].map(([id, name]) => `<option value="${esc(id)}">${esc(name)} · ${esc(id.slice(0, 6))}</option>`).join('');
       select.value = sources.has(source) ? source : '';
       const visible = all.filter(item => (!type || (type === 'image' ? item.type.startsWith('image/') : type === 'text' ? item.type === 'text/plain' : item.type.startsWith('audio/')))
-        && (!select.value || (item.source?.conversationId || 'device') === select.value));
+        && (!select.value || ((item.source?.conversationId || 'device') === select.value || shares.some(share => share.fileId === item.id && share.conversationId === select.value))));
       container.querySelector('.files-list').innerHTML = visible.map(item => row(item)).join('') || '<p class="files-empty">No files here yet.</p>';
     } catch (error) { if (current === revision) container.querySelector('.files-status').textContent = error.message; }
   }
@@ -72,7 +76,7 @@
     container.innerHTML = `<section class="files-shell"><header><span class="contacts-kicker">ON THIS DEVICE</span><h2>Files</h2><p>Little things, kept together.</p></header>
       <div class="files-controls"><label class="files-import">＋ Import files<input type="file" accept="${accept}" multiple aria-label="Import files"></label>
       <input name="fileSearch" type="search" placeholder="Search names, descriptions or sources" aria-label="Search files">
-      <select name="fileType" aria-label="File type"><option value="">All files</option><option value="image">Images</option><option value="text">TXT & MD</option><option value="audio">Voice messages</option></select>
+      <select name="fileType" aria-label="File type"><option value="">All files</option><option value="text">TXT & MD</option><option value="audio">Voice messages</option></select>
       <select name="fileSource" aria-label="File source"><option value="">All sources</option></select></div>
       <p class="files-status" role="status"></p><div class="files-list"></div><section class="files-preview" hidden aria-label="File preview"></section></section>`;
     container.querySelector('[name=fileSearch]').addEventListener('input', refresh);
@@ -83,7 +87,10 @@
       const status = container.querySelector('.files-status');
       let saved = 0;
       try {
-        for (const file of files) { await store().add(file); saved++; }
+        for (const file of files) {
+          if (!/\.(txt|md)$/i.test(file.name)) throw Error('Choose TXT or MD text files. Images belong in Photo.');
+          await store().add(file); saved++;
+        }
         status.textContent = `Saved ${saved} file(s) on this device.`;
       } catch (error) { status.textContent = `${saved} saved. ${error.message}`; }
       if (root === container) refresh();

@@ -9,8 +9,8 @@ function fixture(fetch) {
   const window = {};
   const context = vm.createContext({window, crypto: webcrypto, URL, AbortController, TextDecoder, Uint8Array,
     atob, setTimeout, clearTimeout, fetch, TypeError, localStorage: {getItem: key => storage.get(key) || null,
-      setItem: (key, value) => storage.set(key, value)}});
-  for (const name of ['tool-settings', 'mcp-client']) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
+      setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key)}});
+  for (const name of ['credential-store', 'tool-settings', 'mcp-client']) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
   const server = window.IFToolSettings.save({name: 'Memory', url: 'https://example.test/mcp'});
   return {window, server, storage};
 }
@@ -42,7 +42,9 @@ test('initialization, negotiated version, session headers, pagination and exact 
   const result = await w.IFMCP.call(server, 'search', {query: 'hello'});
   assert.equal(result.data.content.length, 1);
   assert.equal(result.data.content[0].text, 'found');
-  assert.ok(!JSON.stringify([...storage.values()]).includes('ephemeral-secret'));
+  assert.equal(storage.get('if.credentials.v1.mcp.' + server.id), 'ephemeral-secret');
+  assert.ok(!storage.get('if.mcp.servers.v1').includes('ephemeral-secret'));
+  assert.equal(w.IFMCP.key(server.id), 'ephemeral-secret');
   w.IFToolSettings.grant(server.id, []);
   await assert.rejects(w.IFMCP.call(server, 'search', {}), /permission/);
   assert.equal(requests.filter(item => item.method === 'tools/call').length, 1);

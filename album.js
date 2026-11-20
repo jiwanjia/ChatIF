@@ -5,10 +5,10 @@
   let index = 0;
   let opened = false;
   let photos = [];
-  const samplePhotos = [
+  const samplePhotos = window.IFEdition.personal ? [
     { url: 'assets/profile/rose-light.jpg', title: 'A softer kind of day', sample: true },
     { url: 'assets/profile/forest-mist.jpg', title: 'Somewhere quiet, with you', sample: true }
-  ];
+  ] : [{url:'assets/profile/public-cover.jpg', title:'A quiet place to begin', sample:true}];
 
   function currentPhoto() {
     return photos[index];

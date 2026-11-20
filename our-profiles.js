@@ -2,10 +2,10 @@
 (() => {
   const key = 'if.ourProfiles.v1';
   const defaults = {
-    yueyue: { name: 'Yueyue', photo: 'assets/profile/avatar-yueyue.png' },
-    yan: { name: 'Yan', photo: 'assets/profile/avatar-yan.png' }
+    yueyue: { name: window.IFEdition.personal ? 'Yueyue' : 'You', photo: window.IFEdition.personal ? 'assets/profile/avatar-yueyue.png' : 'assets/profile/default-user.svg' },
+    yan: { name: window.IFEdition.personal ? 'Yan' : 'Companion', photo: window.IFEdition.personal ? 'assets/profile/avatar-yan.png' : 'assets/profile/default-companion.svg' }
   };
-  let profiles = { yueyue: { name: 'Yueyue', avatar: null }, yan: { name: 'Yan', avatar: null } };
+  let profiles = Object.fromEntries(Object.entries(defaults).map(([role, profile]) => [role, {name:profile.name, avatar:null}]));
   let room;
   let warning = '';
   let binding = 0;

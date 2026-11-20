@@ -6,25 +6,31 @@
   let notice = '';
   let revision = 0;
   const catalogs = new Map();
+  const expanded = new Set();
   const esc = value => window.IFContactsView.escape(value);
   function render() {
     if (!root) return;
+    root.querySelectorAll('details[data-tool-card]').forEach(card => {
+      if (card.open) expanded.add(card.dataset.toolCard);
+      else expanded.delete(card.dataset.toolCard);
+    });
     const servers = window.IFToolSettings.list();
     root.innerHTML = `<section class="tools-shell"><header><p class="contacts-kicker">A LITTLE HELP, IN ONE PLACE</p><h2>Tools<span>.</span></h2><p>One doorway to their abilities.</p></header>
-      <div class="tools-scroll"><section class="tools-card"><h3>Built-in Tools</h3>${Object.values(window.IFProfileTools.labels).map(label => `<p class="tool-inventory">${esc(label)}</p>`).join('')}
-      <p class="contacts-footnote">Choose each companion’s permissions, memory connections and compression settings in Contacts → Profile → Edit → Tools &amp; Memory.</p>
-      <p class="contacts-footnote">Phone control · planned<br>Live calls · planned</p></section>
-      <section class="tools-card"><div class="tools-heading"><h3>MCP Servers</h3><button type="button" data-add-server>Add server</button></div>
+      <div class="tools-scroll">      <section class="tools-card tools-mcp"><div class="tools-heading"><h3>MCP Servers</h3><button type="button" data-add-server>Add server</button></div>
       <p class="contacts-footnote">HTTPS Streamable HTTP · JSON/SSE responses · optional Bearer token. No stdio or browser OAuth login in this test version. Connecting sends this device’s IF client identity, not your chats.</p>
-      <div class="mcp-server-list">${servers.map(server => `<article class="mcp-server" data-server="${esc(server.id)}"><h4>${esc(server.name)}</h4><p class="mcp-address">${esc(server.url)}</p>
+      <div class="mcp-server-list">${servers.map(server => `<details class="mcp-server" data-tool-card="${esc(server.id)}" data-server="${esc(server.id)}"><summary><span class="tool-card-icon">↗</span><span><strong>${esc(server.name)}</strong><small>${esc(server.url)}</small></span><i>＋</i></summary><div class="tool-card-body">
       <label class="contacts-switch"><span>Server enabled</span><input type="checkbox" data-server-enabled ${server.enabled ? 'checked' : ''}></label>
-      <label class="contacts-field"><span>Bearer token · session only</span><input type="password" data-server-token autocomplete="off" placeholder="Optional; never saved"></label>
+      <label class="contacts-field"><span>Bearer token · saved on this device</span><input type="password" data-server-token autocomplete="off" placeholder="Optional; stored locally"></label>
       <div class="tools-actions"><button type="button" data-connect-server>Connect / Refresh tools</button><button type="button" data-edit-server>Edit</button><button type="button" data-remove-server>Remove</button></div>
       <p class="contacts-footnote"><span data-grant-count>${server.allowed.length}</span> granted tool(s). ${catalogs.has(server.id) ? 'Check tools below, then bind this server in a companion’s Profile.' : 'Connect to review its catalog and grants.'}</p>
-      ${(catalogs.get(server.id) || []).map(tool => `<label class="contacts-switch mcp-tool"><span><b>${esc(tool.name)}</b><small>${esc((tool.description || '').slice(0, 180))}</small></span><input type="checkbox" data-grant-tool="${esc(tool.name)}" ${server.allowed.includes(tool.name) ? 'checked' : ''}></label>`).join('')}</article>`).join('') || '<p>No servers yet.</p>'}</div></section>
-      <section class="tools-card"><h3>Context &amp; Memory</h3><p>Original conversations stay on this device. A rolling summary reduces active context; history search can retrieve the originals.</p><p class="contacts-footnote">Automatic compression and its threshold belong to each Profile. Default: 250,000 estimated tokens; recommendation: 200,000. Summaries and voice generation may use paid APIs. External memory only receives arguments when its granted tools are called. Local data currently has no full-device backup; export important conversations from Contacts.</p></section>
-      <section class="tools-card"><h3>Recent tool activity</h3>${window.IFChatTools.recent().slice(-10).reverse().map(item => `<p>${esc(item.name)} · ${item.ok ? 'done' : 'failed'}<small> ${esc(new Date(item.at).toLocaleTimeString())}</small></p>`).join('') || '<p>No tool calls in this session.</p>'}<p class="contacts-footnote">Names and outcomes only. Tool results and arguments are not shown as chat messages.</p></section></div>
+      ${(catalogs.get(server.id) || []).map(tool => `<label class="contacts-switch mcp-tool"><span><b>${esc(tool.name)}</b><small>${esc((tool.description || '').slice(0, 180))}</small></span><input type="checkbox" data-grant-tool="${esc(tool.name)}" ${server.allowed.includes(tool.name) ? 'checked' : ''}></label>`).join('')}</div></details>`).join('') || '<p>No servers yet.</p>'}</div></section>
+      <details class="tools-card" data-tool-card="builtin"><summary><span class="tool-card-icon">✧</span><span><strong>Built-in Tools</strong><small>Tap to explore</small></span><i>＋</i></summary><div class="tool-card-body">${Object.values(window.IFProfileTools.labels).map(label => `<p class="tool-inventory">${esc(label)}</p>`).join('')}
+      <p class="contacts-footnote">Choose each companion’s permissions, memory connections and compression settings in Contacts → Profile → Edit → Tools &amp; Memory.</p>
+      <p class="contacts-footnote">Phone control · planned<br>Live calls · planned</p></div></details>
+      <details class="tools-card" data-tool-card="context"><summary><span class="tool-card-icon">◷</span><span><strong>Context &amp; Memory</strong><small>Tap to explore</small></span><i>＋</i></summary><div class="tool-card-body"><p>Original conversations stay on this device. A rolling summary reduces active context; history search can retrieve the originals.</p><p class="contacts-footnote">Automatic compression and its threshold belong to each Profile. Default: 250,000 estimated tokens; recommendation: 200,000. Summaries and voice generation may use paid APIs. External memory only receives arguments when its granted tools are called. Local data currently has no full-device backup; export important conversations from Contacts.</p></div></details>
+      <details class="tools-card" data-tool-card="activity"><summary><span class="tool-card-icon">≡</span><span><strong>Recent tool activity</strong><small>Tap to explore</small></span><i>＋</i></summary><div class="tool-card-body">${window.IFChatTools.recent().slice(-10).reverse().map(item => `<p>${esc(item.name)} · ${item.ok ? 'done' : 'failed'}<small> ${esc(new Date(item.at).toLocaleTimeString())}</small></p>`).join('') || '<p>No tool calls in this session.</p>'}<p class="contacts-footnote">Names and outcomes only. Tool results and arguments are not shown as chat messages.</p></div></details></div>
       <p class="tools-status" role="status">${esc(notice)}</p>${editing !== undefined ? editor() : ''}</section>`;
+    root.querySelectorAll('details[data-tool-card]').forEach(card => { card.open = expanded.has(card.dataset.toolCard); });
     for (const input of root.querySelectorAll('[data-server-token]')) input.value = window.IFMCP.key(input.closest('[data-server]').dataset.server);
   }
   function editor() {
@@ -65,7 +71,7 @@
     const id = input.closest('[data-server]')?.dataset.server;
     if (!id) return;
     try {
-      if (input.hasAttribute('data-server-token')) { window.IFMCP.setKey(id, input.value); notice = 'Token set for this session. Reconnect to test it.'; }
+      if (input.hasAttribute('data-server-token')) { window.IFMCP.setKey(id, input.value); notice = 'Token saved on this device. Reconnect to test it.'; }
       if (input.hasAttribute('data-server-enabled')) window.IFToolSettings.save({...window.IFToolSettings.get(id), enabled: input.checked});
       if (input.hasAttribute('data-grant-tool')) {
         const selected = [...input.closest('[data-server]').querySelectorAll('[data-grant-tool]:checked')].map(item => item.dataset.grantTool);

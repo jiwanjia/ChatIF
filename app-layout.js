@@ -7,7 +7,29 @@
   const status = home.querySelector('.app-layout-status');
   const buttons = [...home.querySelectorAll('.app[data-app]')];
   const defaultOrder = buttons.map(button => button.dataset.app);
-  const gridSlots = Math.max(4, buttons.length - 4);
+  let dockCount = 4;
+  try { const saved = Number(localStorage.getItem('if.dockCount')); if (saved >= 1 && saved <= 4 && Number.isInteger(saved)) dockCount = saved; } catch {}
+  let gridSlots = buttons.length - dockCount;
+  let pageSize = window.innerHeight <= 680 ? 4 : 8;
+  let page = 0;
+  const pages = document.createElement('nav');
+  pages.className = 'home-pages';
+  pages.setAttribute('aria-label', 'App pages');
+  grid.after(pages);
+  const dockControl = document.createElement('label');
+  dockControl.className = 'dock-count-control';
+  dockControl.hidden = true;
+  dockControl.innerHTML = `Dock <select aria-label="Number of dock apps">${[1,2,3,4].map(count => `<option value="${count}">${count} app${count === 1 ? '' : 's'}</option>`).join('')}</select>`;
+  home.querySelector('.status-bar').insertBefore(dockControl, done);
+  dockControl.querySelector('select').value = dockCount;
+  dockControl.querySelector('select').addEventListener('change', event => {
+    resetDrag();
+    dockCount = Number(event.target.value);
+    gridSlots = buttons.length - dockCount;
+    apply();
+    save();
+    window.dispatchEvent(new Event('resize'));
+  });
   const byId = new Map(buttons.map(button => [button.dataset.app, button]));
   const key = 'if.appOrder';
   let order = [...defaultOrder];
@@ -23,30 +45,59 @@
   }
   window.IFHomeLayoutNotice = announce;
 
+  function showPage(value) {
+    page = Math.max(0, Math.min(Math.ceil(gridSlots / pageSize) - 1, value));
+    order.slice(0, gridSlots).forEach((id, index) => { byId.get(id).hidden = Math.floor(index / pageSize) !== page; });
+    order.slice(gridSlots).forEach(id => { byId.get(id).hidden = false; });
+    pages.innerHTML = Array.from({length: Math.ceil(gridSlots / pageSize)}, (_, index) =>
+      `<button type="button" data-home-page="${index}" aria-label="App page ${index + 1}" aria-current="${index === page ? 'page' : 'false'}"></button>`).join('');
+  }
+  pages.addEventListener('click', event => {
+    const button = event.target.closest('[data-home-page]');
+    if (button) showPage(Number(button.dataset.homePage));
+  });
+  let swipe;
+  grid.addEventListener('pointerdown', event => { if (!editing) swipe = {x:event.clientX, y:event.clientY}; });
+  home.addEventListener('pointerup', event => {
+    if (!swipe || editing) { swipe = undefined; return; }
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      showPage(page + (dx < 0 ? 1 : -1));
+      suppressClickUntil = performance.now() + 350;
+    }
+    swipe = undefined;
+  });
+  home.addEventListener('pointercancel', () => { swipe = undefined; });
   function apply() {
     order.forEach((id, index) => {
       const button = byId.get(id);
       if (index < gridSlots) grid.append(button);
       else dock.insertBefore(button, dock.querySelector('.dock-star-last'));
+      button.hidden = false;
     });
+    dock.style.setProperty('--dock-count', dockCount);
+    showPage(page);
   }
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (Array.isArray(saved) && new Set(saved).size === saved.length && saved.every(id => byId.has(id))) {
       const added = defaultOrder.filter(id => !saved.includes(id));
-      order = [...saved.slice(0, Math.max(0, saved.length - 4)), ...added, ...saved.slice(-4)];
+      order = [...saved.slice(0, Math.max(0, saved.length - dockCount)), ...added, ...saved.slice(-dockCount)];
     }
   } catch { /* Keep the current home if storage is unavailable or malformed. */ }
   apply();
+  window.addEventListener('resize', () => { pageSize = window.innerHeight <= 680 ? 4 : 8; apply(); });
 
   function save() {
-    try { localStorage.setItem(key, JSON.stringify(order)); announce('App positions saved on this device.'); }
+    try { localStorage.setItem(key, JSON.stringify(order)); localStorage.setItem('if.dockCount', String(dockCount)); announce('App positions saved on this device.'); }
     catch { announce('Positions changed for now. This browser could not save them.', true); }
   }
   function setEditing(value) {
     editing = value;
     home.classList.toggle('is-editing-apps', value);
     done.hidden = !value;
+    dockControl.hidden = !value;
     status.textContent = value ? 'Drag apps to rearrange. Use arrow keys to move a focused app. Done exits.' : status.textContent;
     buttons.forEach(button => button.setAttribute('aria-description', value ? 'Use arrow keys to rearrange. Escape finishes.' : 'Long press to rearrange.'));
   }
@@ -66,6 +117,7 @@
     target = undefined;
     let distance = Infinity;
     for (const button of buttons) {
+      if (button.hidden) continue;
       const rect = button.getBoundingClientRect();
       const next = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
       if (next < distance && next < 70) { distance = next; target = button; }
@@ -94,6 +146,7 @@
     const a = order.indexOf(from), b = order.indexOf(to);
     if ((a < gridSlots) !== (b < gridSlots)) [order[a], order[b]] = [order[b], order[a]];
     else { order.splice(a, 1); order.splice(b, 0, from); }
+    if (b < gridSlots) page = Math.floor(b / pageSize);
     apply(); save();
   }
   home.addEventListener('pointerdown', event => {

@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="profiles.css">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js"}}</script>
+  <script src="edition-config.js"></script>
   <script src="icon-theme.js" defer></script>
   <script src="anniversary.js" defer></script>
   <script src="messages-view.js" defer></script>
@@ -43,6 +44,7 @@
   <script src="tools-app.js" defer></script>
   <script src="chat-tool-protocol.js" defer></script>
   <script src="sticker-picker.js" defer></script>
+  <script src="credential-store.js" defer></script>
   <script src="chat-api.js" defer></script>
   <script src="voice-api.js" defer></script>
   <script src="voice-recorder.js" defer></script>
@@ -64,7 +66,7 @@
   <main class="little-room" data-phase="closed" data-time="day" data-icon-theme="classic">
     <div class="room-camera" aria-hidden="true">
       <div class="room-picture">
-        <img class="room-art" src="assets/mint-room-soft-v6.png" alt="">
+        <img class="room-art" src="assets/profile/public-cover.jpg" alt="">
         <img class="window-sky" src="assets/sky-day.jpg" alt="">
       </div>
       <svg class="sky-mask" width="0" height="0"><defs><clipPath id="window-panes" clipPathUnits="objectBoundingBox">
@@ -88,7 +90,7 @@
       <div class="home-content">
       <div class="home-intro"><h2>A little time for yourself.</h2><p class="home-date"></p></div>
       <section class="companion-card" aria-label="Our little corner">
-        <div class="companion-cover" aria-hidden="true"><img class="cover-roses" src="assets/profile/rose-light.jpg" alt=""><img class="cover-forest" src="assets/profile/forest-mist.jpg" alt=""><span class="cover-caption">a corner of our own</span></div>
+        <div class="companion-cover" aria-hidden="true"><img class="cover-roses" src="assets/profile/public-cover.jpg" alt=""><img class="cover-forest" src="assets/profile/public-cover.jpg" alt=""><span class="cover-caption">a corner of our own</span></div>
         <div class="companion-details">
           <div class="shared-avatars">
             <figure><span class="profile-avatar avatar-yueyue" data-profile-photo="yueyue" role="img" aria-label="Yueyue profile photo"></span><figcaption data-profile-name="yueyue">Yueyue</figcaption></figure>
@@ -96,7 +98,7 @@
             <figure><span class="profile-avatar avatar-gege" data-profile-photo="yan" role="img" aria-label="Yan profile photo"></span><figcaption data-profile-name="yan">Yan</figcaption></figure>
           </div>
           <div class="anniversary-counter"><output class="anniversary-days">—</output><span class="anniversary-unit">our days together</span></div>
-          <label class="anniversary-edit"><span class="anniversary-caption">Set our date</span><input class="anniversary-date" type="date" value="2022-03-26" aria-label="Anniversary start date"></label>
+          <label class="anniversary-edit"><span class="anniversary-caption">Set our date</span><input class="anniversary-date" type="date" value="" aria-label="Anniversary start date"></label>
           <p class="anniversary-status" role="status"></p>
         </div>
         <span class="card-resize-handle" role="slider" tabindex="0" aria-label="Card height" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></span>

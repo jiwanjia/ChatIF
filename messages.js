@@ -3,7 +3,7 @@
   const sampleContacts = [
     { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', favorite: true, caption: 'A little corner of our own.' },
     { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', favorite: false, caption: 'Notes to yourself.' },
-    { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', favorite: false, caption: 'Yueyue & Yan · 2 members' }
+    { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', favorite: false, caption: 'A shared space · 2 members' }
   ];
   const messages = {
     yan: [
@@ -12,7 +12,7 @@
       { from: 'them', text: 'Good morning, little world.', time: '09:42' }
     ],
     yueyue: [{ from: 'them', text: 'A thought, a daydream, a little note to keep.', time: '09:41' }],
-    'our-room': [{ from: 'them', author: 'Yan', text: 'A place for all our little moments.', time: '09:41' }]
+    'our-room': [{ from: 'them', author: window.IFEdition.personal ? 'Yan' : 'Companion', text: 'A place for all our little moments.', time: '09:41' }]
   };
   const drafts = {};
   const pending = new Map();
@@ -104,6 +104,7 @@
     root.querySelector('.chat-message-input').disabled = waiting;
     root.querySelector('.chat-send').disabled = waiting || (!draftFor(contact).trim() && !selectedStickers.get(contact.id)?.length && !selectedFiles.get(contact.id)?.length);
     root.querySelector('[data-open-attachments]').disabled = waiting;
+    root.querySelector('[data-open-stickers]').disabled = waiting;
     root.querySelector('[data-chat-stop]').hidden = !waiting;
     root.querySelector('[data-chat-retry]').hidden = !retry;
     root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? outcomes.get(contact.id)?.text || 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? (contact.savedGroup ? 'Group round unfinished. Retry starts a new pass.' : 'Your last message has no reply yet. Retry when ready.') : contact.savedGroup ? (roundComplete ? 'Group round complete.' : 'Companions may reply or stay quiet.') : 'Messages go directly to your configured API.'));

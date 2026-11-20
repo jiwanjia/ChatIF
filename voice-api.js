@@ -1,6 +1,11 @@
 /* Voice credentials are separate from chat credentials and never persisted. */
 (() => {
-  const keys = new Map();
+  const keys = {
+    get: id => window.IFCredentials?.get('voice', id) || '',
+    has: id => !!window.IFCredentials?.get('voice', id),
+    set: (id, value) => window.IFCredentials.set('voice', id, value),
+    delete: id => window.IFCredentials.set('voice', id, '')
+  };
   function configuration(profile) {
     const key = keys.get(profile.id);
     if (!key) throw Error('Enter this companion’s Voice API key in Contacts and save.');

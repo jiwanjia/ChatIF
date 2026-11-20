@@ -44,6 +44,8 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
         files = new ConversationFiles(this);
         web.addJavascriptInterface(files, "IFAndroidFiles");
+        web.addJavascriptInterface(new CredentialStore(this), "IFAndroidCredentials");
+        web.addJavascriptInterface(new BreakReminder.Bridge(this), "IFAndroidReminder");
         mcp = new McpTransport(web);
         web.addJavascriptInterface(mcp, "IFAndroidMCP");
         LocalAssets assets = new LocalAssets(getAssets());
@@ -124,6 +126,8 @@ public final class MainActivity extends Activity {
         microphoneRequest = null;
         files.close();
         mcp.close();
+        web.removeJavascriptInterface("IFAndroidCredentials");
+        web.removeJavascriptInterface("IFAndroidReminder");
         web.removeJavascriptInterface("IFAndroidMCP");
         web.removeJavascriptInterface("IFAndroidFiles");
         web.destroy();

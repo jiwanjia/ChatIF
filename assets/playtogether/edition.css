@@ -1,0 +1,9 @@
+/* Public characters use neutral code-native avatars, never personal cutouts. */
+[data-edition=public] .room-sprite { background-image:url('../profile/default-companion.svg') !important; background-size:contain !important; background-position:center !important; background-repeat:no-repeat; }
+[data-edition=public] .room-actor--yueyue .room-sprite { background-image:url('../profile/default-user.svg') !important; }
+[data-edition=public] .room-seated-pair { background:none !important; }
+[data-edition=public] .bedroom-cuddle { display:none; }
+
+[data-edition=public] .room-actor[data-paired=true] { width:18%; aspect-ratio:1; }
+[data-edition=public] .room-actor[data-paired=true] .room-sprite { visibility:visible; }
+[data-edition=public] .room-seated-pair { display:none; }

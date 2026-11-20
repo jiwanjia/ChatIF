@@ -8,25 +8,45 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName '0.6.1-test'
+        versionCode 10
+        versionName '0.7-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.assets.srcDirs = [file('../../.tmp/android/web-assets')]
+    flavorDimensions += 'audience'
+    productFlavors {
+        personal { dimension 'audience' }
+        general { dimension 'audience'; applicationIdSuffix '.public' }
+    }
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets')]
 }
 
-tasks.register('stageWebAssets', Sync) {
-    from('../..') {
-        include 'index.html', '*.css', '*.js'
-        include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
-        include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.jpg', 'assets/profile/avatar-*.png'
-        include 'assets/album/*.glb', 'assets/album/*.png'
-        include 'assets/vendor/**', 'assets/playtogether/**', 'assets/sticker-tool.json'
-        exclude '**/*.md', '**/*.py', '**/source-manifest.json'
+['personal', 'general'].each { audience ->
+    def stage = tasks.register("stage${audience.capitalize()}WebAssets", Copy) {
+        from('../..') {
+            include 'index.html', '*.css', '*.js'
+            include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
+            include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.svg', 'assets/profile/public-cover.jpg'
+            include 'assets/album/*.glb', 'assets/album/*.png'
+            include 'assets/vendor/**', 'assets/playtogether/**', 'assets/sticker-tool.json'
+            exclude '**/*.md', '**/*.py', '**/*.test.cjs', '**/source-manifest.json'
+            if (audience == 'personal') {
+                include 'assets/profile/*.jpg', 'assets/profile/avatar-*.png'
+            } else {
+                exclude '**/seated-handhold.png', '**/yan-poses.png', '**/yu-poses-v1.png'
+                exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
+            }
+        }
+        into("../../.tmp/android/${audience}/web-assets")
+        doLast {
+            def config = file("../../.tmp/android/${audience}/web-assets/edition-config.js")
+            config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
+        }
     }
-    into('../../.tmp/android/web-assets')
+    tasks.configureEach { task ->
+        if (task.name == "merge${audience.capitalize()}DebugAssets") task.dependsOn(stage)
+    }
 }
-tasks.named('preBuild').configure { dependsOn 'stageWebAssets' }

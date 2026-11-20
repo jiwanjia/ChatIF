@@ -2,6 +2,21 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## UI feedback · 0.7-test (current)
+
+浏览器验收固定复用项目名会话 `RPphone-IF`；下方旧 `rp-phone` 会话名说明已由全局浏览器规则取代。
+
+当前两份测试包：[月月版 IF-0.7-personal-test.apk](.tmp/android/IF-0.7-personal-test.apk) 与 [通用版 IF-0.7-general-test.apk](.tmp/android/IF-0.7-general-test.apk)。月月版沿原包名和签名覆盖安装；通用版独立包名 `com.yueyue.ifphone.public`，可与月月版共存。以下旧版本说明作为历史保留，本节为当前行为。
+
+- 主屏中号卡片下面两排八位，超出分页；高度不超过680px的矮屏四位/页。上下图标同尺寸，底栏更宽。长按图标 → **Dock** 选择1–4个，再拖动替换/排序，点Done保存；数量和顺序重开保留。
+- 月月版保留原头像、封面与默认纪念日。通用版使用指定的单图背景/封面、中性You/Companion头像、空纪念日；默认相册与PlayTogether也不使用个人头像/角色cutout。通用APK排除九份个人头像、封面与角色素材；共用无人物的房间建筑图。浏览器默认通用外观。
+- 聊天输入旁只有 **＋**（直接系统选择TXT/MD）与 **Stickers** 两个附件入口，文件/表情先预览再Send；不再打开附件功能菜单。Files只列文本和语音文件，图片继续在Photo/表情管理。Sources包括全部已保存小机、群与设备；文件转发后可按分享过的小机筛选，保留最初来源。
+- Chat、Voice和MCP凭据保存在设备，Android用Keystore AES-GCM加密，浏览器使用本地存储；不进入对话导出。旧版只存内存的Key无法从已关闭的旧页面恢复，升级这次需填写保存一次，之后同签名同包名升级/重开保留。卸载或清除应用数据仍会丢失；通用版与月月版不共享凭据。
+- Tools改为顶部全宽MCP区，服务器和其他能力卡片收起时固定高度，点击展开；标题缩小。原连接/授权/Profile绑定流程保持。
+- Tomato Clock可写事件标题、添加/完成/移除待办，重开保留。棕色环按本次实际时长从空到满，暂停保持；休息结束弹窗可回专注或IF锁屏。Android首次启用休息提醒会请求通知权限，后台以非精确通知提示回APP专注或自行锁手机屏幕；系统睡眠可能延迟，重启/强制停止后不保证提醒。IF锁屏按钮不操控系统锁屏。
+
+验证：24项Node检查通过；Playwright CLI验证390/320布局、Dock 1–4与八位/第二页、Key重载、文本picker、表情预览、Files来源、Tools展开、标题/待办保存、半圈/满圈和休息弹窗两动作；两个离线APK的118/109资源与源码逐字节核对、签名及九份私人素材排除通过。没有调用付费API；电脑未连接Android设备，真机覆盖升级、Keystore和系统后台通知仍待试用。详见[本轮计划与证据](docs/2026-11-21-ui-feedback.md)。
+
 ## Phone follows Contacts · 0.6.1-test
 
 最新测试包：[IF-0.6.1-test.apk](.tmp/android/IF-0.6.1-test.apk)，保持包名和签名覆盖安装，0.6包保留。Phone现在直接读取全部真实Contacts，显示同一份名字/头像及`Voice configured`/`Voice not configured`，临时Key缺失不隐藏联系人。声音配置状态依据保存的服务商、地址与Voice ID，不代表服务联通验收；真实电话统一标为`Calls coming later`。点联系人进入他自己的Profile编辑页并展开Voice API；在Contacts保存改名或声音配置后，重新打开Phone即可看到更新，无第二份通讯录或同步按钮。

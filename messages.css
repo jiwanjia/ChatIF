@@ -17,8 +17,8 @@
 .panel-content .chat-greeting { font: 500 clamp(17px,5.2cqw,23px)/1.5 "Songti SC",SimSun,serif; margin: 0; letter-spacing: -.6px; white-space: nowrap; }
 .chat-icon-button { width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; color: rgb(var(--if-ink-rgb, 87 115 96) / 1); background: #fff9; box-shadow: 0 2px 9px rgb(var(--if-accent-rgb, 100 124 92) / 0.03922); }
 .chat-welcome > p { margin: 7px 0 20px; font-size: 10px; letter-spacing: .5px; color: rgb(var(--if-muted-rgb, 129 145 125) / 1); }
-.chat-cover { position: relative; min-height: 126px; border-radius: 23px 8px 23px 8px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 22px; background: linear-gradient(90deg,rgb(var(--if-ink-rgb, 33 60 47) / 0.76078),rgb(var(--if-ink-rgb, 62 91 62) / 0.10196)),url('assets/profile/forest-mist.jpg') center 44% / cover; box-shadow: 0 8px 22px rgb(var(--if-accent-rgb, 73 96 72) / 0.08235),inset 0 0 0 1px #fff7; }
-.chat-cover::after { content: ""; position: absolute; inset: 0 0 0 55%; opacity: .35; background: url('assets/profile/rose-light.jpg') center / cover; mask-image: linear-gradient(90deg,transparent,#000); }
+.chat-cover { position: relative; min-height: 126px; border-radius: 23px 8px 23px 8px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 22px; background: linear-gradient(90deg,rgb(var(--if-ink-rgb, 33 60 47) / 0.76078),rgb(var(--if-ink-rgb, 62 91 62) / 0.10196)),var(--if-chat-cover, url('assets/profile/public-cover.jpg')) center 44% / cover; box-shadow: 0 8px 22px rgb(var(--if-accent-rgb, 73 96 72) / 0.08235),inset 0 0 0 1px #fff7; }
+.chat-cover::after { content: ""; position: absolute; inset: 0 0 0 55%; opacity: .35; background: var(--if-chat-cover-detail, url('assets/profile/public-cover.jpg')) center / cover; mask-image: linear-gradient(90deg,transparent,#000); }
 .chat-cover > span:first-child { position: relative; z-index: 1; font: 24px/1.2 Georgia,serif; color: #fbf7e8; letter-spacing: -.5px; }
 .chat-cover i { font-weight: 400; }
 .chat-cover-heart { position: relative; z-index: 1; color: #fff9; font: 44px Georgia,serif; margin-right: 3px; transform: rotate(-12deg); }
@@ -39,8 +39,8 @@
 .conversation-row:hover { background: #fffdf6d9; transform: translateY(-1px); }
 .conversation-row[hidden], .chat-empty[hidden] { display: none; }
 .chat-avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 2px solid #fffdf3; border-radius: 50%; background-repeat: no-repeat; background-size: cover; box-shadow: 0 2px 8px rgb(var(--if-accent-rgb, 69 94 66) / 0.07059); }
-.chat-portrait-yan { background-image: var(--if-avatar-yan, url('assets/profile/avatar-yan.png')); }
-.chat-portrait-yueyue { background-image: var(--if-avatar-yueyue, url('assets/profile/avatar-yueyue.png')); }
+.chat-portrait-yan { background-image: var(--if-avatar-yan, url('assets/profile/default-companion.svg')); }
+.chat-portrait-yueyue { background-image: var(--if-avatar-yueyue, url('assets/profile/default-user.svg')); }
 .chat-portrait-group { background: linear-gradient(135deg,rgb(var(--if-accent-rgb, 170 188 157) / 1),rgb(var(--if-soft-rgb, 217 222 208) / 1)); color: rgb(var(--if-light-rgb, 255 254 241) / 1); }
 .chat-portrait-group svg { width: 25px; height: 25px; }
 .conversation-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }

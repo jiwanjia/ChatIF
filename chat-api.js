@@ -1,6 +1,11 @@
 /* Direct API adapters. Credentials and transient tool conversations stay in memory. */
 (() => {
-  const keys = new Map();
+  const keys = {
+    get: id => window.IFCredentials?.get('chat', id) || '',
+    has: id => !!window.IFCredentials?.get('chat', id),
+    set: (id, value) => window.IFCredentials.set('chat', id, value),
+    delete: id => window.IFCredentials.set('chat', id, '')
+  };
   const legacyPreview = 'Preview reply · Your message has its own place here. No model is connected yet.';
   function guardText(text) {
     const decoded = String(text || '').replace(/&lt;|&#0*60;|&#x0*3c;/gi, '<');
@@ -10,7 +15,7 @@
   }
 
   function requestFor(profile, history, prompt, key, maxTokens) {
-    if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Keys must be re-entered after a refresh.');
+    if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Saved keys stay on this device across updates.');
     if (!profile.model?.trim()) throw Error('Enter a model ID in Contacts.');
     let url;
     try { url = new URL(profile.baseUrl); }

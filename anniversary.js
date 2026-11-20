@@ -5,6 +5,7 @@
   const unit = document.querySelector('.anniversary-unit');
   const caption = document.querySelector('.anniversary-caption');
   const status = document.querySelector('.anniversary-status');
+  if (window.IFEdition.personal) input.value = '2022-03-26';
   const dayMilliseconds = 86400000;
 
   function calendarDay(value) {
