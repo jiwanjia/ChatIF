@@ -10,6 +10,11 @@
 .calls-letter > span:first-child { font: 24px/1.2 Georgia,serif; }
 .calls-letter > span:last-child { font: 38px Georgia,serif; color: #fff9; }
 .calls-people { display: grid; gap: 10px; }
+.calls-contact .conversation-copy .calls-contact-status { white-space:normal; font-size:10px; line-height:1.6; }
+.calls-profile-link { flex-shrink:0; margin-left:auto; font-size:9px; color:rgb(var(--if-muted-rgb, 142 171 144) / 1); }
+.calls-contact .conversation-copy { min-width:0; }.calls-empty { font-size:12px; line-height:1.7; }
+.calls-samples { margin-top:24px; border-top:1px solid #a8b8a650; padding-top:18px; }
+.calls-samples > summary { font-size:11px; cursor:pointer; margin-bottom:12px; }
 .calls-row-icon { margin-left: auto; color: rgb(var(--if-muted-rgb, 142 171 144) / 1); }
 .calls-row-icon svg,.call-end svg,.call-ball-mark svg { width: 20px; height: 20px; fill: currentColor; }
 .calls-preview-note { margin-top: 24px; text-align: center; color: rgb(var(--if-muted-rgb, 143 155 140) / 1); font-size: 9px; line-height: 1.8; }

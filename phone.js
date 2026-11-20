@@ -15,7 +15,11 @@ window.IFAppearance.initialize(room);
 window.IFOurProfiles.initialize(room);
 window.IFCalls.initialize({
   minimize: closeApp,
-  restore: () => openApp(document.querySelector('.app[data-app="phone"]'))
+  restore: () => openApp(document.querySelector('.app[data-app="phone"]')),
+  openProfile(id) {
+    openApp(document.querySelector('.app[data-app="contacts"]'));
+    window.IFContacts.openProfile(id);
+  }
 });
 
 function updateRoomTime() {

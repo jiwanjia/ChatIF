@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Phone follows Contacts · 0.6.1-test
+
+最新测试包：[IF-0.6.1-test.apk](.tmp/android/IF-0.6.1-test.apk)，保持包名和签名覆盖安装，0.6包保留。Phone现在直接读取全部真实Contacts，显示同一份名字/头像及`Voice configured`/`Voice not configured`，临时Key缺失不隐藏联系人。声音配置状态依据保存的服务商、地址与Voice ID，不代表服务联通验收；真实电话统一标为`Calls coming later`。点联系人进入他自己的Profile编辑页并展开Voice API；在Contacts保存改名或声音配置后，重新打开Phone即可看到更新，无第二份通讯录或同步按钮。
+
+原两位内置联系人归入折叠的`Call previews · 2 samples`，预览、电话球收起/还原/结束保持，麦克风不启动。Phone本轮不产生模型/声音/MCP请求，也不修改文件隔离或工具权限。390/320页面、空列表、有/无声音配置、无Key、头像、正确Profile跳转、改名/声音更新、刷新与预览生命周期已通过隔离浏览器验收。计划与APK核对见[Phone contacts](docs/2026-11-20-phone-contacts.md)。
+
 ## Tools and session memory · 0.6-test
 
 测试包：[IF-0.6-test.apk](.tmp/android/IF-0.6-test.apk)。保持原包名与测试签名，可覆盖安装；0.5包保留。没有嵌入DSH/Node，也没有安装新依赖或修改HOME服务。

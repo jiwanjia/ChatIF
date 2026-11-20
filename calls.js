@@ -12,17 +12,25 @@
   let minimize;
   let restore;
   let ball;
+  let openProfile;
 
   function avatar(person) {
-    return `<span class="chat-avatar ${person.portrait}" aria-hidden="true"></span>`;
+    const content = person.custom ? (person.avatar ? `<img src="${escapeText(person.avatar)}" alt="">` : escapeText(Array.from(person.name)[0] || '')) : '';
+    return `<span class="chat-avatar ${escapeText(person.portrait)}" aria-hidden="true">${content}</span>`;
   }
 
   function directory() {
+    const contacts = window.IFContactsStore.list();
+    const configured = person => ['elevenlabs', 'deepseek'].includes(person.voiceProvider) && person.voiceBaseUrl && person.voiceId;
     root.innerHTML = `<section class="calls-directory"><header><span class="chat-eyebrow">A FAMILIAR VOICE</span><h2>Just a call away.</h2><p>给想念的声音，留一个位置。</p></header>
       <div class="calls-letter"><span>to someone<br><i>close to your heart.</i></span><span aria-hidden="true">♡</span></div>
-      <div class="chat-section-heading"><h3>Your people</h3><span>02 CONTACTS</span></div>
-      <div class="calls-people">${currentPeople().map(person => `<button class="conversation-row" type="button" data-call="${person.id}">${avatar(person)}<span class="conversation-copy"><strong>${escapeText(person.name)}</strong><span>${person.note}</span></span><span class="calls-row-icon">${handset}</span></button>`).join('')}</div>
-      <p class="calls-preview-note">Call preview · Your microphone stays off.</p></section>`;
+      <div class="chat-section-heading"><h3>Your people</h3><span>${contacts.length} CONTACTS</span></div>
+      <div class="calls-people">${contacts.map(person => `<button class="conversation-row calls-contact" type="button" data-phone-profile="${escapeText(person.id)}">
+      ${avatar(person)}<span class="conversation-copy"><strong>${escapeText(person.name)}</strong><span class="calls-contact-status">${configured(person) ? 'Voice configured' : 'Voice not configured'}</span><span class="calls-contact-status">Calls coming later</span></span><span class="calls-profile-link">Profile ›</span></button>`).join('') || '<p class="calls-empty">No contacts yet. Add someone in Contacts; they will appear here.</p>'}</div>
+      <p class="calls-preview-note">Names and photos follow Contacts. Open a Profile to edit Voice API settings. A configured voice service supports voice messages; live calls are not connected.</p>
+      <details class="calls-samples"><summary>Call previews · 2 samples</summary><div class="calls-people">${currentPeople().map(person => `<button class="conversation-row" type="button" data-call="${person.id}">${avatar(person)}<span class="conversation-copy"><strong>${escapeText(person.name)}</strong><span>${person.note}</span></span><span class="calls-row-icon">${handset}</span></button>`).join('')}</div>
+      <p class="calls-preview-note">Call preview · Your microphone stays off.</p></details></section>`;
+    root.querySelectorAll('[data-phone-profile]').forEach(button => button.addEventListener('click', () => openProfile(button.dataset.phoneProfile)));
     root.querySelectorAll('[data-call]').forEach(button => button.addEventListener('click', () => {
       contact = currentPeople().find(person => person.id === button.dataset.call);
       render();
@@ -55,6 +63,7 @@
   function initialize(options) {
     minimize = options.minimize;
     restore = options.restore;
+    openProfile = options.openProfile;
     ball = document.createElement('button');
     ball.type = 'button';
     ball.className = 'call-ball';

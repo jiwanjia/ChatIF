@@ -138,5 +138,16 @@
     if (screen === 'edit' || screen === 'global') { status('Save or cancel your changes before going back.'); return true; }
     navigate(screen === 'preview' ? 'detail' : 'list'); return true;
   }
-  window.IFContacts = { mount, unmount, back };
+  function openProfile(id) {
+    const profile = store.get(id);
+    if (!root || !profile) return;
+    selected = id;
+    draft = profile;
+    screen = 'edit';
+    render();
+    const voice = root.querySelector('[name=voiceProvider]').closest('details');
+    voice.open = true;
+    voice.scrollIntoView({block: 'start'});
+  }
+  window.IFContacts = { mount, unmount, back, openProfile };
 })();
