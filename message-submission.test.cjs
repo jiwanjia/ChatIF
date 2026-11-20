@@ -1,11 +1,12 @@
-const test = require('node:test');
+﻿const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const {webcrypto} = require('node:crypto');
 
+// Regression coverage for withdrawing send_message in favor of text + stickers.
 const sticker = {id: 'a'.repeat(32), name: 'Hug', description: 'A small hug'};
-const words = '  月月过来，抱一下♡\nMy own words, exactly.  ';
+const words = '  My own words, exactly.\nA hug for you!  ';
 function envelope(provider, calls = [], text = '') {
   if (provider === 'compatible') return {choices: [{message: {role: 'assistant', content: text, reasoning_content: 'fixture thinking',
     tool_calls: calls.map(([name, args], index) => ({id: `call-${index}`, type: 'function', function: {name, arguments: JSON.stringify(args)}}))}}]};
@@ -14,7 +15,7 @@ function envelope(provider, calls = [], text = '') {
   return {candidates: [{content: {role: 'model', parts: [...(text ? [{text}] : []),
     ...calls.map(([name, args]) => ({functionCall: {name, args}, thoughtSignature: 'fixture signature'}))]}}]};
 }
-function fixture(provider = 'compatible', respond = () => envelope(provider, [['send_message', {text: words, sticker_ids: []}]])) {
+function fixture(provider = 'compatible', respond = () => envelope(provider, [], words)) {
   const storage = new Map();
   const window = {IFCredentials: {get: () => 'fixture'}};
   const requests = [];
@@ -25,7 +26,7 @@ function fixture(provider = 'compatible', respond = () => envelope(provider, [['
       requests.push(body);
       return {ok: true, json: async () => respond(body, requests.length)};
     }});
-  for (const name of ['contacts-store', 'tool-settings', 'builtin-tools', 'message-submission', 'chat-tools', 'chat-tool-protocol', 'chat-api']) {
+  for (const name of ['chat-context', 'contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'chat-tools', 'chat-tool-protocol', 'chat-api']) {
     vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
   }
   window.IFStickers = {get: async id => { if (id !== sticker.id) throw Error('Sticker unavailable.'); return {...sticker}; },
@@ -33,137 +34,136 @@ function fixture(provider = 'compatible', respond = () => envelope(provider, [['
   const profile = window.IFContactsStore.save({name: 'Companion', provider, model: 'fixture', baseUrl: 'https://example.test/v1'});
   const history = [{from: 'me', text: 'Say hello'}];
   const send = async (turn, options = {}) => window.IFChatAPI.send(profile, history, 'Companion style.', {toolTurn: turn, ...options});
-  return {w: window, profile, history, requests, send, context};
+  return {w: window, profile, history, requests, send, context, storage};
 }
 
 for (const provider of ['compatible', 'anthropic', 'gemini']) {
-  test(`${provider}: first request advertises optional submission; final text is exact and needs one request`, async () => {
+  test(`${provider}: normal text remains exact; send_message and repeated runtime instructions are absent`, async () => {
     const f = fixture(provider);
     const turn = await f.w.IFChatTools.createTurn(f.profile.id);
     const reply = await f.send(turn);
     assert.equal(reply.text, words);
     assert.equal(f.requests.length, 1);
     const body = f.requests[0];
-    assert.ok(JSON.stringify(body).includes('send_message'));
+    assert.ok(!JSON.stringify(body).includes('send_message'));
+    const prompt = provider === 'compatible' ? body.messages[0].content : provider === 'anthropic' ? body.system : body.systemInstruction.parts[0].text;
+    assert.equal(prompt, 'Companion style.');
     assert.equal(body.tool_choice, undefined);
     assert.equal(body.thinking, undefined);
     assert.equal(body.toolConfig, undefined);
-    assert.equal(reply.trace.join(','), 'send_message: done');
-    assert.equal(f.w.IFContactsStore.thread(f.profile.id).length, 0);
+    assert.equal((await turn.execute('send_message', {text: 'x', sticker_ids: []})).ok, false);
     await f.w.IFChatTools.saveReply(f.profile.id, f.profile, reply);
     assert.equal(f.w.IFContactsStore.thread(f.profile.id)[0].text, words);
-    assert.equal((await turn.execute('send_message', {text: 'duplicate', sticker_ids: []})).ok, false);
   });
 
-  test(`${provider}: list then submit keeps thinking/tool results, attaches a sticker and skips rewriting`, async () => {
+  test(`${provider}: list/send/text keeps thinking in tool results and keeps attachment markers out of history`, async () => {
     const f = fixture(provider, (_body, index) => index === 1
-      ? envelope(provider, [['stickers', {action: 'list'}]], 'Intermediate narration')
-      : envelope(provider, [['send_message', {text: words, sticker_ids: [sticker.id, sticker.id]}]], 'Not the final message'));
+      ? envelope(provider, [['stickers', {action: 'list'}]]) : index === 2
+      ? envelope(provider, [['stickers', {action: 'send', sticker_id: sticker.id}]]) : envelope(provider, [], words));
+    f.history.unshift({from: 'them', text: 'Earlier\n[Attacheed sticker metadata(not message text): {"name":"old"}]\n[sticker:old]', stickers: [sticker]});
+    const original = JSON.stringify(f.history);
     const turn = await f.w.IFChatTools.createTurn(f.profile.id);
     const reply = await f.send(turn);
+    const history = JSON.stringify(f.requests[0].messages || f.requests[0].contents);
+    assert.ok(!history.includes('sticker metadata'));
+    assert.ok(!history.includes('[sticker:'));
+    assert.ok(!history.includes(sticker.id));
+    assert.ok(history.includes('Earlier'));
     assert.equal(reply.text, words);
-    assert.equal(reply.stickers.length, 1);
     assert.equal(reply.stickers[0].id, sticker.id);
-    assert.equal(f.requests.length, 2);
+    assert.equal(f.requests.length, 3);
     assert.ok(JSON.stringify(f.requests[1]).includes(provider === 'compatible' ? 'fixture thinking' : 'fixture signature'));
+    assert.equal(JSON.stringify(f.history), original);
     await f.w.IFChatTools.saveReply(f.profile.id, f.profile, reply);
     assert.equal(f.w.IFContactsStore.thread(f.profile.id)[0].stickers[0].id, sticker.id);
   });
-
-  test(`${provider}: ordinary replies and no-turn API probes keep working without forced tools`, async () => {
-    const f = fixture(provider, () => envelope(provider, [], words));
-    const turn = await f.w.IFChatTools.createTurn(f.profile.id);
-    assert.equal((await f.send(turn)).text, words);
-    assert.equal((await f.send(undefined)).text, words);
-    assert.equal(f.requests[1].tools, undefined);
-    assert.equal(f.requests[1].tool_choice, undefined);
-    assert.ok(!JSON.stringify(f.requests[1]).includes('send_message'));
-  });
 }
 
-test('submission rejects malformed, unknown, archived and unauthorized stickers without partial staging', async () => {
+test('known historical markers are projected out while user quotations and stored history stay exact', async () => {
   const f = fixture();
-  const turn = await f.w.IFChatTools.createTurn(f.profile.id);
-  for (const args of [null, [], {}, {text: 'x'}, {text: 1, sticker_ids: []}, {text: 'x', sticker_ids: 'bad'},
-    {text: 'x', sticker_ids: ['bad']}, {text: 'x', sticker_ids: Array(9).fill(sticker.id)},
-    {text: 'x', sticker_ids: [], extra: true}, {text: 'x'.repeat(30001), sticker_ids: []},
-    {text: ' ', sticker_ids: []}, {text: '<tool_call>', sticker_ids: []},
-    {text: 'x', sticker_ids: [sticker.id, 'b'.repeat(32)]}]) {
-    assert.equal((await turn.execute('send_message', args)).ok, false);
-    assert.equal(turn.finalReply, null);
-  }
-  f.w.IFStickers.get = async () => { throw Error('Sticker archived.'); };
-  assert.equal((await turn.execute('send_message', {text: 'x', sticker_ids: [sticker.id]})).ok, false);
-  f.w.IFContactsStore.save({...f.profile, stickerTools: false});
-  assert.equal((await turn.execute('send_message', {text: 'x', sticker_ids: [sticker.id]})).ok, false);
-  assert.equal((await turn.execute('send_message', {text: words, sticker_ids: []})).ok, true);
+  const user = {from: 'me', text: 'Why did it say [sticker:Hug]?', stickers: [sticker]};
+  assert.equal(f.w.IFChatContext.text(user), user.text);
+  const historical = {from: 'them', text: 'Hello [Sticker: Hug] there\n[Attached sticker metadata (not message text): {"description":"[hug]"}]\nKeep this.'};
+  assert.equal(f.w.IFChatContext.text(historical), 'Hello  there\nKeep this.');
+  f.w.IFContactsStore.append(f.profile.id, {...historical, stickers: [sticker]});
+  const read = f.w.IFSessionMemory.search(f.profile.id, {action: 'read', message_index: 0});
+  assert.equal(JSON.parse(read.text).text, historical.text);
+  assert.equal(JSON.parse(read.text).stickers[0].id, sticker.id);
+  assert.equal(f.w.IFContactsStore.thread(f.profile.id)[0].text, historical.text);
 });
 
-test('pending sticker sends are deduplicated, files preserved and permission/cancellation rechecked after reads', async () => {
+test('each action validates its required fields before execution', async () => {
   const f = fixture();
   const turn = await f.w.IFChatTools.createTurn(f.profile.id);
-  turn.stickers.push(sticker);
-  turn.files.push({id: 'voice-fixture'});
-  assert.equal((await turn.execute('send_message', {text: '', sticker_ids: [sticker.id]})).ok, true);
-  assert.equal(turn.finalReply.stickers.length, 1);
-  assert.equal(turn.finalReply.files[0].id, 'voice-fixture');
+  for (const [name, args, missing] of [
+    ['stickers', {action: 'send'}, 'sticker_id'], ['stickers', {action: 'read'}, 'sticker_id'],
+    ['stickers', {action: 'edit', sticker_id: sticker.id}, 'name'], ['stickers', {action: 'remove'}, 'sticker_id'],
+    ['stickers', {action: 'add', file_id: 'shared', name: 'x'}, 'description'],
+    ['chat_files', {action: 'read'}, 'file_id'], ['conversation_search', {action: 'read'}, 'message_index'],
+    ['conversation_search', {action: 'search'}, 'query'],
+  ]) {
+    const result = await turn.execute(name, args);
+    assert.equal(result.ok, false);
+    assert.ok(result.error.includes(missing));
+  }
+});
+
+test('summary input excludes generated attachment text and cached summaries are projected without rewriting storage', async () => {
+  const f = fixture();
+  const profile = {...f.profile, toolSettings: {threshold: 4000}};
+  const history = Array.from({length: 10}, (_, index) => ({from: index % 2 ? 'them' : 'me',
+    text: 'Conversation words. '.repeat(70), stickers: [{...sticker, description: 'Private sticker description'}]}));
+  let summaryInput;
+  f.w.IFChatAPI.send = async (_profile, input) => { summaryInput = JSON.stringify(input); return {text: 'Short summary.', truncated: false}; };
+  await f.w.IFSessionMemory.prepare(profile, history, '', {force: true});
+  assert.ok(summaryInput);
+  assert.ok(!summaryInput.includes(sticker.id));
+  assert.ok(!summaryInput.includes('Private sticker description'));
+  const entry = f.w.IFSessionMemory.saved(profile.id, profile.id);
+  entry.text = 'Earlier\n[Attached sticker metadata (not message text): old]\nKeep.';
+  const key = `if.context.v1.${profile.id}:${profile.id}`;
+  f.storage.set(key, JSON.stringify(entry));
+  const result = await f.w.IFSessionMemory.prepare({...profile, toolSettings: {autoCompact: false}}, history, '');
+  assert.ok(!result.history[0].text.includes('sticker metadata'));
+  assert.ok(result.history[0].text.includes('Keep.'));
+  assert.ok(f.storage.get(key).includes('sticker metadata'));
+});
+
+test('sticker send rechecks permissions and cancellation after lookup and preserves the eight-sticker limit', async () => {
+  const f = fixture();
   for (const operation of ['revoke', 'cancel']) {
+    f.w.IFContactsStore.save({...f.profile, toolSettings: {stickers: true}});
     const controller = new AbortController();
-    const pending = await f.w.IFChatTools.createTurn(f.profile.id, {signal: controller.signal});
+    const turn = await f.w.IFChatTools.createTurn(f.profile.id, {signal: controller.signal});
     f.w.IFStickers.get = async () => {
       if (operation === 'revoke') f.w.IFContactsStore.save({...f.profile, toolSettings: {stickers: false}});
       else controller.abort();
       return sticker;
     };
-    f.w.IFContactsStore.save({...f.profile, toolSettings: {stickers: true}});
-    assert.equal((await pending.execute('send_message', {text: words, sticker_ids: [sticker.id]})).ok, false);
-    assert.equal(pending.finalReply, null);
+    assert.equal((await turn.execute('stickers', {action: 'send', sticker_id: sticker.id})).ok, false);
+    assert.equal(turn.stickers.length, 0);
   }
-});
-
-test('mixed terminal/action batches and invalid final submissions fail without extra requests or saved messages', async () => {
-  for (const calls of [
-    [['send_message', {text: words, sticker_ids: []}], ['stickers', {action: 'list'}]],
-    [['group_silence', {}], ['send_message', {text: words, sticker_ids: []}]],
-    [['send_message', {text: words, sticker_ids: ['missing']}]],
-  ]) {
-    const f = fixture('compatible', () => envelope('compatible', calls));
-    const turn = await f.w.IFChatTools.createTurn(f.profile.id);
-    let executed = 0;
-    const execute = turn.execute;
-    turn.execute = async (...args) => { executed++; return execute(...args); };
-    await assert.rejects(f.send(turn), /separate tool call|not submitted/);
-    assert.equal(executed, calls.length > 1 ? 0 : 1);
-    assert.equal(f.requests.length, 1);
-    assert.equal(f.w.IFContactsStore.thread(f.profile.id).length, 0);
-  }
-});
-
-test('final submission can use the last bounded request and preserves messages larger than the old tool-argument limit', async () => {
-  const text = '原样答复♡'.repeat(2500);
-  const f = fixture('compatible', (_body, index) => envelope('compatible', index < 5
-    ? [['stickers', {action: 'list'}]] : [['send_message', {text, sticker_ids: []}]]));
+  f.w.IFContactsStore.save({...f.profile, toolSettings: {stickers: true}});
+  f.w.IFStickers.get = async id => ({...sticker, id});
   const turn = await f.w.IFChatTools.createTurn(f.profile.id);
-  assert.equal((await f.send(turn)).text, text);
-  assert.equal(f.requests.length, 5);
+  for (let index = 0; index < 8; index++) assert.equal((await turn.execute('stickers', {action: 'send', sticker_id: String(index)})).ok, true);
+  assert.equal((await turn.execute('stickers', {action: 'send', sticker_id: '0'})).ok, true);
+  assert.equal((await turn.execute('stickers', {action: 'send', sticker_id: '9'})).ok, false);
+  assert.equal(turn.stickers.length, 8);
 });
 
-test('group submission commits one member reply while another chooses silence', async () => {
-  const f = fixture('compatible', body => envelope('compatible', body.model === 'quiet'
-    ? [['group_silence', {}]] : [['send_message', {text: words, sticker_ids: [sticker.id]}]]));
+test('group text replies and silence work without a final-message tool', async () => {
+  const f = fixture('compatible', body => body.model === 'quiet'
+    ? envelope('compatible', [['group_silence', {}]]) : envelope('compatible', [], words));
   const quiet = f.w.IFContactsStore.save({...f.profile, id: undefined, name: 'Quiet', model: 'quiet'});
   const group = f.w.IFContactsStore.saveGroup('Fixture group', [f.profile.id, quiet.id]);
   f.w.IFContactsStore.append(group.id, {from: 'me', text: 'Hello everyone'});
-  f.w.IFSessionMemory = {estimate: () => 0, prepare: async (_profile, history) => ({history})};
+  f.w.IFSessionMemory.prepare = async (_profile, history) => ({history});
   f.w.IFOurProfiles = {get: () => ({name: 'User'})};
   vm.runInContext(fs.readFileSync('group-chat.js', 'utf8'), f.context);
   const result = await f.w.IFGroupChat.reply(group, {signal: new AbortController().signal, onStatus() {}});
   assert.equal(result.complete, true);
   assert.equal(f.requests.length, 2);
-  const history = f.w.IFContactsStore.thread(group.id);
-  assert.equal(history.length, 2);
-  assert.equal(history[1].text, words);
-  assert.equal(history[1].authorId, f.profile.id);
-  assert.equal(history[1].stickers[0].id, sticker.id);
+  assert.equal(f.w.IFContactsStore.thread(group.id)[1].text, words);
   assert.match(result.text, /Quiet chose to stay quiet/);
 });

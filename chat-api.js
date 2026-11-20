@@ -24,9 +24,9 @@
     if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
       throw Error('Use an HTTPS base URL without credentials, query parameters or a fragment.');
     }
-    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Attached sticker metadata (not message text): ${JSON.stringify({id: sticker.id, name: sticker.name, description: sticker.description})}]`),
+    const messageText = item => [window.IFChatContext.text(item),
       ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; image pixels are not included.]`)].filter(Boolean).join('\n');
-    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (item.text || item.stickers?.length || item.files?.length) && !(item.from === 'them' && item.text === legacyPreview))
+    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (window.IFChatContext.text(item).trim() || item.files?.length) && !(item.from === 'them' && item.text === legacyPreview))
       .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: messageText(item) }));
     if (!messages.length) throw Error('Write a message first.');
     const base = url.href.replace(/\/+$/, '');
@@ -75,11 +75,7 @@
 
   async function send(profile, history, prompt = '', options = {}) {
     const turn = options.toolTurn;
-    const stickerTool = turn?.tools.some(tool => tool.function?.name === 'stickers');
-    const submissionPrompt = turn?.canSubmit ? 'Submit your final reply with send_message. Put your complete natural wording in text; it is shown verbatim, not rewritten. Set sticker_ids to actual catalog IDs, or [] for text only. Finish other tools before calling send_message alone. Success ends this turn without a further model request.' : '';
-    const stickerPrompt = stickerTool ? 'Sticker attachments in history are metadata, not text to imitate. When a sticker fits, use the native stickers tool to list the catalog and choose available IDs. Only a successful send attaches the image. Do not substitute [sticker:name] or a written sticker description for an attachment. If no suitable sticker is available, reply naturally in text.' : '';
-    const requestPrompt = [prompt, submissionPrompt, stickerPrompt].filter(Boolean).join('\n\n');
-    const request = requestFor(profile, history, requestPrompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048);
+    const request = requestFor(profile, history, prompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048);
     const controller = new AbortController();
     let timedOut = false;
     const cancel = () => controller.abort();
@@ -108,7 +104,6 @@
         catch { throw Error('The API returned an unreadable response. Check the API base URL.'); }
         if (controller.signal.aborted) throw Error('Stopped.');
         const calls = turn ? window.IFChatToolProtocol.calls(profile.provider, data) : [];
-        if (turn?.canSubmit) window.IFMessageSubmission.checkBatch(calls);
         let reply;
         try { reply = responseText(profile.provider, data); }
         catch (error) {
@@ -117,16 +112,13 @@
         }
         if (reply.text) parts.push(guardText(reply.text));
         if (!calls.length) return {...reply, text: parts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
-        const submitting = turn?.canSubmit && calls[0]?.name === 'send_message';
-        if (round === 4 && !submitting) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
+        if (round === 4) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
         const results = [];
         for (const call of calls) {
           if (controller.signal.aborted) throw Error('Stopped.');
           const result = await turn.execute(call.name, call.args);
           if (controller.signal.aborted) throw Error('Stopped.');
           results.push(result);
-          if (submitting && !result.ok) throw Error(`The final message was not submitted. ${result.error || 'Check its text and sticker IDs.'}`);
-          if (turn.finalReply) return {...turn.finalReply, trace: turn.trace.slice()};
           if (turn.silent) return {text: '', stickers: [], silent: true, truncated: false};
         }
         window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);

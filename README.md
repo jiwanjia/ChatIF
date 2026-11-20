@@ -2,6 +2,16 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Clear tools and ordinary text · 0.7.5-test (current)
+
+当前测试包：[月月版 0.7.5](.tmp/android/IF-0.7.5-personal-test.apk) · [通用版 0.7.5](.tmp/android/IF-0.7.5-general-test.apk)。沿原包名/签名覆盖安装，旧包保留。
+
+普通文字直接回复，表情统一使用`stickers`的list/send动作，原read/add/edit/remove保留。运行时撤下send_message及其终结分支和重复提示，改在工具schema内说明动作、参数条件与分页单位，按动作校验必填项。默认五项工具完整JSON为3,649字符（不含可选语音或远程MCP）；思考和自动工具选择保持，不增加格式化全文、退回或自动重试。
+
+`chat-context.js`仅负责模型输入的文字投影：不再把表情附件资料合成到聊天正文，并去掉assistant旧历史副本中的已知错误标记。手机保存/显示/导出不改，用户原话不改；摘要采用同一投影，显式conversation_search读取仍忠实返回原始记录。表情图片的本机发送/显示保留，本轮未新增真实像素的识图传输。月月选择仅发表情时照常保存、这次不请求回复；带文字时正常回复。
+
+36项定向Node、CLI实际点击图文发送/重开图片及纯表情无新增API请求通过。模型仍自行选择工具；未使用真实Key或调用付费API，DeepSeek实际选用效果待试用。旧message-submission.js仅保留历史源码，入口不加载。范围与证据见[tool clarity](docs/2026-11-21-tool-clarity.md)。
+
 ## Complete message submission · 0.7.4-test (current)
 
 当前测试包：[月月版 0.7.4](.tmp/android/IF-0.7.4-personal-test.apk) · [通用版 0.7.4](.tmp/android/IF-0.7.4-general-test.apk)。沿各自原包名/签名覆盖安装，旧包保留；下方版本段落为历史。

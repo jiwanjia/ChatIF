@@ -7,9 +7,8 @@
     const settings = window.IFToolSettings.settings(profile);
     const registry = new Map();
     const turn = {profile, signal, conversationId, chatName: window.IFContactsStore.getGroup(conversationId)?.name || profile.name,
-      tools: [window.IFMessageSubmission.definition], stickers: [], files: [], trace: [], group,
-      canSubmit: true, finalReply: null, stickersAllowed: stickersEnabled && profile.stickerTools !== false};
-    registry.set('send_message', {submission: true});
+      tools: [], stickers: [], files: [], trace: [], group,
+      stickersAllowed: stickersEnabled && profile.stickerTools !== false};
     for (const [kind, definition] of Object.entries(window.IFBuiltinTools.definitions)) {
       if (!settings[kind] || (kind === 'stickers' && !turn.stickersAllowed)) continue;
       turn.tools.push(definition);
@@ -38,16 +37,13 @@
       const selected = registry.get(name);
       try {
         if (turn.signal?.aborted) throw Error('Stopped.');
-        if (turn.finalReply) throw Error('This reply was already submitted.');
         if (!selected) throw Error('Tool was not advertised or authorized.');
         const currentProfile = window.IFContactsStore.get(profile.id);
         const current = window.IFToolSettings.settings(currentProfile);
         let result;
-        if (selected.submission) {
-          result = {ok: true, data: await window.IFMessageSubmission.submit(turn, args)};
-        } else if (selected.kind) {
+        if (selected.kind) {
           if (!current[selected.kind] || (selected.kind === 'stickers' && currentProfile?.stickerTools === false)) throw Error('Tool permission was removed.');
-          window.IFBuiltinTools.validate(selected.definition.function.parameters, args);
+          window.IFBuiltinTools.validate(selected.definition.function.parameters, args, selected.kind);
           result = {ok: true, data: await window.IFBuiltinTools.execute(selected.kind, args, turn)};
         } else {
           if (!current.servers?.includes(selected.server.id)) throw Error('MCP binding was removed.');

@@ -3,8 +3,9 @@
   const prefix = 'if.context.v1.';
   const estimate = value => Math.ceil(new TextEncoder().encode(typeof value === 'string' ? value : JSON.stringify(value)).length / 3);
   const check = signal => { if (signal?.aborted) throw Error('Stopped. Original conversation kept.'); };
-  const messageText = message => JSON.stringify({speaker: message.author || message.from, text: message.text || '',
-    files: message.files, stickers: message.stickers, at: message.createdAt});
+  const messageText = (message, forSummary = false) => JSON.stringify({speaker: message.author || message.from,
+    text: forSummary ? window.IFChatContext.text(message) : message.text || '', files: message.files,
+    ...(!forSummary && message.stickers ? {stickers: message.stickers} : {}), at: message.createdAt});
   async function fingerprint(history) {
     const bytes = new TextEncoder().encode(JSON.stringify(history));
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), item => item.toString(16).padStart(2, '0')).join('');
@@ -18,7 +19,7 @@
     return entry.hash === await fingerprint(history.slice(0, entry.count)) ? entry : null;
   }
   function compose(history, entry) {
-    return entry ? [{from: 'me', text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${entry.text}`}, ...history.slice(entry.count)] : history;
+    return entry ? [{from: 'me', text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${window.IFChatContext.clean(entry.text)}`}, ...history.slice(entry.count)] : history;
   }
   async function prepare(profile, history, prompt, {signal, conversationId = profile.id, onStatus = () => {}, force = false, overheadTokens = 0} = {}) {
     const key = `${conversationId}:${profile.id}`;
@@ -38,7 +39,7 @@
     const chunks = [];
     let chunk = '';
     for (const message of history.slice(start, end)) {
-      const text = messageText(message);
+      const text = messageText(message, true);
       for (let offset = 0; offset < text.length; offset += 12000) {
         const piece = text.slice(offset, offset + 12000);
         if (chunk.length + piece.length > 24000) { chunks.push(chunk); chunk = ''; }

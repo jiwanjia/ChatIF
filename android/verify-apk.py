@@ -10,7 +10,7 @@ import sys
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
 staged = root / f'.tmp/android/{audience}/web-assets'
-apk = root / f'.tmp/android/IF-0.7.4-{audience}-test.apk'
+apk = root / f'.tmp/android/IF-0.7.5-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -26,7 +26,7 @@ with zipfile.ZipFile(apk) as package:
             assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
         assert not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
         assert not any(part.startswith('.') for part in Path(name).parts), f'Hidden data packaged: {name}'
-    for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'message-submission.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
+    for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
                  'assets/profile/default-user.svg', 'assets/profile/default-companion.svg', 'assets/profile/public-cover.jpg', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
         assert name in actual, f'Missing core asset: {name}'
     private = {'assets/profile/avatar-yueyue.png', 'assets/profile/avatar-yan.png', 'assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg',

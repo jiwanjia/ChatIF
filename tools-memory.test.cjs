@@ -14,7 +14,7 @@ function fixture(names, extras = {}) {
   for (const name of names) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
   return {window, storage, context};
 }
-const base = ['contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'pomodoro', 'message-submission', 'chat-tools'];
+const base = ['chat-context', 'contacts-store', 'tool-settings', 'session-memory', 'builtin-tools', 'pomodoro', 'chat-tools'];
 
 test('current time uses one device instant and reports default, Seoul and daylight-saving zones', async () => {
   const instant = '2026-03-08T07:01:02.000Z';
@@ -60,7 +60,7 @@ test('one registry enforces current permissions, known names, parameter bounds a
   const {window: w} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One'});
   const turn = await w.IFChatTools.createTurn(profile.id, {profile});
-  assert.equal(turn.tools.length, 6);
+  assert.equal(turn.tools.length, 5);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 2})).data.remaining_seconds, 120);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 5})).ok, false);
   assert.equal((await turn.execute('tomato_clock', {action: 'status', surprise: true})).ok, false);
@@ -201,12 +201,12 @@ for (const provider of ['compatible', 'anthropic', 'gemini']) {
     const first = bodies[0];
     const prompt = provider === 'compatible' ? first.messages[0].content : provider === 'anthropic' ? first.system : first.systemInstruction.parts[0].text;
     assert.match(prompt, /Keep the companion prompt/);
-    assert.match(prompt, /native stickers tool/);
-    assert.match(prompt, /Only a successful send attaches/);
+    assert.equal(prompt, 'Keep the companion prompt.');
     const encoded = JSON.stringify(first);
-    assert.match(encoded, /Attached sticker metadata \(not message text\)/);
+    assert.ok(!encoded.includes('Attached sticker metadata'));
+    assert.ok(!JSON.stringify(first.messages || first.contents).includes(sticker.id));
     assert.ok(!encoded.includes('[Sticker: Happy'));
-    assert.match(turn.tools.find(tool => tool.function.name === 'stickers').function.description, /first call action="list"/);
+    assert.match(turn.tools.find(tool => tool.function.name === 'stickers').function.description, /list available stickers, then send/);
     assert.equal(bodies.length, 3);
     assert.equal(reply.text, 'Hello!');
     assert.equal(reply.stickers[0].id, sticker.id);
@@ -220,9 +220,7 @@ for (const provider of ['compatible', 'anthropic', 'gemini']) {
     await w.IFChatAPI.send(profile, history, 'Keep the companion prompt.', {key: 'fixture', toolTurn: disabled});
     const last = bodies.at(-1);
     const lastPrompt = provider === 'compatible' ? last.messages[0].content : provider === 'anthropic' ? last.system : last.systemInstruction.parts[0].text;
-    assert.ok(lastPrompt.startsWith('Keep the companion prompt.'));
-    assert.match(lastPrompt, /send_message/);
-    assert.ok(!lastPrompt.includes('native stickers tool'));
+    assert.equal(lastPrompt, 'Keep the companion prompt.');
     assert.equal(disabled.tools.some(tool => tool.function.name === 'stickers'), false);
     assert.equal((await disabled.execute('stickers', {action: 'send', sticker_id: sticker.id})).ok, false);
   });
@@ -234,7 +232,7 @@ for (const provider of ['compatible', 'anthropic', 'gemini']) {
       : provider === 'anthropic' ? {content: [...(text ? [{type: 'text', text}] : []), ...(tool ? [{type: 'tool_use', id: 't', name: 'x', input: {}}] : [])]}
       : {candidates: [{content: {parts: [...(text ? [{text}] : []), ...(tool ? [{functionCall: {name: 'x', args: {}}}] : [])]}}]};
     let xml = false;
-    const {window: w} = fixture(['chat-tool-protocol', 'chat-api'], {fetch: async () => ({ok: true, json: async () => response(++requests % 2 === 1, xml ? '<antml:invoke name="x">' : requests % 2 ? '' : 'done')})});
+    const {window: w} = fixture(['chat-context', 'chat-tool-protocol', 'chat-api'], {fetch: async () => ({ok: true, json: async () => response(++requests % 2 === 1, xml ? '<antml:invoke name="x">' : requests % 2 ? '' : 'done')})});
     const profile = {id: 'one', provider, baseUrl: 'https://example.test/v1', model: 'model'};
     const turn = {tools: [{type: 'function', function: {name: 'x', parameters: {type: 'object'}}}], stickers: [], files: [],
       execute: async () => { executed++; return {ok: true, data: 'secret tool result'}; }};
@@ -276,7 +274,7 @@ test('Profile prevents sharing one credential binding across companions', () => 
 test('chat timeout aborts tool work and cancelled attachment commits do not save a reply', async () => {
   let timeout;
   let toolSignal;
-  const {window: w} = fixture(['chat-tool-protocol', 'chat-api'], {setTimeout: callback => { timeout = callback; return 1; }, clearTimeout() {},
+  const {window: w} = fixture(['chat-context', 'chat-tool-protocol', 'chat-api'], {setTimeout: callback => { timeout = callback; return 1; }, clearTimeout() {},
     fetch: async () => ({ok: true, json: async () => ({choices: [{message: {tool_calls: [{id: 't', function: {name: 'x', arguments: '{}'}}]}}]})})});
   const turn = {tools: [{type: 'function', function: {name: 'x', parameters: {type: 'object'}}}], stickers: [], files: [],
     setSignal: signal => { toolSignal = signal; }, execute: async () => { timeout(); assert.equal(toolSignal.aborted, true); return {ok: false}; }};
