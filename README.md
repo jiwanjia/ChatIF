@@ -2,6 +2,21 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Files, voice messages and Tomato Clock · 0.5-test
+
+当前版本：[IF-0.5-test.apk](.tmp/android/IF-0.5-test.apk)，沿原包名和签名覆盖安装，保留旧包。以下各旧版本说明为历史记录，本节为本轮功能的当前说明。
+
+- **Files** 使用 Apple Files 图标，管理主动导入的 PNG/JPEG/WebP/GIF/TXT/MD，以及 IF 录制的语音；按名字、描述、类型和初始来源筛选，预览/改名/描述。TXT/MD按纯文本显示，不执行HTML。图片10 MiB/1600万像素、文字1 MiB。来源显示聊天名、发送者与本地完整时间，内部用聊天/消息ID；转发保留初始来源，文件详情列出各次分享。文件仅在当前设备，没有云同步或独立文件备份；对话JSON保留引用/来源、不含实体，跨设备缺文件明确提示。
+- **Photo / Stickers** 共用Files图片；相册重开保留照片，Add photos导入、Add to stickers打开照片详情填写名称/描述后收藏。原0.4表情升级只增加引用，原图与ID保持。表情移出仍保留历史图片；本轮不提供实体彻底删除。
+- **聊天加号** 提供照片/文档导入、选择Files、Stickers、Voice message。附件可单独发送，待发项按聊天隔离。`chat_files`工具只列举/读取当前聊天明确分享的文件，TXT/MD按页读取；图片可由小机取名描述后收藏成表情。原图像素和录音二进制不发送给聊天模型，语音转写作为待发文字；不自动读取其他私聊或整个Files。群成员只获得本群文件范围，原表情目录仍是双方共用目录。
+- **Voice API** 在Contacts → 编辑对应小机 → Voice API配置ElevenLabs/DeepSeek、Base URL、Voice ID与模型（后两个模型字段仅ElevenLabs使用）。提供默认地址；DeepSeek的Voice ID可填`tide`/`stella`。Voice Key与Chat Key独立，仅本次页面内存，重开需重填；配置字段保存在本机，不随对话JSON导出。
+- **语音消息** 在加号里点Voice message：Record首次请求麦克风权限，最多60秒，Stop后可试听；Transcribe · API才把音频送到选定声音服务，转写成功后与音频一起放进待发区，用户确认Send才交给聊天模型。群聊可明确选择某位成员的声音服务进行转写。小机回复可点Play voice · API生成播放，再点停止；不自动生成付费音频，不保存合成音频备份。离开聊天、隐藏App或取消会停止录音/当前语音请求及播放。实时通话按月月选择留下一轮，Phone仍是原预览。
+- **Tomato Clock** 实际专注/短休息/长休息，各1–180分钟，开始/暂停/继续/重置与结束提示；切换IF内页、刷新后按截止时间恢复，专注完成数只计一次。系统挂起/杀进程时不保证准点后台响铃，返回时核算到点；不含任务系统或手机监督。
+
+代码职责：`file-store.js`复用既有IndexedDB，`files.js/css`负责Files，`chat-attachments.js`负责加号；`sticker-catalog.js`与`album.js`引用同一文件；`voice-api.js`、`voice-recorder.js`/worklet、`chat-voice.js`分别负责服务协议、PCM16 WAV录制、语音交互；`pomodoro.js/css`负责计时。Android新增RECORD_AUDIO且仅为包内页面授予音频录制，无相机/文件遍历权限。
+
+定向23项Node检查、文件/计时/语音浏览器隔离流程及旧表情升级检查通过，320px主屏/390px文件、语音配置和计时截图已看；102资源字节核对和离线APK签名通过。语音UI使用合成WAV与模拟ASR/TTS，未录真实麦克风、未调用付费服务；真机麦克风/选文件/服务商CORS与播放由月月试用。范围与证据见[本轮计划](docs/2026-11-20-files-voice-and-timer.md)。
+
 ## Android test app
 
 当前版本为 **0.4.2-test**：[IF-0.4.2-test.apk](.tmp/android/IF-0.4.2-test.apk)。Messages右上角建群加号与Contacts图标并排靠拢，间距6px；沿原签名覆盖安装，其余功能沿0.4.1。

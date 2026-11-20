@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="home-layout.css">
   <link rel="stylesheet" href="messages.css">
   <link rel="stylesheet" href="sticker-picker.css">
+  <link rel="stylesheet" href="files.css">
+  <link rel="stylesheet" href="pomodoro.css">
   <link rel="stylesheet" href="calls.css">
   <link rel="stylesheet" href="album.css">
   <link rel="stylesheet" href="contacts.css">
@@ -27,11 +29,17 @@
   <script src="our-profiles.js" defer></script>
   <script src="appearance.js" defer></script>
   <script src="conversation-files.js" defer></script>
+  <script src="file-store.js" defer></script>
   <script src="sticker-catalog.js" defer></script>
+  <script src="files.js" defer></script>
+  <script src="chat-attachments.js" defer></script>
   <script src="chat-tools.js" defer></script>
   <script src="chat-tool-protocol.js" defer></script>
   <script src="sticker-picker.js" defer></script>
   <script src="chat-api.js" defer></script>
+  <script src="voice-api.js" defer></script>
+  <script src="voice-recorder.js" defer></script>
+  <script src="chat-voice.js" defer></script>
   <script src="contacts-view.js" defer></script>
   <script src="contacts.js" defer></script>
   <script src="group-composer.js" defer></script>
@@ -39,6 +47,7 @@
   <script src="messages.js" defer></script>
   <script src="calls.js" defer></script>
   <script src="album.js" defer></script>
+  <script src="pomodoro.js" defer></script>
   <script src="phone.js" defer></script>
   <script src="quote-player.js" defer></script>
   <script src="app-layout.js" defer></script>
@@ -100,7 +109,7 @@
       </section>
       </section>
       </div>
-      <div class="home-bottom"><div class="dock"><span class="dock-star" aria-hidden="true">✦</span><button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><img class="classic-glyph" src="assets/icons/apple-messages.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-messages.svg" alt="" width="60" height="60"></span><span>Messages</span></button><button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button><button class="app" type="button" data-app="contacts"><span class="app-icon icon-contacts"><img class="classic-glyph" src="assets/icons/apple-contacts.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-contacts.svg" alt="" width="60" height="60"></span><span>Contacts</span></button><span class="dock-star dock-star-last" aria-hidden="true">✦</span></div><button class="leave-room" type="button" aria-label="Return to lock screen"></button></div>
+      <div class="home-bottom"><div class="dock"><span class="dock-star" aria-hidden="true">✦</span><button class="app" type="button" data-app="messages"><span class="app-icon icon-messages"><img class="classic-glyph" src="assets/icons/apple-messages.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-messages.svg" alt="" width="60" height="60"></span><span>Messages</span></button><button class="app app-settings" type="button" data-app="settings"><span class="app-icon icon-settings"><img class="classic-glyph" src="assets/icons/apple-settings.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-settings.svg" alt="" width="60" height="60"></span><span>Settings</span></button><button class="app" type="button" data-app="contacts"><span class="app-icon icon-contacts"><img class="classic-glyph" src="assets/icons/apple-contacts.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-contacts.svg" alt="" width="60" height="60"></span><span>Contacts</span></button><button class="app" type="button" data-app="files"><span class="app-icon icon-files"><img class="classic-glyph" src="assets/icons/apple-files.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-files.svg" alt="" width="60" height="60"></span><span>Files</span></button><span class="dock-star dock-star-last" aria-hidden="true">✦</span></div><button class="leave-room" type="button" aria-label="Return to lock screen"></button></div>
       <section class="app-panel" hidden aria-label="应用预览">
         <header class="panel-header"><button class="back-home" type="button">‹ 主屏</button><span>界面预览</span></header>
         <div class="panel-content"></div>

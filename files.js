@@ -1,0 +1,124 @@
+/* Files is a view over the shared device store, never an OS filesystem browser. */
+(() => {
+  let root;
+  let revision = 0;
+  let previewUrl;
+  let selected;
+  const esc = value => window.IFMessagesView.escapeText(value ?? '');
+  const store = () => window.IFFileStore;
+  const accept = 'image/png,image/jpeg,image/webp,image/gif,.txt,.md';
+  function row(item, action = 'open-file') {
+    return `<button type="button" class="files-row" data-${action}="${item.id}"><span class="files-kind">${item.type.startsWith('image/') ? '▧' : '≡'}</span><span><strong>${esc(item.name)}</strong><small>${esc(store().sourceLabel(item.source))}</small><small>${esc(item.type)} · ${Math.ceil(item.size / 1024)} KB</small></span><span aria-hidden="true">›</span></button>`;
+  }
+  function unmount() {
+    revision++;
+    root?.querySelectorAll('audio').forEach(audio => audio.pause());
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = undefined;
+    root = undefined;
+    selected = undefined;
+  }
+  async function refresh() {
+    if (!root) return;
+    const current = ++revision;
+    const container = root;
+    try {
+      const query = container.querySelector('[name=fileSearch]').value;
+      const type = container.querySelector('[name=fileType]').value;
+      const source = container.querySelector('[name=fileSource]').value;
+      const all = await store().list({query});
+      if (current !== revision) return;
+      const sources = new Map(all.map(item => [item.source?.conversationId || 'device', item.source?.chatName || 'On this device']));
+      const select = container.querySelector('[name=fileSource]');
+      select.innerHTML = '<option value="">All sources</option>' + [...sources].map(([id, name]) => `<option value="${esc(id)}">${esc(name)} · ${esc(id.slice(0, 6))}</option>`).join('');
+      select.value = sources.has(source) ? source : '';
+      const visible = all.filter(item => (!type || (type === 'image' ? item.type.startsWith('image/') : type === 'text' ? item.type === 'text/plain' : item.type.startsWith('audio/')))
+        && (!select.value || (item.source?.conversationId || 'device') === select.value));
+      container.querySelector('.files-list').innerHTML = visible.map(item => row(item)).join('') || '<p class="files-empty">No files here yet.</p>';
+    } catch (error) { if (current === revision) container.querySelector('.files-status').textContent = error.message; }
+  }
+  async function preview(id) {
+    const container = root;
+    const current = ++revision;
+    try {
+      const item = await store().get(id);
+      const blob = await store().blob(id);
+      const content = item.type === 'text/plain' ? await blob.text() : '';
+      const shares = (await store().read('shares')).filter(share => share.fileId === id);
+      if (current !== revision || root !== container) return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      selected = item;
+      previewUrl = item.type !== 'text/plain' ? URL.createObjectURL(blob) : undefined;
+      const panel = container.querySelector('.files-preview');
+      panel.hidden = false;
+      panel.innerHTML = `<button type="button" data-close-file>‹ Files</button><h3>${esc(item.name)}</h3>
+        ${item.type === 'audio/wav' ? `<audio controls src="${previewUrl}"></audio>` : previewUrl ? `<img src="${previewUrl}" alt="${esc(item.name)}">` : `<pre>${esc(content)}</pre>`}
+        <p>${esc(store().sourceLabel(item.source))}</p>
+        ${shares.length ? `<details><summary>Shared in ${shares.length} message(s)</summary>${shares.map(share => `<p>${esc(store().sourceLabel(share))}</p>`).join('')}</details>` : ''}
+        <form data-file-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>
+        <label>Description<textarea name="description" maxlength="500">${esc(item.description)}</textarea></label><button>Save details</button></form>
+        ${item.type.startsWith('image/') ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}<p class="files-detail-status" role="status"></p>`;
+    } catch (error) { if (root === container) container.querySelector('.files-status').textContent = error.message; }
+  }
+  async function collect(item, name, description) {
+    if (!description.trim()) throw Error('Add a description of the expression before collecting it.');
+    return window.IFStickers.collect(item.id, name.slice(0, 80), description);
+  }
+  function mount(host, fileId) {
+    unmount();
+    const container = document.createElement('div');
+    host.replaceChildren(container);
+    root = container;
+    container.innerHTML = `<section class="files-shell"><header><span class="contacts-kicker">ON THIS DEVICE</span><h2>Files</h2><p>Little things, kept together.</p></header>
+      <div class="files-controls"><label class="files-import">＋ Import files<input type="file" accept="${accept}" multiple aria-label="Import files"></label>
+      <input name="fileSearch" type="search" placeholder="Search names, descriptions or sources" aria-label="Search files">
+      <select name="fileType" aria-label="File type"><option value="">All files</option><option value="image">Images</option><option value="text">TXT & MD</option><option value="audio">Voice messages</option></select>
+      <select name="fileSource" aria-label="File source"><option value="">All sources</option></select></div>
+      <p class="files-status" role="status"></p><div class="files-list"></div><section class="files-preview" hidden aria-label="File preview"></section></section>`;
+    container.querySelector('[name=fileSearch]').addEventListener('input', refresh);
+    container.querySelectorAll('select').forEach(select => select.addEventListener('change', refresh));
+    container.querySelector('[type=file]').addEventListener('change', async event => {
+      const files = [...event.target.files];
+      event.target.value = '';
+      const status = container.querySelector('.files-status');
+      let saved = 0;
+      try {
+        for (const file of files) { await store().add(file); saved++; }
+        status.textContent = `Saved ${saved} file(s) on this device.`;
+      } catch (error) { status.textContent = `${saved} saved. ${error.message}`; }
+      if (root === container) refresh();
+    });
+    container.addEventListener('click', async event => {
+      const button = event.target.closest('button');
+      if (!button || root !== container) return;
+      if (button.dataset.openFile) preview(button.dataset.openFile);
+      if (button.hasAttribute('data-close-file')) {
+        revision++;
+        container.querySelector('.files-preview').hidden = true;
+        selected = undefined;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
+        refresh();
+      }
+      if (button.hasAttribute('data-collect-file') && selected) {
+        const form = container.querySelector('[data-file-details]');
+        try {
+          await collect(selected, form.elements.name.value, form.elements.description.value);
+          container.querySelector('.files-detail-status').textContent = 'Added to stickers. The image is shared with Files and Photo.';
+        } catch (error) { container.querySelector('.files-detail-status').textContent = error.message; }
+      }
+    });
+    container.addEventListener('submit', async event => {
+      if (!event.target.matches('[data-file-details]')) return;
+      event.preventDefault();
+      if (!selected) return;
+      try {
+        await store().edit(selected.id, event.target.elements.name.value, event.target.elements.description.value);
+        if (root === container) { container.querySelector('.files-detail-status').textContent = 'Saved on this device.'; refresh(); }
+      } catch (error) { if (root === container) container.querySelector('.files-detail-status').textContent = error.message; }
+    });
+    if (fileId) preview(fileId);
+    else refresh();
+  }
+  window.IFFiles = {mount, unmount, row, accept, collect};
+})();

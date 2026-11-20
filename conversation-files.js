@@ -24,7 +24,18 @@
             return {id: item.id, name: item.name, description: item.description};
           });
         }
-        return { from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}) };
+        let files;
+        if (message.files !== undefined) {
+          if (!Array.isArray(message.files) || message.files.length > 8) throw Error('Invalid file references. Nothing was imported.');
+          files = message.files.map(window.IFFileStore.snapshot);
+        }
+        const identity = {};
+        for (const key of ['id', 'createdAt']) {
+          if (message[key] === undefined) continue;
+          if (typeof message[key] !== 'string' || message[key].length > 100) throw Error('Invalid message identity. Nothing was imported.');
+          identity[key] = message[key];
+        }
+        return { ...identity, from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}), ...(files?.length ? {files} : {}) };
       });
       return { name: conversation.name.trim(), messages };
     });

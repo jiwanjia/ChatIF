@@ -13,8 +13,9 @@
     if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
       throw Error('Use an HTTPS base URL without credentials, query parameters or a fragment.');
     }
-    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Sticker: ${sticker.name} — ${sticker.description}]`)].filter(Boolean).join('\n');
-    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (item.text || item.stickers?.length) && !(item.from === 'them' && item.text === legacyPreview))
+    const messageText = item => [String(item.text || ''), ...(item.stickers || []).map(sticker => `[Sticker: ${sticker.name} — ${sticker.description}]`),
+      ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; image pixels are not included.]`)].filter(Boolean).join('\n');
+    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (item.text || item.stickers?.length || item.files?.length) && !(item.from === 'them' && item.text === legacyPreview))
       .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: messageText(item) }));
     if (!messages.length) throw Error('Write a message first.');
     const base = url.href.replace(/\/+$/, '');

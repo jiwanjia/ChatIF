@@ -20,7 +20,8 @@
     root.querySelector('.album-feature-photo').src = photo.url;
     root.querySelector('.album-feature-photo').alt = photo.title;
     root.querySelector('.album-shell').classList.toggle('is-open', opened);
-    root.querySelector('.album-date').textContent = photo.sample ? 'A little collection · Sample' : photo.savedAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    root.querySelector('.album-date').textContent = photo.sample ? 'A little collection · Sample' : window.IFFileStore.sourceLabel(photo.source);
+    root.querySelector('[data-album-collect]').hidden = !!photo.sample;
     root.querySelector('.album-caption').textContent = photo.title;
     root.querySelector('.album-counter').textContent = `${String(index + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
     root.querySelector('[data-album-step="-1"]').disabled = index === 0;
@@ -72,14 +73,33 @@
       status.textContent = 'Choose a JPG, PNG, WebP or GIF image.';
       return;
     }
-    const imported = images.map(file => ({ url: URL.createObjectURL(file), title: file.name, savedAt: new Date(), sample: false }));
-    const first = photos.length;
-    photos.push(...imported);
-    index = first;
-    opened = true;
-    status.textContent = 'Added for this visit · Not uploaded or saved';
-    update();
+    try {
+      for (const file of images) await window.IFFileStore.add(file);
+      if (!root || !status.isConnected) return;
+      await loadPhotos();
+      index = 0;
+      opened = true;
+      status.textContent = 'Saved on this device · Also available in Files';
+      update();
+    } catch (error) { if (status.isConnected) status.textContent = error.message; }
     event.target.value = '';
+  }
+
+  async function loadPhotos() {
+    const current = generation;
+    const items = await window.IFFileStore.list({images: true});
+    const loaded = [];
+    for (const item of items) {
+      const blob = await window.IFFileStore.blob(item.id);
+      if (current !== generation) {
+        loaded.forEach(photo => URL.revokeObjectURL(photo.url));
+        return;
+      }
+      loaded.push({...item, url: URL.createObjectURL(blob), title: item.name, sample: false});
+    }
+    photos.filter(photo => !photo.sample).forEach(photo => URL.revokeObjectURL(photo.url));
+    photos = loaded.length ? loaded : samplePhotos.map(photo => ({...photo}));
+    index = Math.min(index, photos.length - 1);
   }
 
   async function mount(container) {
@@ -95,6 +115,21 @@
     root.querySelector('.album-toggle').addEventListener('click', toggle);
     root.querySelectorAll('[data-album-step]').forEach(button => button.addEventListener('click', () => step(Number(button.dataset.albumStep))));
     root.querySelector('input').addEventListener('change', importPhotos);
+    const tools = document.createElement('div');
+    tools.className = 'album-file-tools';
+    tools.innerHTML = '<button type="button" data-album-add>Add photos</button><button type="button" data-album-collect hidden>Add to stickers</button><span class="album-file-status" role="status"></span>';
+    root.querySelector('.album-shell').append(tools);
+    tools.querySelector('[data-album-add]').onclick = () => root.querySelector('input').click();
+    tools.querySelector('[data-album-collect]').onclick = () => {
+      const photo = currentPhoto();
+      if (photo.sample) return;
+      const overlay = document.createElement('section');
+      overlay.className = 'attachment-panel';
+      overlay.innerHTML = '<button type="button">Close photo details</button><div></div>';
+      root.append(overlay);
+      window.IFFiles.mount(overlay.querySelector('div'), photo.id);
+      overlay.querySelector('button').onclick = () => { window.IFFiles.unmount(); overlay.remove(); };
+    };
     const stage = root.querySelector('.album-stage');
     const display = root.querySelector('.album-display');
     let touchStart;
@@ -125,6 +160,9 @@
     });
     update();
     try {
+      await loadPhotos();
+      if (mountedGeneration !== generation) return;
+      update();
       const { createAlbumScene } = await import('./album-scene.js');
       if (mountedGeneration !== generation) return;
       const created = await createAlbumScene(stage, fallback);

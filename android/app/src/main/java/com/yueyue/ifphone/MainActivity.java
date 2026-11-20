@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -15,6 +18,8 @@ import android.webkit.WebViewClient;
 public final class MainActivity extends Activity {
     private WebView web;
     private ConversationFiles files;
+    private PermissionRequest microphoneRequest;
+    private static final int MICROPHONE = 20;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -48,12 +53,46 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> requestMicrophone(request));
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (microphoneRequest == request) microphoneRequest = null;
+            }
             @Override public boolean onShowFileChooser(WebView view,
                     android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
                 return files.choose(callback, params);
             }
         });
         web.loadUrl(LocalAssets.HOME);
+    }
+
+    private void requestMicrophone(PermissionRequest request) {
+        String[] resources = request.getResources();
+        if (!LocalAssets.owns(request.getOrigin()) || resources.length != 1
+                || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])) {
+            request.deny();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            return;
+        }
+        if (microphoneRequest != null) microphoneRequest.deny();
+        microphoneRequest = request;
+        requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MICROPHONE);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != MICROPHONE || microphoneRequest == null) return;
+        PermissionRequest request = microphoneRequest;
+        microphoneRequest = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            request.deny();
+        }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -67,6 +106,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        web.evaluateJavascript("window.IFChatVoice?.close()", null);
         web.onPause();
         super.onPause();
     }
@@ -77,6 +117,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (microphoneRequest != null) microphoneRequest.deny();
+        microphoneRequest = null;
         files.close();
         web.removeJavascriptInterface("IFAndroidFiles");
         web.destroy();

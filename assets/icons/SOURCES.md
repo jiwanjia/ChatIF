@@ -27,3 +27,8 @@ The lock-screen clock uses the same Georgia / Times New Roman serif family as th
 - `clear-contacts.svg`: custom translucent address-book glyph. `apple-contacts.svg` is its retained local vector design study, not official Apple artwork or the Classic runtime icon.
 - `classic-playtogether.svg` / `clear-playtogether.svg`: IF-original house-and-heart glyphs within the existing rounded tile system. They are not Apple app icons.
 - Both new apps appear in the Settings theme previews. All artwork loads locally, without runtime downloads.
+
+## Files
+
+- `apple-files.png`: Apple Files icon from the official [Files basics guide](https://support.apple.com/en-ca/guide/iphone/iphe9d46e90f/27/ios/27), image source `https://ipcdn-web.apple.com/assets/v2/web/c12d55e7-2f23-43c9-a20f-c79177b0873f`. Same local prototype boundary as the existing Apple icons.
+- `clear-files.svg`: IF custom translucent folder glyph for Clear mode; not official Apple Clear artwork.

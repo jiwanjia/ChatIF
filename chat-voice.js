@@ -1,0 +1,121 @@
+/* Microphone capture stays local until the user explicitly requests transcription. */
+(() => {
+  let panel;
+  let recordingUrl;
+  let playbackUrl;
+  let audio;
+  let request;
+  let generation = 0;
+  function close() {
+    generation++;
+    request?.abort();
+    request = undefined;
+    window.IFVoiceRecorder.cancel();
+    panel?.remove();
+    panel = undefined;
+    if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    recordingUrl = undefined;
+    audio?.pause();
+    audio = undefined;
+    if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+    playbackUrl = undefined;
+  }
+  function mount(container, contact, onReady) {
+    close();
+    const current = generation;
+    const element = document.createElement('section');
+    panel = element;
+    element.className = 'attachment-panel voice-panel';
+    const profiles = contact.savedGroup ? contact.members.map(id => IFContactsStore.get(id)).filter(Boolean) : [contact];
+    const esc = IFMessagesView.escapeText;
+    element.innerHTML = `<header><h3>Voice message</h3><button type="button" data-voice-cancel>Cancel</button></header>
+      <label>Voice service<select name="voiceProfile">${profiles.map(profile => `<option value="${esc(profile.id)}">${esc(profile.name)}</option>`).join('')}</select></label>
+      <p>Record up to 60 seconds. Review first, then transcribe with this companion’s Voice API. A service charge may apply. Send the transcript and audio when ready.</p>
+      <button type="button" data-voice-record>Record</button><button type="button" data-voice-stop hidden>Stop recording</button>
+      <audio controls hidden></audio><button type="button" data-voice-transcribe hidden>Transcribe · API</button><p class="voice-status" role="status"></p>`;
+    container.append(element);
+    let blob;
+    let busy = false;
+    const status = element.querySelector('.voice-status');
+    const record = element.querySelector('[data-voice-record]');
+    const stop = element.querySelector('[data-voice-stop]');
+    const transcribe = element.querySelector('[data-voice-transcribe]');
+    const select = element.querySelector('select');
+    async function finish() {
+      if (busy) return;
+      busy = true;
+      stop.disabled = true;
+      try {
+        blob = await IFVoiceRecorder.stop();
+        if (current !== generation) return;
+        recordingUrl = URL.createObjectURL(blob);
+        const preview = element.querySelector('audio');
+        preview.src = recordingUrl;
+        preview.hidden = false;
+        stop.hidden = true;
+        transcribe.hidden = false;
+        status.textContent = 'Review your recording, or cancel to discard it.';
+      } catch (error) { if (current === generation) status.textContent = error.message; }
+      finally { if (current === generation) { busy = false; stop.disabled = false; record.disabled = false; select.disabled = false; } }
+    }
+    record.onclick = async () => {
+      if (busy) return;
+      blob = undefined;
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+      recordingUrl = undefined;
+      const preview = element.querySelector('audio');
+      preview.pause();
+      preview.removeAttribute('src');
+      preview.hidden = true;
+      record.disabled = true;
+      select.disabled = true;
+      status.textContent = 'Waiting for microphone permission…';
+      try {
+        await IFVoiceRecorder.start(finish);
+        if (current !== generation) return;
+        stop.hidden = false;
+        transcribe.hidden = true;
+        status.textContent = 'Recording · microphone on · maximum 60 seconds';
+      } catch (error) {
+        if (current === generation) { status.textContent = error.name === 'NotAllowedError' ? 'Microphone permission was not granted.' : error.message; record.disabled = false; select.disabled = false; }
+      }
+    };
+    stop.onclick = finish;
+    element.querySelector('[data-voice-cancel]').onclick = close;
+    transcribe.onclick = async () => {
+      if (busy || !blob) return;
+      busy = true;
+      transcribe.disabled = record.disabled = select.disabled = true;
+      request = new AbortController();
+      status.textContent = 'Transcribing with your selected Voice API…';
+      try {
+        const profile = profiles.find(item => item.id === select.value);
+        const transcript = await IFVoiceAPI.transcribe(profile, blob, request.signal);
+        if (current !== generation) return;
+        const file = await IFFileStore.addVoice(blob, {conversationId: contact.id, chatName: contact.name,
+          senderId: 'user', senderName: IFOurProfiles.get('yueyue').name, at: new Date().toISOString()});
+        if (current !== generation) return;
+        onReady(transcript, file);
+        close();
+      } catch (error) { if (current === generation) status.textContent = error.message; }
+      finally { if (current === generation) { busy = false; transcribe.disabled = record.disabled = select.disabled = false; } }
+    };
+  }
+  async function speak(profile, text, status) {
+    close();
+    const current = generation;
+    request = new AbortController();
+    status.textContent = 'Generating voice with this companion’s API… Click again to stop.';
+    try {
+      const blob = await IFVoiceAPI.speak(profile, text, request.signal);
+      if (current !== generation || !status.isConnected) return;
+      playbackUrl = URL.createObjectURL(blob);
+      audio = new Audio(playbackUrl);
+      audio.onended = () => { if (current === generation) { status.textContent = 'Voice finished.'; close(); } };
+      await audio.play();
+      if (current === generation) status.textContent = 'Playing voice · click again to stop';
+    } catch (error) { if (current === generation && status.isConnected) status.textContent = error.message; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
+  window.IFChatVoice = {mount, speak, close};
+})();

@@ -31,7 +31,9 @@
   }
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
-    if (Array.isArray(saved) && saved.length === buttons.length && new Set(saved).size === buttons.length && saved.every(id => byId.has(id))) order = saved;
+    if (Array.isArray(saved) && new Set(saved).size === saved.length && saved.every(id => byId.has(id))) {
+      order = [...saved, ...defaultOrder.filter(id => !saved.includes(id))];
+    }
   } catch { /* Keep the current home if storage is unavailable or malformed. */ }
   apply();
 

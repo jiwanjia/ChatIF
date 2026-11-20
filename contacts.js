@@ -3,6 +3,7 @@
   const store = window.IFContactsStore;
   const view = window.IFContactsView;
   const sessions = new Map();
+  const voiceSessions = new Map();
   let root, screen = 'list', selected, draft, globalDraft, openMessage;
   let avatarTask = 0;
   let connectionRevision = 0;
@@ -12,14 +13,16 @@
     if (screen === 'global') globalDraft = root.querySelector('[name="globalPrompt"]').value;
     if (screen !== 'edit') return;
     const form = new FormData(root.querySelector('form'));
-    for (const name of ['name', 'caption', 'prompt', 'provider', 'baseUrl', 'model']) draft[name] = form.get(name);
+    for (const name of ['name', 'caption', 'prompt', 'provider', 'baseUrl', 'model', 'voiceProvider', 'voiceBaseUrl', 'voiceId', 'voiceModel', 'voiceAsrModel']) draft[name] = form.get(name);
     draft.useGlobal = form.has('useGlobal');
     sessions.set(draft.id || 'new', root.querySelector('[name="apiKey"]').value);
+    voiceSessions.set(draft.id || 'new', root.querySelector('[name="voiceApiKey"]').value);
   }
   function render() {
     if (!root) return;
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
     if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
+    if (screen === 'edit') root.querySelector('[name="voiceApiKey"]').value = voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(draft.id);
     status();
     if (screen === 'list' || screen === 'detail') window.IFConversationFiles.bind(root, screen === 'detail' ? store.get(selected) : null, message => { render(); status(message); });
   }
@@ -100,12 +103,23 @@
       catch (error) { status(error.message); return; }
       selected = contact.id;
       window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));
+      window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
+      if (!draft.id && voiceSessions.has('new')) { voiceSessions.set(selected, voiceSessions.get('new')); voiceSessions.delete('new'); }
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
       draft = undefined;
     }
     screen = selected ? 'detail' : 'list'; render(); status(store.notice() || 'Saved on this device.');
   }
-  function onChange(event) { if (event.target.name === 'avatarFile') loadAvatar(event.target.files[0]); }
+  function onChange(event) {
+    if (event.target.name === 'avatarFile') loadAvatar(event.target.files[0]);
+    if (event.target.name === 'voiceProvider') {
+      const provider = event.target.value;
+      const base = root.querySelector('[name=voiceBaseUrl]');
+      base.value = provider === 'elevenlabs' ? 'https://api.elevenlabs.io/v1' : provider === 'deepseek' ? 'https://api.deepseek.com/v1' : '';
+      root.querySelector('[name=voiceId]').value = provider === 'deepseek' ? 'tide' : '';
+      capture();
+    }
+  }
   function unmount() {
     capture(); avatarTask++;
     if (root) for (const [type, handler] of [['click', onClick], ['input', onInput], ['change', onChange], ['submit', onSubmit]]) root.removeEventListener(type, handler);

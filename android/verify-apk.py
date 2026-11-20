@@ -6,7 +6,7 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 staged = root / '.tmp/android/web-assets'
-apk = root / '.tmp/android/IF-0.4.2-test.apk'
+apk = root / '.tmp/android/IF-0.5-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:

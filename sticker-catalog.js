@@ -1,6 +1,5 @@
 /* Device adapter for the shared sticker catalog. Images never enter localStorage. */
 (() => {
-  let database;
   let imageRevision = 0;
   const urls = new Map();
   const validId = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
@@ -9,16 +8,7 @@
     operation.onerror = () => reject(Error('Sticker storage is unavailable.'));
   });
   function open() {
-    if (!database) database = new Promise((resolve, reject) => {
-      const operation = indexedDB.open('if-stickers-v1', 1);
-      operation.onupgradeneeded = () => {
-        operation.result.createObjectStore('catalog', {keyPath: 'id'});
-        operation.result.createObjectStore('images', {keyPath: 'id'});
-      };
-      operation.onsuccess = () => resolve(operation.result);
-      operation.onerror = operation.onblocked = () => { database = null; reject(Error('Sticker storage is unavailable. Close other IF tabs and retry.')); };
-    });
-    return database;
+    return window.IFFileStore.open();
   }
   async function read(store, id) {
     const db = await open();
@@ -57,28 +47,20 @@
     return {stickers: all.slice(offset, offset + 50).map(snapshot), next_offset: all.length > offset + 50 ? offset + 50 : null};
   }
   async function add(file, name, description) {
+    text(name, 80);
+    text(description, 500);
+    const item = await window.IFFileStore.add(file);
+    return collect(item.id, name, description);
+  }
+  async function collect(fileId, name, description) {
     name = text(name, 80);
     description = text(description, 500);
-    if (!file || file.size === 0 || file.size > 10 * 1024 * 1024) throw Error('Choose an image up to 10 MiB.');
-    const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-    const ascii = String.fromCharCode(...bytes);
-    const type = bytes[0] === 137 && ascii.slice(1, 4) === 'PNG' ? 'image/png'
-      : bytes[0] === 255 && bytes[1] === 216 ? 'image/jpeg'
-      : ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a') ? 'image/gif'
-      : ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP' ? 'image/webp' : '';
-    if (!type) throw Error('Choose a PNG, JPEG, WebP or GIF image.');
-    const blob = new Blob([file], {type});
-    const url = URL.createObjectURL(blob);
-    try {
-      await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => image.naturalWidth * image.naturalHeight <= 16000000 ? resolve() : reject(Error('Choose an image under 16 megapixels.'));
-        image.onerror = () => reject(Error('This image could not be opened.'));
-        image.src = url;
-      });
-    } finally { URL.revokeObjectURL(url); }
-    const item = {id: crypto.randomUUID().replaceAll('-', ''), name, description, active: true, created: Date.now()};
-    await write(item, blob);
+    const file = await window.IFFileStore.get(fileId);
+    if (!file.type.startsWith('image/')) throw Error('Choose an image for a sticker.');
+    const old = (await read('catalog')).find(item => item.fileId === fileId && item.active);
+    if (old) return snapshot(old);
+    const item = {id: crypto.randomUUID().replaceAll('-', ''), fileId, name, description, active: true, created: Date.now()};
+    await write(item);
     return snapshot(item);
   }
   async function edit(id, name, description) {
@@ -102,7 +84,8 @@
       const id = image.dataset.stickerImage;
       try {
         if (!validId(id)) throw Error();
-        const saved = await read('images', id);
+        const item = await read('catalog', id);
+        const saved = item?.fileId ? {blob: await window.IFFileStore.blob(item.fileId)} : await read('images', id);
         if (!saved?.blob) throw Error();
         if (revision !== imageRevision || !image.isConnected) return;
         if (!urls.has(id)) urls.set(id, URL.createObjectURL(saved.blob));
@@ -112,5 +95,5 @@
       }
     }));
   }
-  window.IFStickers = {list, get, add, edit, remove, snapshot, validId, showImages, releaseImages};
+  window.IFStickers = {list, get, add, collect, edit, remove, snapshot, validId, showImages, releaseImages};
 })();

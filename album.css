@@ -3,6 +3,10 @@
 [data-app="photo"] .panel-header > span { font: italic 13px Georgia,serif; }
 [data-app="photo"] .panel-content { padding: 0; min-height: 0; overflow: hidden; display: flex; }
 .album-shell { display: flex; flex-direction: column; width: 100%; min-height: 0; text-align: center; padding: 16px 12px 8px; color: #78665d; }
+.album-file-tools { display: flex; justify-content: center; gap: 12px; flex-shrink: 0; }
+.album-file-tools button { border: 0; background: transparent; padding: 10px 8px; color: #907766; font-size: 10px; }
+.album-file-tools [hidden] { display: none; }
+.album-file-tools .album-file-status { font-size: 10px; }
 .album-heading { flex-shrink: 0; }.album-eyebrow { font-size: 7px; letter-spacing: 2.8px; color: #b6a39b; }
 .album-shell:not(.is-open) .album-heading { display: none; }
 .album-shell:not(.is-open) .album-footer > :not(.album-hint) { display: none; }

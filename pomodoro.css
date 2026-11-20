@@ -1,0 +1,9 @@
+.pomodoro-shell { max-width: 440px; margin: auto; }
+.pomodoro-shell h2 { font-family: Georgia,serif; letter-spacing: 0; font-size: 28px; }
+.timer-modes { display: flex; gap: 5px; }
+.timer-modes button { flex: 1; padding: 10px 4px; background: #fff5; border: 1px solid #a6b5a67a; border-radius: 12px; font-size: 11px; color: #425b4b; }
+.timer-modes [aria-pressed=true] { background: #bdceba; }
+.timer-settings { margin-top: 24px; font-size: 12px; }
+.timer-settings label { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.timer-settings input { width: 65px; margin-left: auto; border: 1px solid #a6b5a680; border-radius: 8px; padding: 8px; background: #fff8; color: inherit; }
+.timer-completed { text-align: center; margin: 22px 0 0; font-size: 11px; color: #6d806e; }

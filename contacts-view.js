@@ -40,6 +40,14 @@
       <details class="contacts-paper"><summary>API connection <span>02</span></summary><label class="contacts-field"><span>API type</span><select name="provider"><option value="compatible" ${contact.provider === 'compatible' ? 'selected' : ''}>Compatible API</option><option value="anthropic" ${contact.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${contact.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label>
       ${field('Base URL', 'baseUrl', contact.baseUrl, 'https://api.example.com/v1', 'type="url" maxlength="500"')}${field('Model ID', 'model', contact.model, 'Enter a model ID', 'maxlength="150"')}${field('API Key · this session only', 'apiKey', '', 'Not saved on this device', 'type="password" autocomplete="off"')}
       <p class="contacts-footnote">Base URL: include /v1 for Anthropic or /v1beta for Gemini. Compatible APIs usually use /v1.</p><button type="button" class="contacts-secondary" data-contact-action="test">Check connection</button><p class="contacts-test-status" role="status">Sends one short test request using this key and model; a small API charge may apply. No conversation or personality is sent.</p></details>
+      <details class="contacts-paper"><summary>Voice API <span>03</span></summary>
+      <label class="contacts-field"><span>Voice provider</span><select name="voiceProvider"><option value="">Not configured</option><option value="elevenlabs" ${contact.voiceProvider === 'elevenlabs' ? 'selected' : ''}>ElevenLabs</option><option value="deepseek" ${contact.voiceProvider === 'deepseek' ? 'selected' : ''}>DeepSeek</option></select></label>
+      ${field('Voice Base URL', 'voiceBaseUrl', contact.voiceBaseUrl || '', 'https://api.elevenlabs.io/v1', 'type="url" maxlength="500"')}
+      ${field('Voice ID', 'voiceId', contact.voiceId || '', 'ElevenLabs voice ID / DeepSeek tide or stella', 'maxlength="150"')}
+      ${field('Speech model · ElevenLabs', 'voiceModel', contact.voiceModel || '', 'eleven_multilingual_v2', 'maxlength="150"')}
+      ${field('Transcription model · ElevenLabs', 'voiceAsrModel', contact.voiceAsrModel || '', 'scribe_v2', 'maxlength="150"')}
+      ${field('Voice API Key · this session only', 'voiceApiKey', '', 'Separate from the chat API key', 'type="password" autocomplete="off"')}
+      <p class="contacts-footnote">Each companion has independent voice settings. DeepSeek uses /v1, tide or stella; its speech APIs do not take model IDs. Recording transcription and reply playback send audio or text to this provider and may incur charges. Live calls are not connected in this version.</p></details>
       <p class="contacts-footnote">Your edits stay here until you save or cancel.</p></div><p class="contacts-status" role="status"></p></form>`;
   }
   function global(prompt) {

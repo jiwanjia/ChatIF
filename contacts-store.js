@@ -26,6 +26,11 @@
       avatar: /^data:image\/(png|jpeg|webp);base64,/.test(profile.avatar || '') ? profile.avatar : '',
       prompt: String(profile.prompt || '').slice(0, 20000), useGlobal: profile.useGlobal !== false,
       provider: String(profile.provider || 'compatible'), baseUrl: String(profile.baseUrl || '').slice(0, 500),
+      voiceProvider: String(profile.voiceProvider ?? previous?.voiceProvider ?? ''),
+      voiceBaseUrl: String(profile.voiceBaseUrl ?? previous?.voiceBaseUrl ?? '').slice(0, 500),
+      voiceId: String(profile.voiceId ?? previous?.voiceId ?? '').slice(0, 150),
+      voiceModel: String(profile.voiceModel ?? previous?.voiceModel ?? '').slice(0, 150),
+      voiceAsrModel: String(profile.voiceAsrModel ?? previous?.voiceAsrModel ?? '').slice(0, 150),
       model: String(profile.model || '').slice(0, 150), stickerTools: profile.stickerTools ?? previous?.stickerTools ?? true, custom: true, portrait: 'chat-portrait-custom'
     };
     if (!contact.name) throw Error('Please give your contact a name.');
@@ -38,9 +43,11 @@
   }
   function thread(id) { return clone(state.threads[id] || []); }
   function append(id, message) {
-    if (![...state.contacts, ...state.groups].some(item => item.id === id)) return;
-    state.threads[id].push(message);
-    persist();
+    if (![...state.contacts, ...state.groups].some(item => item.id === id)) return false;
+    state.threads[id].push({id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...message});
+    if (persist()) return true;
+    state.threads[id].pop();
+    return false;
   }
   function saveGroup(name, members) {
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw Error('Give the group a name up to 60 characters.');
@@ -66,7 +73,7 @@
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
     save, thread, append, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
     importConversations(conversations) {
       const imported = conversations.map(conversation => ({

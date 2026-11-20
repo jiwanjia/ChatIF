@@ -5,10 +5,11 @@
       from: message.from === 'them' && message.authorId === member.id ? 'them' : 'me',
       text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${message.text || ''}`,
       ...(message.stickers?.length ? {stickers: message.stickers} : {}),
+      ...(message.files?.length ? {files: message.files} : {}),
     }));
   }
-  async function createTurn(member) {
-    const base = member.stickerTools !== false ? await window.IFChatTools.createTurn() : null;
+  async function createTurn(member, conversationId) {
+    const base = await window.IFChatTools.createTurn(conversationId, {stickersEnabled: member.stickerTools !== false});
     const turn = {
       tools: [...(base?.tools || []), {type: 'function', function: {
         name: 'group_silence', description: 'Choose not to speak this round when you have nothing to add. No chat message will be sent.',
@@ -37,7 +38,7 @@
       onStatus(`${member.name} is replying…`);
       try {
         if (!window.IFChatAPI.hasKey(id)) throw Error('Enter this companion’s API key in Contacts.');
-        const toolTurn = await createTurn(member);
+        const toolTurn = await createTurn(member, group.id);
         const userName = window.IFOurProfiles.get('yueyue').name;
         const history = historyForMember(store.thread(group.id), member, userName);
         const prompt = [store.combined(member), `You are ${member.name}, replying in the group ${group.name}. `
@@ -45,9 +46,10 @@
         const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn});
         if (signal.aborted) break;
         if (result.silent) { quiet.push(member.name); continue; }
-        store.append(group.id, {from: 'them', author: member.name, authorId: id, text: result.text,
+        const saved = store.append(group.id, {from: 'them', author: member.name, authorId: id, text: result.text,
           ...(result.stickers?.length ? {stickers: result.stickers} : {}),
           time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})});
+        if (!saved) throw Error(store.notice());
       } catch (error) {
         if (signal.aborted) break;
         errors.push(`${member.name}: ${error.message}`);

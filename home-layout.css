@@ -51,6 +51,8 @@
 .dock > span:first-child, .dock > span:last-child { font-size: 13px; }
 .dock .app-settings { display: flex; }
 .dock .dock-star { font-size: 10px; text-align: center; color: #fff9e5; }
+.dock { grid-template-columns: 7px repeat(4,minmax(0,1fr)) 7px; padding-inline: 7px; gap: 3px; }
+.dock .app-icon { width: min(var(--app-size),12cqw); height: min(var(--app-size),12cqw); }
 .app { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .app img { -webkit-user-drag: none; }
 .app-layout-done { margin-left: auto; border: 1px solid #fff8; border-radius: 13px; background: rgb(var(--if-panel-rgb, 246 246 231) / 0.70196); color: rgb(var(--if-ink-rgb, 83 111 89) / 1); padding: 5px 12px; font-size: 10px; }
