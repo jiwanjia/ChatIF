@@ -2,6 +2,21 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Tools and session memory · 0.6-test
+
+测试包：[IF-0.6-test.apk](.tmp/android/IF-0.6-test.apk)。保持原包名与测试签名，可覆盖安装；0.5包保留。没有嵌入DSH/Node，也没有安装新依赖或修改HOME服务。
+
+- **Tools** 使用Apple App Store图标，展示内置能力、管理MCP服务器、连接测试、工具目录授权和本次会话最近调用的名字/结果。新图标进入主屏，底栏仍四格；既有排序保留底栏位置。每只小机的开关、MCP绑定与压缩设置在 **Contacts → Profile → Edit → Tools & Memory**。默认开放计时、表情、文件读取和当前聊天检索，语音生成需单独勾选并配置Voice API Key，开启意味着允许小机调用付费声音服务。
+- **内置工具**：`tomato_clock`查看/启动/取消已有单一计时，不覆盖正在进行或暂停的计时；`stickers`列举/读取/发送/从本聊天已分享图片新增/改名描述/移除，移除只归档目录项，原图和历史消息保留；`chat_files`分页列举/读取本聊天分享的TXT/MD，不修改文件；`conversation_search`在当前聊天原文中做文字匹配搜索、分页精读，可取回被摘要隐藏的内容；`voice_message`用此小机配置的声音服务生成一条WAV/MP3/Ogg附件，保存Files并在气泡显示播放条，不自动播放，每次回复最多一条、正文最多2000字符。群聊保留本群工具范围和独立成员摘要，远程MCP本版仅私聊启用。
+- **MCP接入**：Tools → Add server → 填HTTPS Streamable HTTP完整地址 → 可选Bearer Token → Connect / Refresh tools → 勾选允许的工具；再去对应Profile勾选这个服务器。每条服务器配置只能绑定一只小机，避免共用身份凭据；同一地址需要不同身份时另建配置并使用相应凭据。支持JSON/SSE POST响应、初始化、会话头、目录分页及工具调用；单响应1 MiB/请求30秒，单服务器发现最多200工具、勾选最多59，单小机总计最多64。Token仅页面内存，重开需重填。不支持stdio命令、旧SSE独立入口、网页OAuth登录或服务器主动请求/采样；401/403有明确提示。Android采用只供MCP的HTTPS原生传输，拒绝重定向、无通用Shell/系统文件访问，未新增权限；浏览器版仍需服务器支持CORS。模型工具schema兼容性也取决于选定API。未打包家中地址或凭据，正式Continuum尚未连接验收。
+- **上下文**：默认25万估算tokens自动压缩，可关闭或设为4000–100万；20万时显示建议压缩。估算采用UTF-8字节数/3，并计入提示词、工具定义与回复余量，不等于模型实际token计数。必须按模型真实窗口调低阈值，默认值不会让小窗口模型获得25万容量。压缩通过当前Chat API分批维护摘要并保留近期至少四条消息；失败、取消、截断或没有缩减时不发布新摘要，原文始终保留。关闭仅停止后续自动压缩，已有有效摘要继续用于上下文；原文导出不含派生摘要，可重新生成。群聊摘要按群和成员隔离。当前历史仍沿用设备localStorage，受容量限制；重要原文请从Contacts导出，文件实体仍无独立备份/云同步。
+- **调用与泄露控制**：服务商原生工具字段→统一注册表→已授权执行器，工具结果不作为聊天消息显示；执行前重查权限，Stop/聊天超时会取消进行中的网络工具。已知工具XML、实体编码及DeepSeek DSML标签在保存回复前拦截，不解释执行XML；这不能保证识别所有模型异常文本。每条回复仍最多5次模型请求、每次最多8个调用。已完成的计时/素材操作不会因后续模型报错或停止自动撤回，重试前可查看Tools活动与实际状态。
+- **以后做**：电话、屏幕使用时间、查看前台App、专注时禁止切去其他手机App。当前不限制退出IF；以后需Android原生能力和系统授权，不要求为此迁移到Node。
+
+职责：`tool-settings.js`保存服务器目录和Profile默认策略；`tools-app.js/css`为Tools页面；`profile-tools.js`为Profile设置；`chat-tools.js`统一注册/授权/回复附件提交，`builtin-tools.js`复用本机执行器；`mcp-client.js`处理有限的远端协议，Android `McpTransport.java`仅承载HTTPS POST；`session-memory.js`维护派生摘要、原文检索及校验。既有三类API协议、计时、文件与声音模块继续复用。
+
+验证与边界见[本轮计划](docs/2026-11-20-tools-and-session-memory.md)。26项Node检查及Playwright CLI隔离页面联动通过，390/320主屏/Tools/Profile与语音气泡截图已检查；使用模拟MCP和模型、合成WAV，真实付费API调用0。真机原生MCP网络、真实服务商工具选择/摘要质量、正式记忆身份配置及手机体验仍待试用。
+
 ## Files, voice messages and Tomato Clock · 0.5-test
 
 当前版本：[IF-0.5-test.apk](.tmp/android/IF-0.5-test.apk)，沿原包名和签名覆盖安装，保留旧包。以下各旧版本说明为历史记录，本节为本轮功能的当前说明。

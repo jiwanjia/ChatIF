@@ -32,3 +32,8 @@ The lock-screen clock uses the same Georgia / Times New Roman serif family as th
 
 - `apple-files.png`: Apple Files icon from the official [Files basics guide](https://support.apple.com/en-ca/guide/iphone/iphe9d46e90f/27/ios/27), image source `https://ipcdn-web.apple.com/assets/v2/web/c12d55e7-2f23-43c9-a20f-c79177b0873f`. Same local prototype boundary as the existing Apple icons.
 - `clear-files.svg`: IF custom translucent folder glyph for Clear mode; not official Apple Clear artwork.
+
+## Tools
+
+- `apple-tools.png`: unmodified Apple App Store icon from https://support.apple.com/en-gb/guide/iphone/iphc90580097/26/ios/26 ; image https://help.apple.com/assets/69F8EBBDF3B89A4F6E0C704C/69F8EBC43862495245036393/en_US/fb54fbb097980763d6dbb067a5796ab3.png . Same prototype source boundary as existing Apple artwork.
+- `clear-tools.svg`: IF translucent App Store-style A glyph for Clear mode; not official Apple Clear artwork.

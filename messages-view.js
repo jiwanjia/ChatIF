@@ -50,7 +50,7 @@
   function messageBubble(message) {
     const stickers = (message.stickers || []).filter(item => window.IFStickers?.validId(item.id)).slice(0, 8);
     const files = (message.files || []).filter(item => window.IFFileStore?.validId(item.id)).slice(0, 8);
-    const attachments = files.map(file => `<button type="button" class="chat-file-reference" data-view-file="${file.id}">▧ ${escapeText(file.name)}<br><small>${escapeText(window.IFFileStore.sourceLabel(file.source))}</small></button>`).join('');
+    const attachments = files.map(file => `${file.type.startsWith('audio/') ? `<div class="chat-voice-note"><span>Voice message</span><audio controls preload="none" data-voice-file="${file.id}"></audio></div>` : ''}<button type="button" class="chat-file-reference" data-view-file="${file.id}">▧ ${escapeText(file.name)}<br><small>${escapeText(window.IFFileStore.sourceLabel(file.source))}</small></button>`).join('');
     return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}">${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}${message.text ? `<p>${escapeText(message.text)}</p>` : ''}${attachments}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<time>${escapeText(message.time)}</time></article>`;
   }
 

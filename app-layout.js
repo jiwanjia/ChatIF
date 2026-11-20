@@ -7,6 +7,7 @@
   const status = home.querySelector('.app-layout-status');
   const buttons = [...home.querySelectorAll('.app[data-app]')];
   const defaultOrder = buttons.map(button => button.dataset.app);
+  const gridSlots = Math.max(4, buttons.length - 4);
   const byId = new Map(buttons.map(button => [button.dataset.app, button]));
   const key = 'if.appOrder';
   let order = [...defaultOrder];
@@ -25,14 +26,15 @@
   function apply() {
     order.forEach((id, index) => {
       const button = byId.get(id);
-      if (index < 4) grid.append(button);
+      if (index < gridSlots) grid.append(button);
       else dock.insertBefore(button, dock.querySelector('.dock-star-last'));
     });
   }
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (Array.isArray(saved) && new Set(saved).size === saved.length && saved.every(id => byId.has(id))) {
-      order = [...saved, ...defaultOrder.filter(id => !saved.includes(id))];
+      const added = defaultOrder.filter(id => !saved.includes(id));
+      order = [...saved.slice(0, Math.max(0, saved.length - 4)), ...added, ...saved.slice(-4)];
     }
   } catch { /* Keep the current home if storage is unavailable or malformed. */ }
   apply();
@@ -90,7 +92,7 @@
   function reorder(from, to) {
     if (from === to) return;
     const a = order.indexOf(from), b = order.indexOf(to);
-    if ((a < 4) !== (b < 4)) [order[a], order[b]] = [order[b], order[a]];
+    if ((a < gridSlots) !== (b < gridSlots)) [order[a], order[b]] = [order[b], order[a]];
     else { order.splice(a, 1); order.splice(b, 0, from); }
     apply(); save();
   }

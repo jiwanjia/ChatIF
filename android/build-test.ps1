@@ -15,7 +15,7 @@ $aapt = Join-Path $env:ANDROID_HOME 'build-tools/35.0.0/aapt2.exe'
 & $gradle --offline --no-daemon --console=plain "-Pandroid.aapt2FromMavenOverride=$aapt" --project-dir $PSScriptRoot --project-cache-dir "$projectRoot/.tmp/android/gradle-project-cache" assembleDebug
 if ($LASTEXITCODE -ne 0) { throw 'Android build failed. No dependencies were installed.' }
 $apk = Join-Path $projectRoot '.tmp/android/app/outputs/apk/debug/app-debug.apk'
-$delivery = Join-Path $projectRoot '.tmp/android/IF-0.5-test.apk'
+$delivery = Join-Path $projectRoot '.tmp/android/IF-0.6-test.apk'
 Copy-Item -LiteralPath $apk -Destination $delivery
 & "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat" verify --verbose $delivery
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }

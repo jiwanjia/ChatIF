@@ -18,6 +18,7 @@ import android.webkit.WebViewClient;
 public final class MainActivity extends Activity {
     private WebView web;
     private ConversationFiles files;
+    private McpTransport mcp;
     private PermissionRequest microphoneRequest;
     private static final int MICROPHONE = 20;
 
@@ -43,6 +44,8 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
         files = new ConversationFiles(this);
         web.addJavascriptInterface(files, "IFAndroidFiles");
+        mcp = new McpTransport(web);
+        web.addJavascriptInterface(mcp, "IFAndroidMCP");
         LocalAssets assets = new LocalAssets(getAssets());
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -120,6 +123,8 @@ public final class MainActivity extends Activity {
         if (microphoneRequest != null) microphoneRequest.deny();
         microphoneRequest = null;
         files.close();
+        mcp.close();
+        web.removeJavascriptInterface("IFAndroidMCP");
         web.removeJavascriptInterface("IFAndroidFiles");
         web.destroy();
         super.onDestroy();

@@ -52,7 +52,7 @@
       const panel = container.querySelector('.files-preview');
       panel.hidden = false;
       panel.innerHTML = `<button type="button" data-close-file>‹ Files</button><h3>${esc(item.name)}</h3>
-        ${item.type === 'audio/wav' ? `<audio controls src="${previewUrl}"></audio>` : previewUrl ? `<img src="${previewUrl}" alt="${esc(item.name)}">` : `<pre>${esc(content)}</pre>`}
+        ${item.type.startsWith('audio/') ? `<audio controls src="${previewUrl}"></audio>` : previewUrl ? `<img src="${previewUrl}" alt="${esc(item.name)}">` : `<pre>${esc(content)}</pre>`}
         <p>${esc(store().sourceLabel(item.source))}</p>
         ${shares.length ? `<details><summary>Shared in ${shares.length} message(s)</summary>${shares.map(share => `<p>${esc(store().sourceLabel(share))}</p>`).join('')}</details>` : ''}
         <form data-file-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>

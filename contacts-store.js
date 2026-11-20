@@ -31,6 +31,7 @@
       voiceId: String(profile.voiceId ?? previous?.voiceId ?? '').slice(0, 150),
       voiceModel: String(profile.voiceModel ?? previous?.voiceModel ?? '').slice(0, 150),
       voiceAsrModel: String(profile.voiceAsrModel ?? previous?.voiceAsrModel ?? '').slice(0, 150),
+      toolSettings: clone(profile.toolSettings ?? previous?.toolSettings ?? {}),
       model: String(profile.model || '').slice(0, 150), stickerTools: profile.stickerTools ?? previous?.stickerTools ?? true, custom: true, portrait: 'chat-portrait-custom'
     };
     if (!contact.name) throw Error('Please give your contact a name.');

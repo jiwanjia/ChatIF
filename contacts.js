@@ -15,6 +15,7 @@
     const form = new FormData(root.querySelector('form'));
     for (const name of ['name', 'caption', 'prompt', 'provider', 'baseUrl', 'model', 'voiceProvider', 'voiceBaseUrl', 'voiceId', 'voiceModel', 'voiceAsrModel']) draft[name] = form.get(name);
     draft.useGlobal = form.has('useGlobal');
+    try { draft.toolSettings = window.IFProfileTools.capture(form, draft.id); } catch { /* Submit reports invalid settings. */ }
     sessions.set(draft.id || 'new', root.querySelector('[name="apiKey"]').value);
     voiceSessions.set(draft.id || 'new', root.querySelector('[name="voiceApiKey"]').value);
   }
@@ -99,7 +100,10 @@
       globalDraft = undefined;
     } else {
       let contact;
-      try { contact = store.save(draft); }
+      try {
+        draft.toolSettings = window.IFProfileTools.capture(new FormData(root.querySelector('form')), draft.id);
+        contact = store.save(draft);
+      }
       catch (error) { status(error.message); return; }
       selected = contact.id;
       window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));

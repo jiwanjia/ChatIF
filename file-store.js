@@ -69,7 +69,7 @@
   }
   function snapshot(item) {
     if (!validId(item?.id) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 180
-        || !['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'text/plain', 'audio/wav'].includes(item.type)
+        || !['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'text/plain', 'audio/wav', 'audio/mpeg', 'audio/ogg'].includes(item.type)
         || !Number.isInteger(item.size) || item.size < 1 || item.size > 10 * 1024 * 1024) throw Error('Invalid file reference.');
     const source = {};
     if (item.source) {
@@ -151,6 +151,14 @@
       && `${item.name}\n${item.description}\n${sourceLabel(item.source)}`.toLocaleLowerCase().includes(needle))
       .sort((a, b) => b.created.localeCompare(a.created)).map(metadata);
   }
+  async function addSpeech(blob, source, text) {
+    if (!['audio/wav', 'audio/mpeg', 'audio/ogg'].includes(blob?.type) || !blob.size || blob.size > 10 * 1024 * 1024) throw Error('Voice service must return WAV, MP3 or Ogg up to 10 MiB.');
+    const extension = {'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg'}[blob.type];
+    const item = {id: newId(), name: `Voice message.${extension}`, type: blob.type, size: blob.size,
+      created: new Date().toISOString(), source, active: true, description: String(text).slice(0, 500), blob};
+    await put('files', item);
+    return metadata(item);
+  }
   async function share(files, source) {
     if (!source?.conversationId || !source.messageId || !source.at) throw Error('Missing chat source.');
     const db = await open();
@@ -180,5 +188,5 @@
     if (typeof name !== 'string' || !name.trim() || name.length > 180 || typeof description !== 'string' || description.length > 500) throw Error('Use a name up to 180 and description up to 500 characters.');
     return put('files', {...await read('files', id), name: name.trim(), description});
   }
-  window.IFFileStore = {open, read, put, add, addVoice, get, blob, list, share, allowed, readText, edit, sourceLabel, validId, snapshot};
+  window.IFFileStore = {open, read, put, add, addVoice, addSpeech, get, blob, list, share, allowed, readText, edit, sourceLabel, validId, snapshot};
 })();

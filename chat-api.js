@@ -2,6 +2,12 @@
 (() => {
   const keys = new Map();
   const legacyPreview = 'Preview reply · Your message has its own place here. No model is connected yet.';
+  function guardText(text) {
+    const decoded = String(text || '').replace(/&lt;|&#0*60;|&#x0*3c;/gi, '<');
+    if (/<\/?(?:[\w.-]+:)?(?:tool|tool_calls?|tool_use|tool_result|function_calls?|function|invoke|antml|parameter|parameters)(?:\s|>|\/|=|$)/i.test(decoded)
+        || /<[|｜](?:tool|function|DSML)[^>]*>/i.test(decoded)) throw Error('Tool protocol text was blocked. No reply was saved. Use a model with native tool calling; tool actions already completed are not undone.');
+    return text;
+  }
 
   function requestFor(profile, history, prompt, key, maxTokens) {
     if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Keys must be re-entered after a refresh.');
@@ -72,7 +78,8 @@
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     try {
       const turn = options.toolTurn;
-      if (turn) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
+      turn?.setSignal?.(controller.signal);
+      if (turn?.tools.length) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
       const parts = [];
       for (let round = 0; round < 5; round++) {
         if (controller.signal.aborted) throw Error('Stopped.');
@@ -95,12 +102,12 @@
         let reply;
         try { reply = responseText(profile.provider, data); }
         catch (error) {
-          if (!calls.length && !turn?.stickers.length) throw error;
+          if (!calls.length && !turn?.stickers.length && !turn?.files?.length) throw error;
           reply = {text: '', truncated: false};
         }
-        if (reply.text) parts.push(reply.text);
-        if (!calls.length) return {...reply, text: parts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice()} : {})};
-        if (round === 4) throw Error('Sticker tool limit reached. No reply was saved; retry when ready.');
+        if (reply.text) parts.push(guardText(reply.text));
+        if (!calls.length) return {...reply, text: parts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
+        if (round === 4) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
         const results = [];
         for (const call of calls) {
           if (controller.signal.aborted) throw Error('Stopped.');
@@ -120,6 +127,7 @@
   }
 
   window.IFChatAPI = {
+    guardText,
     send,
     setKey(id, key) { if (key.trim()) keys.set(id, key.trim()); else keys.delete(id); },
     hasKey: id => keys.has(id),

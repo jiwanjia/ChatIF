@@ -6,6 +6,7 @@
   let audio;
   let request;
   let generation = 0;
+  const messageUrls = new Map();
   function close() {
     generation++;
     request?.abort();
@@ -19,6 +20,9 @@
     audio = undefined;
     if (playbackUrl) URL.revokeObjectURL(playbackUrl);
     playbackUrl = undefined;
+    document.querySelectorAll('audio[data-voice-file]').forEach(element => element.pause());
+    for (const url of messageUrls.values()) URL.revokeObjectURL(url);
+    messageUrls.clear();
   }
   function mount(container, contact, onReady) {
     close();
@@ -117,5 +121,17 @@
     } catch (error) { if (current === generation && status.isConnected) status.textContent = error.message; }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
-  window.IFChatVoice = {mount, speak, close};
+  async function showMessages(container) {
+    const current = generation;
+    for (const element of container.querySelectorAll('audio[data-voice-file]')) {
+      const id = element.dataset.voiceFile;
+      try {
+        const blob = await window.IFFileStore.blob(id);
+        if (current !== generation || !element.isConnected) return;
+        if (!messageUrls.has(id)) messageUrls.set(id, URL.createObjectURL(blob));
+        element.src = messageUrls.get(id);
+      } catch { if (element.isConnected) element.setAttribute('aria-label', 'Voice file unavailable on this device'); }
+    }
+  }
+  window.IFChatVoice = {mount, speak, close, showMessages};
 })();

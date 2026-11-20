@@ -95,5 +95,23 @@
   }
   setInterval(tick, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-  window.IFPomodoro = {mount, unmount() { root = undefined; }, tick};
+  function tool(args) {
+    tick();
+    if (args.action === 'start') {
+      if (['running', 'paused'].includes(state.status)) throw Error('A timer is already active. Cancel it explicitly before starting another.');
+      const mode = args.mode || 'focus';
+      const minutes = args.minutes ?? state.durations[mode];
+      if (!Object.hasOwn(names, mode) || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) throw Error('Choose focus/short/long and 1–180 whole minutes.');
+      state.mode = mode;
+      state.remaining = minutes * 60000;
+      state.deadline = Date.now() + state.remaining;
+      state.status = 'running';
+      save();
+      update();
+    } else if (args.action === 'cancel') { reset(); }
+    else if (args.action !== 'status') throw Error('Choose status, start or cancel.');
+    return {mode: state.mode, status: state.status, remaining_seconds: Math.ceil(state.remaining / 1000), completed: state.completed,
+      persistence: notice || 'saved', background_alarm: false};
+  }
+  window.IFPomodoro = {mount, unmount() { root = undefined; }, tick, tool};
 })();
