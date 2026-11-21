@@ -2,7 +2,15 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Shared sticker files and reply tokens · 0.7.9-test (current)
+## Contact usage and Phone previews · 0.7.10-test (current)
+
+当前测试包：[月月版 0.7.10](.tmp/android/IF-0.7.10-personal-test.apk)，仅构建personal，保留原包名/签名。
+
+Contact Profile的Connection下新增独立Usage卡：累计每只联系人的输入、输出和缓存命中token，从本版首次完成API请求开始，显示Tracked since。缓存是输入的一部分，不重复相加。包括聊天、群聊中该成员、工具续轮、摘要和已保存联系人的连接检查；只用服务商实际报告值，缺失显示Unavailable，部分缺失标为reported。删除消息、导入历史不会增减累计。统计只保存在本机独立键，不放入联系人提示词、模型工具、聊天上下文或对话导出；`contact-usage.js`负责存储与卡片，`chat-api.js`每次完整响应登记，`chat-stream.js`归一化各服务商计数。统计存储失败不会阻断聊天，损坏记录保留原值。
+
+Phone的Your people直接列出两个内置预览和全部联系人，点谁都进入通话预览，保留最小化电话球、还原和结束；头像/名字分别跟随Our Profiles或Contacts。Profile小卡片移入默认折叠的Profiles，展开后仍直接打开该人的Voice API设置。当前均为无连接、无音频的预览。范围与验证见[本轮计划](docs/2026-11-21-contact-usage-phone-previews.md)。
+
+## Shared sticker files and reply tokens · 0.7.9-test
 
 当前测试包：[月月版 0.7.9](.tmp/android/IF-0.7.9-personal-test.apk)，只构建personal，沿原包名/签名覆盖安装。
 

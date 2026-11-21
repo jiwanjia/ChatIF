@@ -25,6 +25,7 @@
     return `<section class="contacts-shell"><div class="contacts-toolbar">${button('list', 'Back to contacts', 'back')}<span>CONTACT CARD</span><button type="button" class="contacts-text-button" data-contact-action="edit">Edit</button></div><div class="contacts-scroll">
       <div class="contacts-profile">${avatar(contact, 'contacts-avatar-large')}<h2>${escape(contact.name)}</h2><p>${escape(contact.caption || 'A little world of their own.')}</p><button type="button" class="contacts-primary" data-contact-action="message">${glyph('message')} Message</button></div>
       <div class="contacts-paper"><span class="contacts-section-label">CONNECTION</span><dl><dt>Provider</dt><dd>${escape(contact.provider === 'compatible' ? 'Compatible API' : contact.provider)}</dd><dt>Model</dt><dd>${escape(contact.model || 'Not set')}</dd><dt>Status</dt><dd>${window.IFChatAPI.hasKey(contact.id) ? 'Key saved on this device' : 'API key needed'}</dd></dl></div>
+      ${window.IFContactUsage.markup(contact.id)}
       <div class="contacts-paper"><span class="contacts-section-label">INSTRUCTIONS</span><p>${contact.useGlobal ? 'Global prompt + contact prompt' : 'Contact prompt only'}</p><button type="button" class="contacts-text-button" data-contact-action="preview">Preview instructions <span aria-hidden="true">↗</span></button></div>
       ${window.IFConversationFiles.markup(contact)}
       <p class="contacts-footnote">Only this contact’s history is used in their window.</p></div><p class="contacts-status" role="status"></p></section>`;

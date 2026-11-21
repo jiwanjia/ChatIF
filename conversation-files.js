@@ -18,7 +18,7 @@
         let stickers;
         if (message.usage !== undefined && (!message.usage || typeof message.usage !== 'object'
             || !Number.isSafeInteger(message.usage.total) || message.usage.total < 0
-            || ['input', 'output'].some(key => message.usage[key] !== null && (!Number.isSafeInteger(message.usage[key]) || message.usage[key] < 0)))) throw Error('Invalid token usage. Nothing was imported.');
+            || ['input', 'output', ...(message.usage.cache !== undefined ? ['cache'] : [])].some(key => message.usage[key] !== null && (!Number.isSafeInteger(message.usage[key]) || message.usage[key] < 0)))) throw Error('Invalid token usage. Nothing was imported.');
         if (message.thinking !== undefined && (typeof message.thinking !== 'string' || message.thinking.length > 200000)) throw Error('Invalid thinking text. Nothing was imported.');
         if (message.stickers !== undefined) {
           if (!Array.isArray(message.stickers) || message.stickers.length > 8) throw Error('Invalid sticker references. Nothing was imported.');
@@ -44,7 +44,7 @@
           identity[key] = message[key];
         }
         return { ...identity, from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}),
-          ...(message.from === 'them' && message.usage ? {usage: {input: message.usage.input, output: message.usage.output, total: message.usage.total}} : {}),
+          ...(message.from === 'them' && message.usage ? {usage: {input: message.usage.input, output: message.usage.output, total: message.usage.total, ...(message.usage.cache !== undefined ? {cache: message.usage.cache} : {})}} : {}),
           ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}), ...(files?.length ? {files} : {}) };
       });
       return { name: conversation.name.trim(), messages };

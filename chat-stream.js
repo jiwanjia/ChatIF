@@ -130,29 +130,32 @@
   function usage(provider, data) {
     const raw = provider === 'gemini' ? data.usageMetadata : data.usage;
     if (!raw) return null;
-    let input, output, total;
+    let input, output, total, cache;
     if (provider === 'compatible') {
       input = count(raw.prompt_tokens);
       output = count(raw.completion_tokens);
       total = count(raw.total_tokens);
+      cache = count(raw.prompt_cache_hit_tokens) ?? count(raw.prompt_tokens_details?.cached_tokens);
     } else if (provider === 'anthropic') {
       input = count(raw.input_tokens);
       if (input !== null) input += (count(raw.cache_read_input_tokens) || 0) + (count(raw.cache_creation_input_tokens) || 0);
       output = count(raw.output_tokens);
+      cache = count(raw.cache_read_input_tokens);
     } else {
       input = count(raw.promptTokenCount);
       if (input !== null) input += count(raw.toolUsePromptTokenCount) || 0;
       output = count(raw.candidatesTokenCount);
       if (output !== null) output += count(raw.thoughtsTokenCount) || 0;
       total = count(raw.totalTokenCount);
+      cache = count(raw.cachedContentTokenCount);
     }
     total ??= input !== null && output !== null ? input + output : null;
-    return total === null ? null : {input, output, total};
+    return [input, output, total, cache].every(value => value == null) ? null : {input, output, total, cache};
   }
   function sumUsage(entries) {
-    if (!entries.length || entries.some(entry => !entry)) return null;
-    const sum = key => entries.every(entry => entry[key] !== null) ? entries.reduce((total, entry) => total + entry[key], 0) : null;
-    return {input: sum('input'), output: sum('output'), total: sum('total')};
+    if (!entries.length || entries.some(entry => !entry || count(entry.total) === null)) return null;
+    const sum = key => entries.every(entry => count(entry[key]) !== null) ? entries.reduce((total, entry) => total + entry[key], 0) : null;
+    return {input: sum('input'), output: sum('output'), total: sum('total'), cache: sum('cache')};
   }
   window.IFChatStream = {read, configure, texts, usage, sumUsage};
 })();

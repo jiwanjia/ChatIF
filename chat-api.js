@@ -132,7 +132,9 @@
             thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n')});
         }, controller.signal) : await response.json();
         if (controller.signal.aborted) throw Error('Stopped.');
-        usage.push(window.IFChatStream?.usage(profile.provider, data) || null);
+        const reportedUsage = window.IFChatStream?.usage(profile.provider, data) || null;
+        usage.push(reportedUsage);
+        window.IFContactUsage?.record(profile.id, reportedUsage);
         const calls = turn ? window.IFChatToolProtocol.calls(profile.provider, data) : [];
         let reply;
         try { reply = responseText(profile.provider, data); }

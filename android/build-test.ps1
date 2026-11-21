@@ -21,7 +21,7 @@ $buildTasks = @(foreach ($edition in $audiences) { if ($edition -eq 'personal') 
 if ($LASTEXITCODE -ne 0) { throw 'Android build failed. No dependencies were installed.' }
 foreach ($edition in $audiences) {
     $apk = Join-Path $projectRoot ".tmp/android/app/outputs/apk/$edition/debug/app-$edition-debug.apk"
-    $delivery = Join-Path $projectRoot ".tmp/android/IF-0.7.9-$edition-test.apk"
+    $delivery = Join-Path $projectRoot ".tmp/android/IF-0.7.10-$edition-test.apk"
     Copy-Item -LiteralPath $apk -Destination $delivery
     & "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat" verify --verbose $delivery
     if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed: $edition" }
