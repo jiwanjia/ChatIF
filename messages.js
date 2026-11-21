@@ -1,10 +1,10 @@
 (() => {
   const view = window.IFMessagesView;
-  const sampleContacts = [
+  const sampleContacts = window.IFEdition.personal ? [
     { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', caption: 'A little corner of our own.' },
     { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', caption: 'Notes to yourself.' },
     { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', caption: 'A shared space · 2 members' }
-  ];
+  ] : [];
   const messages = {
     yan: [
       { from: 'them', text: '给今天的小事，留一个柔软的位置。', time: '09:41' },

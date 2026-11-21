@@ -2,6 +2,10 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## General preview visibility · 0.7.11-test
+
+按月月要求补打[通用版0.7.11](.tmp/android/IF-0.7.11-general-test.apk)。general的Messages隐藏内置两人聊天和共享群样例，Phone隐藏内置两人电话预览；只改前端版本显示，不删除记录。自建联系人、群、收藏照常，Settings → Our profiles及主屏双头像资料卡仍可用。personal显示保持，原[personal安装包](.tmp/android/IF-0.7.11-personal-test.apk)不重打。范围与验证见[本轮计划](docs/2026-11-21-general-preview-visibility.md)。
+
 ## Favorites and task timer controls · 0.7.11-test (current)
 
 当前测试包：[月月版 0.7.11](.tmp/android/IF-0.7.11-personal-test.apk)，默认只构建personal，沿原包名/签名覆盖安装。
