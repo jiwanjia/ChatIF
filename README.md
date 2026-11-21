@@ -2,7 +2,15 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Contact usage and Phone previews · 0.7.10-test (current)
+## Favorites and task timer controls · 0.7.11-test (current)
+
+当前测试包：[月月版 0.7.11](.tmp/android/IF-0.7.11-personal-test.apk)，默认只构建personal，沿原包名/签名覆盖安装。
+
+Messages每行时间左边的小爱心可收藏群和小机：空心点击变实心，再点取消；Favorites同时列出已收藏的群/私聊，保留搜索和进入对话。`contacts-store.js`在既有本机状态单独保存favorite映射，不混进Profile提示词或导出，不增加模型工具；改联系人资料不会丢收藏，保存失败回滚并在列表说明。`messages-view.js`采用同层会话按钮/收藏按钮，避免点收藏误进聊天。
+
+Tomato Clock移除THIS SESSION及独立标题输入框，标题只读同步Little plan所选任务；任务仍只在A little plan新增/删除。运行与暂停期间锁定任务增删/勾选/选择、模式和时长，使用Pause/Resume、Reset控制；Reset或自然完成后解锁。删除空闲选中任务时清除对应标题。旧记录与正在运行的deadline保留，原工具计时合同不扩展。范围与验收见[本轮计划](docs/2026-11-21-favorites-timer-lock.md)。
+
+## Contact usage and Phone previews · 0.7.10-test
 
 当前测试包：[月月版 0.7.10](.tmp/android/IF-0.7.10-personal-test.apk)，仅构建personal，保留原包名/签名。
 

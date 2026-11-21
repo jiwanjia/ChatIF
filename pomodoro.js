@@ -4,6 +4,7 @@
   const names = {focus: 'Focus', short: 'Short break', long: 'Long break'};
   let state = {mode: 'focus', durations: {focus: 25, short: 5, long: 15}, remaining: 25 * 60000,
     status: 'ready', deadline: null, completed: 0};
+  const isActive = () => state.status === 'running' || state.status === 'paused';
   let root;
   let notice = '';
   try {
@@ -77,6 +78,9 @@
     root.querySelector('.timer-toggle').textContent = state.status === 'running' ? 'Pause' : state.status === 'paused' ? 'Resume' : 'Start';
     root.querySelector('.timer-state').textContent = notice || (state.status === 'finished' ? `${names[state.mode]} complete.` : `${names[state.mode]} · ${state.status}`);
     root.querySelector('.timer-completed').textContent = `${state.completed} focus session(s) completed`;
+    const activeTimer = isActive();
+    root.querySelector('.timer-title').textContent = state.title || 'Choose a task in A little plan.';
+    root.querySelectorAll('.timer-plans input, .timer-plans button').forEach(control => { control.disabled = activeTimer; });
     root.querySelectorAll('[data-timer-mode]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.timerMode === state.mode));
       button.disabled = state.status === 'running' || state.status === 'paused';
@@ -84,9 +88,9 @@
     root.querySelectorAll('[data-focus-task]').forEach(button => {
       const task = state.tasks[Number(button.dataset.focusTask)];
       const active = task.id === state.activeTaskId && state.mode === 'focus';
-      button.disabled = task.done;
+      button.disabled = activeTimer || task.done;
       button.setAttribute('aria-pressed', String(active));
-      button.querySelector('small').textContent = task.done ? 'Completed' : active && state.status === 'running' ? 'Focusing' : active && state.status === 'paused' ? 'Tap to resume' : 'Tap to focus';
+      button.querySelector('small').textContent = task.done ? 'Completed' : active && state.status === 'running' ? 'Focusing' : active && state.status === 'paused' ? 'Paused' : 'Tap to focus';
     });
     root.querySelectorAll('.timer-settings input').forEach(input => { input.disabled = state.status === 'running' || state.status === 'paused'; });
   }
@@ -103,31 +107,25 @@
     tick();
     const task = state.tasks[index];
     if (!task || task.done) throw Error('Choose an unfinished task.');
-    const active = state.status === 'running' || state.status === 'paused';
-    if (active && (state.activeTaskId !== task.id || state.mode !== 'focus')) throw Error('Reset the current timer before starting another task.');
-    if (!active) {
-      dismissReminder();
-      notice = '';
-      state.mode = 'focus';
-      state.remaining = state.durations.focus * 60000;
-      state.total = state.remaining;
-    }
+    if (isActive()) throw Error('Reset the current timer before choosing a task. Use Pause or Resume for this session.');
+    dismissReminder();
+    notice = '';
+    state.mode = 'focus';
+    state.remaining = state.durations.focus * 60000;
+    state.total = state.remaining;
     state.title = task.text;
     state.activeTaskId = task.id;
-    if (state.status !== 'running') {
-      state.status = 'running';
-      state.deadline = Date.now() + state.remaining;
-    }
+    state.status = 'running';
+    state.deadline = Date.now() + state.remaining;
     scheduleReminder();
     save();
-    if (root) root.querySelector('[name=sessionTitle]').value = state.title;
     update();
     return {title:state.title, status:state.status, remaining_seconds:Math.ceil(state.remaining / 1000)};
   }
   function mount(container) {
     root = container;
     root.innerHTML = `<section class="pomodoro-shell"><p class="eyebrow">ONE THING AT A TIME</p><h2>Tomato Clock</h2><p class="panel-subtitle">A little time, just for this.</p>
-      <label class="timer-title-field"><span>THIS SESSION</span><input name="sessionTitle" maxlength="120" placeholder="What would you like to focus on?" value="${esc(state.title)}"></label>
+      <p class="timer-title" aria-label="Current task">${esc(state.title)}</p>
       <div class="timer-modes">${Object.entries(names).map(([mode, label]) => `<button type="button" data-timer-mode="${mode}">${label}</button>`).join('')}</div>
       <div class="timer-face"><div><span>MAKE A LITTLE SPACE</span><time>25:00</time><small>one moment at a time</small></div></div><p class="timer-state" role="status"></p>
       <div class="timer-actions"><button type="button" class="timer-toggle">Start</button><button type="button" class="timer-reset">Reset</button></div>
@@ -138,9 +136,9 @@
       root.querySelector('.timer-task-list').innerHTML = state.tasks.map((task, index) => `<li><input type="checkbox" data-task="${index}" aria-label="Complete task: ${esc(task.text)}" ${task.done ? 'checked' : ''}><button type="button" class="timer-task-start" data-focus-task="${index}"><span>${esc(task.text)}</span><small>Tap to focus</small></button><button type="button" data-remove-task="${index}" aria-label="Remove task">×</button></li>`).join('');
     }
     renderTasks();
-    root.querySelector('[name=sessionTitle]').addEventListener('input', event => { state.title = event.target.value; save(); });
     root.querySelector('.timer-task-add').addEventListener('submit', event => {
       event.preventDefault();
+      if (isActive()) return;
       const input = event.target.elements.task;
       if (!input.value.trim()) return;
       if (state.tasks.length >= 30) { root.querySelector('.timer-task-status').textContent = 'Keep up to 30 tasks here.'; return; }
@@ -149,19 +147,26 @@
     });
     root.querySelector('.timer-task-list').addEventListener('change', event => {
       if (!event.target.matches('[data-task]')) return;
+      if (isActive()) { event.target.checked = state.tasks[Number(event.target.dataset.task)].done; return; }
       state.tasks[Number(event.target.dataset.task)].done = event.target.checked; save(); update();
     });
     root.querySelector('.timer-task-list').addEventListener('click', event => {
+      if (isActive()) return;
       const start = event.target.closest('[data-focus-task]');
       if (start) {
         try {
           focusTask(Number(start.dataset.focusTask));
           root.querySelector('.timer-task-status').textContent = '';
-          root.querySelector('.timer-title-field').scrollIntoView({block:'start', behavior:'smooth'});
+          root.querySelector('.timer-title').scrollIntoView({block:'start', behavior:'smooth'});
         } catch (error) { root.querySelector('.timer-task-status').textContent = error.message; }
       }
       const button = event.target.closest('[data-remove-task]');
-      if (button) { state.tasks.splice(Number(button.dataset.removeTask), 1); save(); renderTasks(); update(); }
+      if (button) {
+        const index = Number(button.dataset.removeTask);
+        if (state.tasks[index].id === state.activeTaskId) { state.activeTaskId = null; state.title = ''; }
+        state.tasks.splice(index, 1);
+        save(); renderTasks(); update();
+      }
     });
     root.querySelector('.timer-toggle').addEventListener('click', () => {
       tick();
@@ -182,6 +187,7 @@
       reset();
     }));
     root.querySelectorAll('.timer-settings input').forEach(input => input.addEventListener('change', () => {
+      if (isActive()) { input.value = state.durations[input.name]; return; }
       const value = Number(input.value);
       if (!Number.isInteger(value) || value < 1 || value > 180) {
         input.value = state.durations[input.name];

@@ -148,7 +148,8 @@ test('selecting a task starts focus with its title, survives reload and does not
   assert.equal(timer.focusTask(0).title,'Read a chapter');
   assert.equal(timer.tool({action:'status'}).status,'running');
   now+=10000;
-  assert.equal(timer.focusTask(0).remaining_seconds,110);
+  assert.throws(()=>timer.focusTask(0),/Reset the current/);
+  assert.equal(timer.tool({action:'status'}).remaining_seconds,110);
   assert.throws(()=>timer.focusTask(1),/Reset the current/);
   timer=loadTimer();
   assert.equal(timer.tool({action:'status'}).title,'Read a chapter');
@@ -158,7 +159,9 @@ test('selecting a task starts focus with its title, survives reload and does not
   paused.status='paused'; paused.deadline=null; paused.remaining=50000;
   storage.set('if.pomodoro.v1',JSON.stringify(paused));
   timer=loadTimer();
-  assert.equal(timer.focusTask(0).remaining_seconds,50);
+  assert.throws(()=>timer.focusTask(0),/Pause or Resume/);
+  assert.equal(timer.tool({action:'status'}).status,'paused');
+  assert.equal(timer.tool({action:'status'}).remaining_seconds,50);
   timer.tool({action:'cancel'});
   assert.equal(timer.focusTask(1).title,'Write a page');
   assert.equal(timer.tool({action:'status'}).remaining_seconds,120);

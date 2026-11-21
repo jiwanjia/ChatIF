@@ -1,9 +1,9 @@
 (() => {
   const view = window.IFMessagesView;
   const sampleContacts = [
-    { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', favorite: true, caption: 'A little corner of our own.' },
-    { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', favorite: false, caption: 'Notes to yourself.' },
-    { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', favorite: false, caption: 'A shared space · 2 members' }
+    { id: 'yan', name: 'Yan', portrait: 'chat-portrait-yan', caption: 'A little corner of our own.' },
+    { id: 'yueyue', name: 'Yueyue', portrait: 'chat-portrait-yueyue', caption: 'Notes to yourself.' },
+    { id: 'our-room', name: 'Our little room', portrait: 'chat-portrait-group', kind: 'group', caption: 'A shared space · 2 members' }
   ];
   const messages = {
     yan: [
@@ -27,7 +27,8 @@
   let search = '';
   const store = window.IFContactsStore;
   const allContacts = () => [...sampleContacts.map(contact => ['yan', 'yueyue'].includes(contact.id)
-    ? { ...contact, name: window.IFOurProfiles.get(contact.id).name } : contact), ...store.list(), ...store.groups()];
+    ? { ...contact, name: window.IFOurProfiles.get(contact.id).name } : contact), ...store.list(), ...store.groups()]
+    .map(contact => ({...contact, favorite: store.isFavorite(contact.id)}));
   function historyFor(contact) { return contact.custom || contact.savedGroup ? store.thread(contact.id) : messages[contact.id]; }
   function draftFor(contact) { return contact.custom || contact.savedGroup ? store.draft(contact.id) : drafts[contact.id] || ''; }
 
@@ -367,6 +368,23 @@
   }
 
   function handleNavigation(button) {
+    if (button.hasAttribute('data-favorite-id')) {
+      const id = button.dataset.favoriteId;
+      const favorite = !store.isFavorite(id);
+      if (!store.setFavorite(id, favorite)) {
+        root.querySelector('.chat-list-status').textContent = store.notice() || 'Favorite could not be saved.';
+        return;
+      }
+      const name = allContacts().find(contact => contact.id === id).name;
+      button.setAttribute('aria-pressed', String(favorite));
+      button.setAttribute('aria-label', `${favorite ? 'Remove from favorites' : 'Add to favorites'}: ${name}`);
+      root.querySelector('.chat-list-status').textContent = '';
+      if (filter === 'favorites') {
+        render();
+        root.querySelector('[data-chat-filter=favorites]').focus({preventScroll: true});
+      }
+      return;
+    }
     if (button.hasAttribute('data-chat-stop')) { pending.get(activeContact)?.abort(); return; }
     if (button.hasAttribute('data-chat-retry')) { const contact = store.get(activeContact) || store.getGroup(activeContact); if (contact?.savedGroup) requestGroupReply(contact); else if (contact) requestReply(contact); return; }
     if (button.hasAttribute('data-chat-back')) { back(); return; }

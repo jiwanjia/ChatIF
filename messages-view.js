@@ -26,10 +26,10 @@
   }
 
   function conversationRow(contact, message) {
-    return `<button class="conversation-row" type="button" data-conversation="${contact.id}">
-      ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text || (message.stickers?.length ? 'Sticker: '+message.stickers[0].name : ''))}</span></span>
-      <span class="conversation-meta"><time>${escapeText(message.time)}</time>${contact.favorite ? '<span class="chat-star" aria-label="Favorite">✧</span>' : ''}</span>
-    </button>`;
+    return `<div class="conversation-row conversation-entry"><button class="conversation-open" type="button" data-conversation="${contact.id}">
+      ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text || (message.stickers?.length ? 'Sticker: '+message.stickers[0].name : ''))}</span></span></button>
+      <span class="conversation-meta"><button class="chat-favorite" type="button" data-favorite-id="${contact.id}" aria-pressed="${contact.favorite === true}" aria-label="${contact.favorite ? 'Remove from favorites' : 'Add to favorites'}: ${escapeText(contact.name)}">${icon('heart')}</button><time>${escapeText(message.time)}</time></span>
+    </div>`;
   }
 
   function home(contacts, messages, filter) {
@@ -42,7 +42,7 @@
         <div class="chat-filters" aria-label="Conversation filters"><button type="button" data-chat-filter="chats" aria-pressed="${filter === 'chats'}">Chats</button><button type="button" data-chat-filter="groups" aria-pressed="${filter === 'groups'}">Groups</button><button type="button" data-chat-filter="favorites" aria-pressed="${filter === 'favorites'}">${icon('heart')} Favorites</button></div>
         <label class="chat-search">${icon('search')}<input type="search" class="chat-search-input" placeholder="Find a conversation" aria-label="Search conversations" autocomplete="off"></label>
         <div class="chat-conversations">${visible.map(contact => conversationRow(contact, messages[contact.id].at(-1))).join('')}</div>
-        <p class="chat-empty" hidden>No conversations found.</p>
+        <p class="chat-empty" hidden>No conversations found.</p><p class="chat-list-status" role="status"></p>
         <p class="chat-preview-note">A little preview of the conversations to come.</p>
       </div></section>`;
   }

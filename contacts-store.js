@@ -12,6 +12,7 @@
     }
   } catch { notice = 'Saved data could not be read. This session still works; the original data is kept.'; }
   state.groups = Array.isArray(state.groups) ? state.groups : [];
+  state.favorites = state.favorites && typeof state.favorites === 'object' && !Array.isArray(state.favorites) ? state.favorites : {};
   const clone = value => JSON.parse(JSON.stringify(value));
   function persist() {
     try { localStorage.setItem(key, JSON.stringify(state)); notice = ''; }
@@ -43,6 +44,15 @@
     return clone(contact);
   }
   function thread(id) { return clone(state.threads[id] || []); }
+  function isFavorite(id) { return Object.hasOwn(state.favorites, id) ? state.favorites[id] === true : id === 'yan'; }
+  function setFavorite(id, favorite) {
+    if (!['yan', 'yueyue', 'our-room'].includes(id) && ![...state.contacts, ...state.groups].some(item => item.id === id)) return false;
+    const previous = state.favorites;
+    state.favorites = {...previous, [id]: favorite === true};
+    if (persist()) return true;
+    state.favorites = previous;
+    return false;
+  }
   function append(id, message) {
     if (![...state.contacts, ...state.groups].some(item => item.id === id)) return false;
     state.threads[id].push({id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...message});
@@ -150,7 +160,7 @@
       if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
     },
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
-    save, thread, append, removeMessage, notice: () => notice,
+    save, thread, append, removeMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },

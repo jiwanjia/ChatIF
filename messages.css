@@ -109,3 +109,10 @@
   .chat-navigation { padding-top: 6px; }
 }
 @media (prefers-reduced-motion:reduce) { .conversation-row { transition: none; } }
+
+.conversation-open { display:flex; align-items:center; gap:11px; flex:1; min-width:0; padding:0; border:0 !important; background:transparent; color:inherit; text-align:left; }
+.conversation-entry .conversation-meta { flex-direction:row; align-items:center; gap:4px; flex-shrink:0; }
+.chat-favorite { display:grid; place-items:center; width:30px; height:32px; padding:6px; border:0 !important; background:transparent; color:rgb(var(--if-muted-rgb, 156 165 143) / 1); }
+.chat-favorite svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.4; }
+.chat-list-status { font-size:10px; text-align:center; }
+.chat-favorite[aria-pressed=true] svg { fill:currentColor; }

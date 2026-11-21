@@ -10,10 +10,8 @@
 
 .pomodoro-shell { color:#584538; padding-bottom:24px; }
 .pomodoro-shell h2 { margin:8px 0; font-weight:400; }
-.timer-title-field { display:block; margin:24px 0 18px; }
-.timer-title-field > span { display:block; font-size:9px; letter-spacing:2px; color:#9a8a70; margin-bottom:10px; }
-.timer-title-field input { width:100%; padding:12px 0; border:0; border-bottom:1px solid #bbae9166; background:transparent; color:#584538; font:18px Georgia,serif; border-radius:0; }
-.timer-title-field input::placeholder { color:#a59b84; font-size:15px; }
+.timer-title { margin:24px 0 18px; padding:12px 0; border-bottom:1px solid #bbae9166; color:#584538; font:18px/1.5 Georgia,serif; overflow-wrap:anywhere; }
+.timer-plans button:disabled, .timer-plans input:disabled { opacity:.5; cursor:default; }
 .timer-modes { border:1px solid #b8ad9244; background:#e8e4d870; border-radius:30px; padding:4px; gap:2px; }
 .timer-modes button { border:0; background:transparent; border-radius:22px; color:#8b806b; padding:11px 4px; }
 .timer-modes button[aria-pressed=true] { background:#fcfaf2; color:#69513e; box-shadow:0 2px 8px #55442d12; }
