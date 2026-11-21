@@ -90,7 +90,7 @@
   }
   function messageContent(message) {
     return JSON.stringify(canonical({from: message.from, text: message.text, time: message.time,
-      createdAt: message.createdAt || '', thinking: message.thinking || '', author: message.author || '',
+      createdAt: message.createdAt || '', thinking: message.thinking || '', usage: message.usage || null, author: message.author || '',
       quoteIndex: message.quoteIndex ?? null, stickers: message.stickers || [], files: message.files || []}));
   }
   function appendImported(history, incoming, counts) {
@@ -152,7 +152,7 @@
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
     save, thread, append, removeMessage, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
     importConversations,
     global: () => state.globalPrompt,

@@ -17,7 +17,7 @@
       query: property('string', {maxLength: 200, description: 'For list: optional name/description search.'}),
       offset: property('integer', {minimum: 0, description: 'For list: start at this catalog index. Default: 0; continue with next_offset.'}),
       sticker_id: property('string', {description: 'ID returned by list; used by read/send/edit/remove. send attaches the image to this reply.'}),
-      file_id: property('string', {description: 'For add: image file ID already shared in this conversation.'}),
+      file_id: property('string', {description: 'For add: image file ID from chat_files list. An image already in the catalog returns its existing sticker ID; use edit to change its name or description.'}),
       name: property('string', {minLength: 1, maxLength: 80, description: 'For add/edit: sticker name.'}),
       description: property('string', {minLength: 1, maxLength: 500, description: 'For add/edit: describe the image or expression.'}),
     }, ['action']),
@@ -71,6 +71,7 @@
     if (kind === 'search') return window.IFSessionMemory.search(turn.conversationId, args);
     if (kind === 'files') {
       if (args.action === 'list') {
+        await window.IFStickers.shareHistory?.(turn.conversationId, turn.signal);
         const files = await window.IFFileStore.list({conversationId: turn.conversationId});
         const offset = args.offset || 0;
         return {files: files.slice(offset, offset + 50), next_offset: offset + 50 < files.length ? offset + 50 : null};

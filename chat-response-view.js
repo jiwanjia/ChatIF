@@ -5,6 +5,12 @@
     if (!text && !busy) return '';
     return `<details class="chat-thinking${busy ? ' is-thinking' : ''}"><summary>thinking</summary><div class="chat-thinking-text">${window.IFMessagesView.escapeText(text || '')}</div></details>`;
   }
+  function usage(value) {
+    if (!value || !Number.isSafeInteger(value.total) || value.total < 0) return '';
+    const format = count => Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString('en-US') : 'Unavailable';
+    const detail = `Input: ${format(value.input)} · Output: ${format(value.output)}`;
+    return `<details class="chat-token-usage"><summary title="${detail}">${format(value.total)} tokens</summary><span>${detail}</span></details>`;
+  }
   function show(root, id) {
     if (!root) return;
     const state = previews.get(id);
@@ -39,5 +45,5 @@
     show(root, id);
   }
   function clear(root, id) { previews.delete(id); show(root, id); }
-  window.IFChatResponseView = {thinking, show, update, clear};
+  window.IFChatResponseView = {thinking, usage, show, update, clear};
 })();

@@ -101,6 +101,7 @@
       if (turn?.tools.length) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
       const parts = [];
       const thoughts = [];
+      const usage = [];
       let imageFallback = false;
       for (let round = 0; round < 5; round++) {
         if (controller.signal.aborted) throw Error('Stopped.');
@@ -131,6 +132,7 @@
             thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n')});
         }, controller.signal) : await response.json();
         if (controller.signal.aborted) throw Error('Stopped.');
+        usage.push(window.IFChatStream?.usage(profile.provider, data) || null);
         const calls = turn ? window.IFChatToolProtocol.calls(profile.provider, data) : [];
         let reply;
         try { reply = responseText(profile.provider, data); }
@@ -141,7 +143,8 @@
         if (reply.text) parts.push(guardText(reply.text));
         const thinking = window.IFChatStream?.texts(profile.provider, data).thinking;
         if (thinking) thoughts.push(thinking);
-        if (!calls.length) return {...reply, text: parts.join('\n\n'), thinking: thoughts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
+        if (!calls.length) return {...reply, text: parts.join('\n\n'), thinking: thoughts.join('\n\n'), usage: window.IFChatStream?.sumUsage(usage) || null,
+          ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
         if (round === 4) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
         const results = [];
         for (const call of calls) {

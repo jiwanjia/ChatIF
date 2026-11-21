@@ -12,5 +12,11 @@
 }
 .chat-thinking-text { margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-height: 240px; overflow-y: auto; }
 .chat-response-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message-meta { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin-top: 5px; }
+.chat-message .chat-message-meta time { margin-top: 0; }
+.chat-token-usage { position: relative; color: rgb(var(--if-muted-rgb, 164 173 152)); font-size: 8px; }
+.chat-token-usage summary { cursor: pointer; list-style: none; white-space: nowrap; }
+.chat-token-usage summary::-webkit-details-marker { display: none; }
+.chat-token-usage > span { position: absolute; bottom: calc(100% + 7px); right: 0; z-index: 3; width: max-content; max-width: 190px; padding: 7px 9px; border-radius: 8px; background: #f6f5ef; color: #657367; box-shadow: 0 2px 10px #00000012; font-size: 10px; line-height: 1.5; }
 @keyframes thinking-flow { from { background-position: 180% 0; } to { background-position: -40% 0; } }
 @media (prefers-reduced-motion: reduce) { .chat-thinking.is-thinking summary { animation: none; color: #969b99; background: none; } }

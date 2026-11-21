@@ -236,11 +236,12 @@
       if (Number.isInteger(quoteIndex)) message.quoteIndex = quoteIndex;
       if (contact && !store.append(activeContact, message)) { root.querySelector('.chat-status-text').textContent = store.notice(); return; }
       window.IFMessageActions.clear(contactId);
-      if (contact && files.length) {
+      if (contact && (files.length || stickers.length)) {
         saving.add(contactId);
         send.disabled = true;
         try {
-          await window.IFFileStore.share(files, {conversationId: contact.id, chatName: contact.name, messageId: message.id,
+          const sharedFiles = [...files, ...await window.IFStickers.files(stickers)];
+          await window.IFFileStore.share(sharedFiles, {conversationId: contact.id, chatName: contact.name, messageId: message.id,
             senderId: 'user', senderName: window.IFOurProfiles.get('yueyue').name, at: message.createdAt});
         } catch (error) {
           saving.delete(contactId);
@@ -262,8 +263,10 @@
         if (!text && stickers.length && !files.length) {
           if (contact.savedGroup) store.completeGroupRound(contactId);
           outcomes.set(contactId, {text: 'Sticker sent.'});
-          render();
-          root.querySelector('.chat-message-input').focus({preventScroll: true});
+          if (root && activeContact === contactId) {
+            render();
+            root.querySelector('.chat-message-input').focus({preventScroll: true});
+          }
           return;
         }
         if (contact.savedGroup) requestGroupReply(contact);

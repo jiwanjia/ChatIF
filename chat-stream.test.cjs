@@ -149,3 +149,60 @@ test('thinking persists in portable messages and stays out of automatic context'
   const imported = w.IFConversationFiles.validate({format: 'if-conversations', version: 1, conversations});
   assert.equal(imported[0].messages[0].thinking, '<safe thinking>');
 });
+
+test('token usage preserves terminal compatible chunks, cumulative Anthropic counters and Gemini metadata', async () => {
+  const w = fixture();
+  const compatible = await w.IFChatStream.read(sse([
+    {choices: [{delta: {content: 'Hi'}, finish_reason: 'stop'}]},
+    {choices: [], usage: {prompt_tokens: 10, completion_tokens: 3, total_tokens: 13}}
+  ]), 'compatible');
+  assert.equal(w.IFChatStream.usage('compatible', compatible).total, 13);
+  const anthropic = await w.IFChatStream.read(sse([
+    {type: 'message_start', message: {usage: {input_tokens: 5, cache_read_input_tokens: 8, cache_creation_input_tokens: 4}, content: []}},
+    {type: 'message_delta', delta: {}, usage: {output_tokens: 10}},
+    {type: 'message_delta', delta: {stop_reason: 'end_turn'}, usage: {output_tokens: 12}}, {type: 'message_stop'}
+  ]), 'anthropic');
+  const a = w.IFChatStream.usage('anthropic', anthropic);
+  assert.equal(a.input, 17);
+  assert.equal(a.output, 12);
+  assert.equal(a.total, 29);
+  const gemini = await w.IFChatStream.read(sse([
+    {candidates: [{content: {parts: [{text: 'Hi'}]}, finishReason: 'STOP'}]},
+    {usageMetadata: {promptTokenCount: 5, toolUsePromptTokenCount: 4, candidatesTokenCount: 7, thoughtsTokenCount: 3, totalTokenCount: 19}}
+  ]), 'gemini');
+  const g = w.IFChatStream.usage('gemini', gemini);
+  assert.equal(g.input, 9);
+  assert.equal(g.output, 10);
+  assert.equal(g.total, 19);
+});
+
+test('token usage sums successful tool requests once and hides incomplete or unavailable usage', async () => {
+  let calls = 0;
+  const w = fixture(async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.stream_options.include_usage, true);
+    calls++;
+    const message = calls === 1 ? {tool_calls: [{id: 'c', type: 'function', function: {name: 'stickers', arguments: '{"action":"list"}'}}]} : {content: 'Done'};
+    return Response.json({choices: [{message}], usage: {prompt_tokens: calls * 10, completion_tokens: calls + 1, total_tokens: calls * 10 + calls + 1}});
+  });
+  const turn = {tools: [{type: 'function', function: {name: 'stickers'}}], stickers: [], files: [], trace: [], execute: async () => ({ok: true})};
+  const result = await w.IFChatAPI.send(profile('compatible'), [{from: 'me', text: 'Hi'}], '', {toolTurn: turn, onUpdate() {}});
+  assert.equal(result.usage.input, 30);
+  assert.equal(result.usage.output, 5);
+  assert.equal(result.usage.total, 35);
+  assert.equal(w.IFChatStream.usage('compatible', {}), null);
+  assert.equal(w.IFChatStream.sumUsage([result.usage, null]), null);
+});
+
+test('token usage survives conversation roundtrip, validates counts, and is absent from subsequent model messages', async () => {
+  let request;
+  const w = fixture(async (_url, options) => {request = JSON.parse(options.body); return Response.json({choices: [{message: {content: 'Hi'}}]});});
+  const contact = w.IFContactsStore.save({...profile('compatible'), name: 'Friend'});
+  w.IFContactsStore.append(contact.id, {from: 'them', text: 'Hello', time: '', usage: {input: 20, output: 5, total: 25}});
+  const data = {format: 'if-conversations', version: 1, conversations: w.IFContactsStore.exportConversations(contact.id)};
+  assert.equal(w.IFConversationFiles.validate(data)[0].messages[0].usage.total, 25);
+  await w.IFChatAPI.send(contact, [...w.IFContactsStore.thread(contact.id), {from: 'me', text: 'Continue'}]);
+  assert.ok(!JSON.stringify(request.messages).includes('usage'));
+  data.conversations[0].messages[0].usage.total = -1;
+  assert.throws(() => w.IFConversationFiles.validate(data), /token usage/);
+});

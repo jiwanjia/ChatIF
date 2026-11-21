@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Shared sticker files and reply tokens · 0.7.9-test (current)
+
+当前测试包：[月月版 0.7.9](.tmp/android/IF-0.7.9-personal-test.apk)，只构建personal，沿原包名/签名覆盖安装。
+
+从Stickers发出的图片现在也登记为当前聊天可读取的文件，`chat_files.list`可查真实file ID，再由`stickers.add`复用目录项、`edit`改名称/描述；不会为同一底层图片重复建表情。纯表情仍不触发回复。小机显式查文件时，从当前聊天已保存的用户表情消息补齐旧版漏登记权限；其他聊天不因此获权。缺图或旧记录没有消息ID/有效日期时不伪造来源，重发表情即可登记。Files应用继续只显示文本和语音，图片仍在Photo/Stickers管理；此处修的是小机的聊天文件工具列表。
+
+小机消息时间左边显示本次回复实际`N tokens`，点击或悬停可看Input/Output。它合计本回复及工具续轮成功模型请求的实际用量，包含服务商报告的思考/缓存相关计数，不是价格，不混入后台摘要等其他请求；服务商未给完整用量时不显示估算数字。完成后保存、重开和JSON往返保留，自动历史/摘要不带计数。联系人卡片累计统计仍为讨论建议，本版未加入。范围与验证见[本轮计划](docs/2026-11-21-sticker-file-sharing.md)。
+
 ## Import destination choice · 0.7.8-test (current)
 
 当前测试包：[月月版 0.7.8](.tmp/android/IF-0.7.8-personal-test.apk)。以后默认只打包personal；general在月月明确要求时才打。现有`android/build-test.ps1`默认personal，可按明确需求传`-Audience general`或`-Audience both`，原工具链/包名/签名保持。

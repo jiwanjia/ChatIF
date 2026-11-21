@@ -73,6 +73,41 @@
     const item = await read('catalog', id);
     await write({...item, active: false});
   }
+  async function file(id) {
+    if (!validId(id)) throw Error('Invalid sticker ID.');
+    const item = await read('catalog', id);
+    if (!item?.fileId) throw Error('Sticker file unavailable on this device.');
+    return window.IFFileStore.get(item.fileId);
+  }
+  async function files(stickers) {
+    return Promise.all(stickers.slice(0, 8).map(sticker => file(sticker.id)));
+  }
+  async function shareHistory(conversationId, signal) {
+    const check = () => { if (signal?.aborted) throw Error('Stopped.'); };
+    check();
+    const store = window.IFContactsStore;
+    const contact = store.get(conversationId) || store.getGroup(conversationId);
+    if (!contact) throw Error('Conversation unavailable.');
+    const receipts = await window.IFFileStore.read('shares');
+    const known = new Set(receipts.filter(item => item.conversationId === conversationId).map(item => `${item.messageId}:${item.fileId}`));
+    const resolved = new Map();
+    for (const message of store.thread(conversationId)) {
+      check();
+      if (message.from !== 'me' || !message.id || !Number.isFinite(Date.parse(message.createdAt))) continue;
+      const missing = [];
+      for (const sticker of (message.stickers || []).slice(0, 8)) {
+        if (!resolved.has(sticker.id)) resolved.set(sticker.id, await file(sticker.id).catch(() => null));
+        check();
+        const item = resolved.get(sticker.id);
+        if (item && !known.has(`${message.id}:${item.id}`)) missing.push(item);
+      }
+      if (!missing.length) continue;
+      await window.IFFileStore.share(missing, {conversationId, chatName: contact.name, messageId: message.id,
+        senderId: 'user', senderName: message.author || window.IFOurProfiles.get('yueyue').name, at: message.createdAt});
+      for (const item of missing) known.add(`${message.id}:${item.id}`);
+    }
+    check();
+  }
   function releaseImages() {
     imageRevision++;
     for (const url of urls.values()) URL.revokeObjectURL(url);
@@ -108,5 +143,5 @@
     });
     return {url, type: blob.type, data: url.slice(url.indexOf(',') + 1)};
   }
-  window.IFStickers = {list, get, add, collect, edit, remove, snapshot, validId, showImages, releaseImages, modelImage};
+  window.IFStickers = {list, get, add, collect, edit, remove, snapshot, validId, showImages, releaseImages, modelImage, files, shareHistory};
 })();

@@ -1,6 +1,7 @@
 /* Assemble complete provider envelopes while exposing only text/thinking deltas. */
 (() => {
   function compatible(state, chunk) {
+    if (chunk.usage) state.data.usage = chunk.usage;
     const choice = chunk.choices?.find(item => (item.index ?? 0) === 0);
     if (!choice) return;
     const delta = choice.delta || {};
@@ -39,10 +40,14 @@
     if (chunk.type === 'content_block_stop' && state.arguments[chunk.index] !== undefined) {
       state.data.content[chunk.index].input = JSON.parse(state.arguments[chunk.index]);
     }
-    if (chunk.type === 'message_delta') Object.assign(state.data, chunk.delta);
+    if (chunk.type === 'message_delta') {
+      Object.assign(state.data, chunk.delta);
+      if (chunk.usage) state.data.usage = {...state.data.usage, ...chunk.usage};
+    }
     if (chunk.type === 'message_stop') state.complete = true;
   }
   function gemini(state, chunk) {
+    if (chunk.usageMetadata) state.data.usageMetadata = chunk.usageMetadata;
     const candidate = chunk.candidates?.find(item => (item.index ?? 0) === 0);
     if (!candidate) return;
     const saved = state.data.candidates[0];
@@ -119,6 +124,35 @@
   function configure(request, provider) {
     if (provider === 'gemini') request.url = request.url.replace(/:generateContent$/, ':streamGenerateContent?alt=sse');
     else request.body.stream = true;
+    if (provider === 'compatible') request.body.stream_options = {include_usage: true};
   }
-  window.IFChatStream = {read, configure, texts};
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  function usage(provider, data) {
+    const raw = provider === 'gemini' ? data.usageMetadata : data.usage;
+    if (!raw) return null;
+    let input, output, total;
+    if (provider === 'compatible') {
+      input = count(raw.prompt_tokens);
+      output = count(raw.completion_tokens);
+      total = count(raw.total_tokens);
+    } else if (provider === 'anthropic') {
+      input = count(raw.input_tokens);
+      if (input !== null) input += (count(raw.cache_read_input_tokens) || 0) + (count(raw.cache_creation_input_tokens) || 0);
+      output = count(raw.output_tokens);
+    } else {
+      input = count(raw.promptTokenCount);
+      if (input !== null) input += count(raw.toolUsePromptTokenCount) || 0;
+      output = count(raw.candidatesTokenCount);
+      if (output !== null) output += count(raw.thoughtsTokenCount) || 0;
+      total = count(raw.totalTokenCount);
+    }
+    total ??= input !== null && output !== null ? input + output : null;
+    return total === null ? null : {input, output, total};
+  }
+  function sumUsage(entries) {
+    if (!entries.length || entries.some(entry => !entry)) return null;
+    const sum = key => entries.every(entry => entry[key] !== null) ? entries.reduce((total, entry) => total + entry[key], 0) : null;
+    return {input: sum('input'), output: sum('output'), total: sum('total')};
+  }
+  window.IFChatStream = {read, configure, texts, usage, sumUsage};
 })();
