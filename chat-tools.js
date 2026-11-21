@@ -67,6 +67,7 @@
     if (signal?.aborted) throw Error('Stopped.');
     const message = {id: crypto.randomUUID(), createdAt: new Date().toISOString(), from: 'them', text: reply.text,
       ...(reply.stickers?.length ? {stickers: reply.stickers} : {}), ...(reply.files?.length ? {files: reply.files} : {}),
+      ...(reply.thinking ? {thinking: reply.thinking} : {}),
       time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), ...extra};
     if (message.files?.length) await window.IFFileStore.share(message.files, {conversationId, chatName: window.IFContactsStore.getGroup(conversationId)?.name || profile.name,
       messageId: message.id, senderId: profile.id, senderName: profile.name, at: message.createdAt});

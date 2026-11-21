@@ -1,0 +1,43 @@
+/* Transient response previews never become stored messages until API completion. */
+(() => {
+  const previews = new Map();
+  function thinking(text, busy = false) {
+    if (!text && !busy) return '';
+    return `<details class="chat-thinking${busy ? ' is-thinking' : ''}"><summary>thinking</summary><div class="chat-thinking-text">${window.IFMessagesView.escapeText(text || '')}</div></details>`;
+  }
+  function show(root, id) {
+    if (!root) return;
+    const state = previews.get(id);
+    let element = root.querySelector('[data-response-preview]');
+    if (!state) { element?.remove(); return; }
+    const scroller = root.querySelector('.chat-message-scroll');
+    if (!scroller) return;
+    const follow = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 72;
+    if (!element) {
+      element = document.createElement('article');
+      element.className = 'chat-message chat-response-preview';
+      element.dataset.responsePreview = '';
+      element.innerHTML = '<strong class="chat-message-author"></strong>' + thinking('', true) + '<p class="chat-response-text"></p>';
+      const details = element.querySelector('details');
+      details.open = !!state.expanded;
+      details.addEventListener('toggle', () => { state.expanded = details.open; });
+      root.querySelector('.chat-message-list').append(element);
+    }
+    const author = element.querySelector('strong');
+    author.textContent = state.author || '';
+    author.hidden = !state.author;
+    element.querySelector('.chat-thinking-text').textContent = state.thinking || '';
+    element.querySelector('.chat-response-text').textContent = state.text || '';
+    element.querySelector('.chat-response-text').hidden = !state.text;
+    element.querySelector('details').hidden = !!state.text && !state.thinking;
+    element.querySelector('details').classList.toggle('is-thinking', !state.text);
+    if (follow) scroller.scrollTop = scroller.scrollHeight;
+  }
+  function update(root, id, update) {
+    const previous = previews.get(id) || {};
+    previews.set(id, Object.assign(previous, update));
+    show(root, id);
+  }
+  function clear(root, id) { previews.delete(id); show(root, id); }
+  window.IFChatResponseView = {thinking, show, update, clear};
+})();

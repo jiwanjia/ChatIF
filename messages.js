@@ -79,6 +79,7 @@
         }
       }
       updateRequestState(contact);
+      window.IFChatResponseView.show(root, contact.id);
       scrollToLatest();
       window.IFStickers.showImages(root);
       window.IFChatVoice.showMessages(root);
@@ -149,6 +150,14 @@
     try {
       const result = await window.IFGroupChat.reply(group, {
         signal: controller.signal,
+        onUpdate(update) {
+          if (controller.signal.aborted) return;
+          window.IFChatResponseView.update(root && activeContact === group.id ? root : null, group.id, update);
+        },
+        onSaved() {
+          window.IFChatResponseView.clear(root && activeContact === group.id ? root : null, group.id);
+          if (root && activeContact === group.id) render();
+        },
         onStatus(text) {
           if (controller.signal.aborted) return;
           outcomes.set(group.id, {text});
@@ -159,6 +168,7 @@
       if (!controller.messageDeleted) outcomes.set(group.id, {text: result.text});
     } catch (error) { if (!controller.messageDeleted) outcomes.set(group.id, {text: error.message}); }
     finally {
+      window.IFChatResponseView.clear(root && activeContact === group.id ? root : null, group.id);
       pending.delete(group.id);
       if (root && activeContact === group.id) render();
     }
@@ -175,12 +185,18 @@
       const context = await window.IFSessionMemory.prepare(contact, store.thread(contact.id), store.combined(contact), {signal: controller.signal, onStatus: showStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
       if (controller.signal.aborted) throw Error('Stopped. You can retry when ready.');
       const prompt = store.combined(contact);
-      const reply = await window.IFChatAPI.send(contact, context.history, prompt, { signal: controller.signal, toolTurn });
+      const currentMessageId = store.thread(contact.id).findLast(message => message.from === 'me')?.id;
+      const reply = await window.IFChatAPI.send(contact, context.history, prompt, {signal: controller.signal, toolTurn, currentMessageId,
+        onUpdate(update) {
+          if (controller.signal.aborted) return;
+          window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, update);
+        }});
       if (controller.signal.aborted) throw Error('Stopped.');
       await window.IFChatTools.saveReply(contact.id, contact, reply, {}, controller.signal);
       outcomes.set(contact.id, { text: [context.warning, reply.trace?.join(' · '), reply.truncated ? 'Reply saved · output limit reached.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
     } catch (error) { if (!controller.messageDeleted) outcomes.set(contact.id, { failed: true, text: error.message }); }
     finally {
+      window.IFChatResponseView.clear(root && activeContact === contact.id ? root : null, contact.id);
       pending.delete(contact.id);
       if (root && activeContact === contact.id) render();
     }

@@ -2,6 +2,16 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Streaming and current stickers · 0.7.7-test (current)
+
+当前测试包：[月月版 0.7.7](.tmp/android/IF-0.7.7-personal-test.apk) · [通用版 0.7.7](.tmp/android/IF-0.7.7-general-test.apk)。沿各自原包名/签名覆盖安装，旧包保留；下方为历史版本说明。
+
+本次用户消息与文字同发的表情以真实图片传给所配置的模型，后续自动历史/摘要不再带入表情图片或名称描述。群聊各成员读取同一个用户消息附件；工具续轮保留本次图片。纯表情仍按原选择保存发送、不触发回复。图片本机缺失或接口明确拒绝图片时，仅本次改传名称描述和真实不可见状态，让小机自然回应；拒图仅降级一次，不更换模型，不重试认证/额度/网络错误。
+
+正文和API实际返回的thinking使用同一条流接收，正文逐步显示；thinking为浅灰流光文字，默认收起、点击或键盘展开，完成后保存在本机供重开查看。历史自动上下文/摘要不带thinking，JSON导入导出保留该字段；服务商不返回思考时不会伪造内容，也不强制开启模型思考。系统减少动态效果时停用流光。Stop、删除或断流不保存半成品；已完成的工具动作保持原行为。
+
+`chat-images.js`负责本次图片输入与拒图降级，`chat-stream.js`负责三协议SSE及工具/思考签名组装，`chat-response-view.js/css`负责临时回复与thinking展示。验证和边界见[本轮计划](docs/2026-11-21-streaming-and-current-stickers.md)。
+
 ## Quote and delete messages · 0.7.6-test (current)
 
 当前测试包：[月月版 0.7.6](.tmp/android/IF-0.7.6-personal-test.apk) · [通用版 0.7.6](.tmp/android/IF-0.7.6-general-test.apk)。沿原包名和签名覆盖安装，旧包保留；下方为历史版本说明。

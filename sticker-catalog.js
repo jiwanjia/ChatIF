@@ -95,5 +95,18 @@
       }
     }));
   }
-  window.IFStickers = {list, get, add, collect, edit, remove, snapshot, validId, showImages, releaseImages};
+  async function modelImage(id) {
+    if (!validId(id)) throw Error('Invalid sticker ID.');
+    const item = await read('catalog', id);
+    const blob = item?.fileId ? await window.IFFileStore.blob(item.fileId) : (await read('images', id))?.blob;
+    if (!blob || !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(blob.type) || blob.size > 10 * 1024 * 1024) throw Error('Sticker image unavailable.');
+    const url = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(Error('Sticker image unavailable.'));
+      reader.readAsDataURL(blob);
+    });
+    return {url, type: blob.type, data: url.slice(url.indexOf(',') + 1)};
+  }
+  window.IFStickers = {list, get, add, collect, edit, remove, snapshot, validId, showImages, releaseImages, modelImage};
 })();

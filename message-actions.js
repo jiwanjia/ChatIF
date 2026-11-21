@@ -55,7 +55,7 @@
       menu.querySelector('button').focus({preventScroll: true});
     }
     listen(root, 'pointerdown', event => {
-      if (event.button !== 0 || menu || event.target.closest('button, a, input, textarea')) return;
+      if (event.button !== 0 || menu || event.target.closest('button, a, input, textarea, details')) return;
       const bubble = event.target.closest('[data-message-index]');
       if (!bubble) return;
       press = {x: event.clientX, y: event.clientY, pointer: event.pointerId};
@@ -73,11 +73,13 @@
       if (menu && !menu.contains(event.target)) close();
     }, {capture: true});
     listen(root, 'contextmenu', event => {
+      if (event.target.closest('details')) return;
       const bubble = event.target.closest('[data-message-index]');
       if (bubble) { event.preventDefault(); open(bubble); }
     });
     listen(root, 'keydown', event => {
       if (event.key === 'Escape') { cancelPress(); close(true); }
+      if (event.target.closest('details')) return;
       const bubble = event.target.closest('[data-message-index]');
       if (bubble && (event.key === 'ContextMenu' || event.key === 'Enter' || event.key === ' ' || (event.shiftKey && event.key === 'F10'))) {
         event.preventDefault(); open(bubble);

@@ -16,6 +16,7 @@
           throw Error('The file contains invalid or too many messages. Nothing was imported.');
         }
         let stickers;
+        if (message.thinking !== undefined && (typeof message.thinking !== 'string' || message.thinking.length > 200000)) throw Error('Invalid thinking text. Nothing was imported.');
         if (message.stickers !== undefined) {
           if (!Array.isArray(message.stickers) || message.stickers.length > 8) throw Error('Invalid sticker references. Nothing was imported.');
           stickers = message.stickers.map(item => {
@@ -39,7 +40,7 @@
           if (typeof message[key] !== 'string' || message[key].length > 100) throw Error('Invalid message identity. Nothing was imported.');
           identity[key] = message[key];
         }
-        return { ...identity, from: message.from, text: message.text, time: message.time, ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}), ...(files?.length ? {files} : {}) };
+        return { ...identity, from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.author ? { author: message.author } : {}), ...(stickers?.length ? {stickers} : {}), ...(files?.length ? {files} : {}) };
       });
       return { name: conversation.name.trim(), messages };
     });

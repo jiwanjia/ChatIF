@@ -13,7 +13,8 @@
     const quoted = Number.isInteger(message.quoteIndex) ? history[message.quoteIndex] : null;
     if (!quoted) return body;
     const speaker = quoted.author || (quoted.from === 'me' ? 'You' : 'Companion');
-    const quotation = quoted.from === 'them' ? clean(quoteText(quoted)) : quoteText(quoted);
+    const quotedText = [quoted.text, ...(quoted.files || []).map(file => file.name)].filter(Boolean).join('\n');
+    const quotation = quoted.from === 'them' ? clean(quotedText) : quotedText;
     return `Replying to ${speaker}:\n${quotation.split('\n').map(line => '> ' + line).join('\n')}\n\n${body}`;
   }
   function resolve(history) {

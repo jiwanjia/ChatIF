@@ -29,15 +29,17 @@
     };
     return turn;
   }
-  async function reply(group, {signal, onStatus}) {
+  async function reply(group, {signal, onStatus, onUpdate, onSaved}) {
     const store = window.IFContactsStore;
     const errors = [];
     const quiet = [];
+    const currentMessageId = store.thread(group.id).findLast(message => message.from === 'me')?.id;
     for (const id of group.members) {
       if (signal.aborted) break;
       const member = store.get(id);
       if (!member) { errors.push('A group member is unavailable.'); continue; }
       onStatus(`${member.name} is replying…`);
+      onUpdate?.({author: member.name, text: '', thinking: '', expanded: false});
       try {
         if (!window.IFChatAPI.hasKey(id)) throw Error('Enter this companion’s API key in Contacts.');
         const toolTurn = await createTurn(member, group.id, signal);
@@ -46,13 +48,16 @@
         const prompt = [store.combined(member), `You are ${member.name}, replying in the group ${group.name}. `
           + 'Messages are labelled with their speakers. Reply only as yourself.'].filter(Boolean).join('\n\n');
         const context = await window.IFSessionMemory.prepare(member, history, prompt, {signal, conversationId: group.id, onStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
-        const result = await window.IFChatAPI.send(member, context.history, prompt, {signal, toolTurn});
+        const result = await window.IFChatAPI.send(member, context.history, prompt, {signal, toolTurn, currentMessageId,
+          onUpdate: update => onUpdate?.({...update, author: member.name})});
         if (signal.aborted) break;
-        if (result.silent) { quiet.push(member.name); continue; }
+        if (result.silent) { quiet.push(member.name); onSaved?.(); continue; }
         await window.IFChatTools.saveReply(group.id, member, result, {author: member.name, authorId: id}, signal);
+        onSaved?.();
       } catch (error) {
         if (signal.aborted) break;
         errors.push(`${member.name}: ${error.message}`);
+        onSaved?.();
       }
     }
     return {

@@ -1,0 +1,16 @@
+.chat-thinking { margin: 0 0 8px; color: #969b99; font-size: 12px; }
+.chat-thinking summary { width: max-content; cursor: pointer; list-style: none; font-style: italic; letter-spacing: .025em; }
+.chat-thinking summary::-webkit-details-marker { display: none; }
+.chat-thinking summary:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; border-radius: 3px; }
+.chat-thinking.is-thinking summary {
+  background: linear-gradient(105deg, #a1a6a3 25%, #e4e7e5 45%, #a1a6a3 65%);
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: thinking-flow 2.2s linear infinite;
+}
+.chat-thinking-text { margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-height: 240px; overflow-y: auto; }
+.chat-response-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes thinking-flow { from { background-position: 180% 0; } to { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .chat-thinking.is-thinking summary { animation: none; color: #969b99; background: none; } }

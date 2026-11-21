@@ -14,7 +14,7 @@
     return text;
   }
 
-  function requestFor(profile, history, prompt, key, maxTokens) {
+  function requestFor(profile, history, prompt, key, maxTokens, imageInput) {
     history = window.IFChatContext.resolve(history);
     if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Saved keys stay on this device across updates.');
     if (!profile.model?.trim()) throw Error('Enter a model ID in Contacts.');
@@ -27,13 +27,23 @@
     }
     const messageText = item => [window.IFChatContext.text(item),
       ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; image pixels are not included.]`)].filter(Boolean).join('\n');
-    const messages = history.filter(item => ['me', 'them'].includes(item.from) && (window.IFChatContext.text(item).trim() || item.files?.length) && !(item.from === 'them' && item.text === legacyPreview))
-      .map(item => ({ role: item.from === 'me' ? 'user' : 'assistant', content: messageText(item) }));
+    const messages = [];
+    history.forEach((item, index) => {
+      if (!['me', 'them'].includes(item.from) || !(window.IFChatContext.text(item).trim() || item.files?.length || imageInput?.index === index)
+          || (item.from === 'them' && item.text === legacyPreview)) return;
+      const content = messageText(item);
+      if (imageInput?.index === index) {
+        imageInput.position = messages.length;
+        imageInput.text = content;
+      }
+      messages.push({role: item.from === 'me' ? 'user' : 'assistant', content});
+    });
     if (!messages.length) throw Error('Write a message first.');
     const base = url.href.replace(/\/+$/, '');
     const model = profile.model.trim();
     const headers = { 'Content-Type': 'application/json' };
     if (profile.provider === 'compatible') {
+      if (imageInput && prompt) imageInput.position++;
       headers.Authorization = `Bearer ${key.trim()}`;
       return { url: `${base}/chat/completions`, headers, body: {
         model, messages: [...(prompt ? [{ role: 'system', content: prompt }] : []), ...messages], stream: false, max_tokens: maxTokens
@@ -76,7 +86,8 @@
 
   async function send(profile, history, prompt = '', options = {}) {
     const turn = options.toolTurn;
-    const request = requestFor(profile, history, prompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048);
+    const imageInput = await window.IFChatImages?.prepare(history, options.currentMessageId);
+    const request = requestFor(profile, history, prompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048, imageInput);
     const controller = new AbortController();
     let timedOut = false;
     const cancel = () => controller.abort();
@@ -84,15 +95,28 @@
     options.signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     try {
+      window.IFChatImages?.apply(request, profile.provider, imageInput);
+      if (options.onUpdate) window.IFChatStream.configure(request, profile.provider);
       turn?.setSignal?.(controller.signal);
       if (turn?.tools.length) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
       const parts = [];
+      const thoughts = [];
+      let imageFallback = false;
       for (let round = 0; round < 5; round++) {
         if (controller.signal.aborted) throw Error('Stopped.');
-        const response = await fetch(request.url, {
+        let response = await fetch(request.url, {
           method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
           signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
         });
+        if (!response.ok && imageInput?.images.length && !imageFallback && await window.IFChatImages.rejected(response)) {
+          imageFallback = true;
+          window.IFChatImages.apply(request, profile.provider, imageInput, true);
+          if (controller.signal.aborted) throw Error('Stopped.');
+          response = await fetch(request.url, {
+            method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
+            signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
+          });
+        }
         if (!response.ok) {
           const reason = response.status === 401 || response.status === 403 ? 'Check the key and model access.'
             : response.status === 429 ? 'Rate or balance limit reached. Retry when ready.'
@@ -101,8 +125,11 @@
           throw Error(`API request failed (HTTP ${response.status}). ${reason}`);
         }
         let data;
-        try { data = await response.json(); }
-        catch { throw Error('The API returned an unreadable response. Check the API base URL.'); }
+        data = window.IFChatStream ? await window.IFChatStream.read(response, profile.provider, update => {
+          guardText(update.text);
+          options.onUpdate?.({text: [...parts, update.text].filter(Boolean).join('\n\n'),
+            thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n')});
+        }, controller.signal) : await response.json();
         if (controller.signal.aborted) throw Error('Stopped.');
         const calls = turn ? window.IFChatToolProtocol.calls(profile.provider, data) : [];
         let reply;
@@ -112,7 +139,9 @@
           reply = {text: '', truncated: false};
         }
         if (reply.text) parts.push(guardText(reply.text));
-        if (!calls.length) return {...reply, text: parts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
+        const thinking = window.IFChatStream?.texts(profile.provider, data).thinking;
+        if (thinking) thoughts.push(thinking);
+        if (!calls.length) return {...reply, text: parts.join('\n\n'), thinking: thoughts.join('\n\n'), ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
         if (round === 4) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
         const results = [];
         for (const call of calls) {
