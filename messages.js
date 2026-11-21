@@ -411,5 +411,5 @@
     root.addEventListener('click', onClick);
   }
 
-  window.IFMessages = { mount, unmount, back, updateGreeting };
+  window.IFMessages = {mount, unmount, back, updateGreeting, isReplying: id => pending.has(id) || saving.has(id)};
 })();

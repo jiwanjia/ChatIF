@@ -47,7 +47,7 @@
   }
   function markup(contact) {
     if (contact) return `<section class="contacts-paper conversation-files"><span class="contacts-section-label">CONVERSATION</span><button type="button" class="contacts-file-action" data-conversation-export><span aria-hidden="true">↓</span> Export conversation</button><p class="contacts-file-note">JSON includes this contact’s name and messages only, without API settings, prompts or photos. Sticker references are included; their images stay on this device.</p><p class="conversation-file-status" role="status"></p></section>`;
-    return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Each conversation becomes a new contact, even if the name already exists. Existing conversations stay as they are. Set API connections and personality separately.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
+    return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Choose a new or existing companion for each conversation. Imported messages are appended; existing history and companion settings are kept. Confirmed duplicates are skipped.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
   }
   function bind(panel, contact, onImported) {
     const status = panel.querySelector('.conversation-file-status');
@@ -81,11 +81,14 @@
     });
     panel.querySelector('[data-import-confirm]')?.addEventListener('click', () => {
       if (!pending) return;
-      const conversations = pending;
-      pending = undefined;
-      preview.hidden = true;
-      store.importConversations(conversations);
-      onImported(store.notice() || `Imported ${conversations.length} conversation(s) as new contacts. Existing conversations are kept.`);
+      try {
+        const targets = [...preview.querySelectorAll('[data-import-target]')].map(select => select.value);
+        const result = store.importConversations(pending, targets);
+        if (!result) { status.textContent = store.notice(); return; }
+        pending = undefined;
+        preview.hidden = true;
+        onImported(`Added ${result.added} message(s) · ${result.skipped} duplicate(s) skipped · ${result.created} new companion(s).`);
+      } catch (error) { status.textContent = error.message; }
     });
     panel.querySelector('[data-conversation-import]')?.addEventListener('change', async event => {
       const file = event.target.files[0];
@@ -103,13 +106,34 @@
         if (!status.isConnected || current !== revision) return;
         pending = conversations;
         const summary = panel.querySelector('.conversation-import-summary');
+        const contacts = store.list();
         summary.replaceChildren(...conversations.map(item => {
           const row = document.createElement('li');
           const name = document.createElement('strong');
           name.textContent = item.name;
           const count = document.createElement('span');
           count.textContent = `${item.messages.length} ${item.messages.length === 1 ? 'message' : 'messages'}`;
-          row.append(name, count);
+          const heading = document.createElement('div');
+          heading.className = 'conversation-import-heading';
+          heading.append(name, count);
+          const label = document.createElement('label');
+          label.className = 'conversation-import-target';
+          label.textContent = 'Import into';
+          const select = document.createElement('select');
+          select.dataset.importTarget = '';
+          select.setAttribute('aria-label', `Import ${item.name} into`);
+          const option = document.createElement('option');
+          option.value = '';
+          option.textContent = 'New companion';
+          select.append(option);
+          for (const [index, profile] of contacts.entries()) {
+            const option = document.createElement('option');
+            option.value = profile.id;
+            option.textContent = `${profile.name} · ${index + 1}`;
+            select.append(option);
+          }
+          label.append(select);
+          row.append(heading, label);
           return row;
         }));
         preview.hidden = false;

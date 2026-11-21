@@ -7,11 +7,12 @@ function context() {
   const saved = new Map();
   const window = {};
   let id = 0;
+  let failWrites = false;
   const runtime = vm.createContext({ window, crypto: { randomUUID: () => `fixture-${++id}` }, localStorage: {
-    getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value)
+    getItem: key => saved.get(key) || null, setItem: (key, value) => { if (failWrites) throw Error('Full'); saved.set(key, value); }
   } });
   for (const name of ['contacts-store.js', 'conversation-files.js']) vm.runInContext(fs.readFileSync(name, 'utf8'), runtime);
-  return { store: window.IFContactsStore, validate: window.IFConversationFiles.validate, saved };
+  return {store: window.IFContactsStore, validate: window.IFConversationFiles.validate, saved, window, fail: value => { failWrites = value; }};
 }
 
 test('conversation roundtrip preserves names/messages without exporting profile settings', () => {
@@ -64,4 +65,83 @@ test('contact export contains only the requested contact even when names match',
   assert.equal(exported.length, 1);
   assert.equal(exported[0].messages[0].text, 'Second history');
   assert.equal(store.exportConversations('missing-id').length, 0);
+});
+
+test('existing target keeps all settings and drafts, skips verified duplicates, and remaps imported quotes', () => {
+  const {store, validate} = context();
+  const contact = store.save({name: 'Friend', prompt: 'Keep this prompt', model: 'keep-model', baseUrl: 'https://keep.test',
+    voiceId: 'keep-voice', toolSettings: {stickers: false}, avatar: 'data:image/png;base64,aA=='});
+  store.saveDraft(contact.id, 'Keep my draft');
+  store.append(contact.id, {from: 'them', text: 'First', time: '12:00', thinking: 'Saved thinking'});
+  store.append(contact.id, {from: 'me', text: 'Second', time: '12:01'});
+  const original = store.thread(contact.id);
+  const conversation = {name: 'Different imported name', messages: [original[0],
+    {id: 'incoming', from: 'me', text: 'Imported answer', time: '12:02', quoteIndex: 0}]};
+  const incoming = validate({format: 'if-conversations', version: 1, conversations: [conversation]});
+  const result = store.importConversations(incoming, [contact.id]);
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.created, 0);
+  assert.deepEqual(store.get(contact.id), contact);
+  assert.equal(store.draft(contact.id), 'Keep my draft');
+  assert.equal(store.thread(contact.id).length, 3);
+  assert.equal(store.thread(contact.id)[2].quoteIndex, 0);
+  assert.deepEqual(store.thread(contact.id).slice(0, 2), original);
+  const again = store.importConversations(incoming, [contact.id]);
+  assert.equal(again.added, 0);
+  assert.equal(again.skipped, 2);
+  assert.equal(store.thread(contact.id).length, 3);
+});
+
+test('per-conversation destinations support shared existing targets and new companions; ID-less messages are preserved', () => {
+  const {store} = context();
+  const contact = store.save({name: 'Same name'});
+  const legacy = {from: 'me', text: 'Hello', time: ''};
+  store.append(contact.id, legacy);
+  const result = store.importConversations([
+    {name: 'Same name', messages: [legacy, {from: 'them', text: 'Reply', time: '', quoteIndex: 0}]},
+    {name: 'Another file section', messages: [{id: 'new-id', from: 'them', text: 'Third', time: ''}]},
+    {name: 'Same name', messages: [legacy]}
+  ], [contact.id, contact.id, '']);
+  assert.equal(result.created, 1);
+  assert.equal(result.added, 4);
+  assert.equal(store.list().length, 2);
+  const history = store.thread(contact.id);
+  assert.equal(history.length, 4);
+  assert.equal(history[2].quoteIndex, 1);
+  assert.equal(store.thread(store.list()[1].id).length, 1);
+});
+
+test('conflicting IDs, stale targets and busy companions reject the entire batch without writes', () => {
+  const {store, saved, window} = context();
+  const contact = store.save({name: 'Friend'});
+  store.append(contact.id, {id: 'shared-id', from: 'them', text: 'Original', time: ''});
+  const before = saved.get('if-contacts-v1');
+  const conversations = [{name: 'New', messages: []},
+    {name: 'Old', messages: [{id: 'shared-id', from: 'them', text: 'Changed', time: ''}]}];
+  assert.throws(() => store.importConversations(conversations, ['', contact.id]), /conflicting copy/);
+  assert.throws(() => store.importConversations(conversations, ['', 'missing']), /unavailable/);
+  assert.throws(() => store.importConversations(conversations, ['']), /every conversation/);
+  window.IFMessages = {isReplying: () => true};
+  assert.throws(() => store.importConversations(conversations, ['', contact.id]), /Finish or stop/);
+  assert.equal(saved.get('if-contacts-v1'), before);
+  assert.equal(store.list().length, 1);
+  assert.equal(store.thread(contact.id)[0].text, 'Original');
+});
+
+test('storage failure rolls back new contacts and appended history; retry commits once', () => {
+  const {store, saved, fail} = context();
+  const contact = store.save({name: 'Friend'});
+  store.append(contact.id, {from: 'me', text: 'Original', time: ''});
+  const before = saved.get('if-contacts-v1');
+  const conversations = [{name: 'Existing', messages: [{id: 'append', from: 'them', text: 'Append', time: ''}]}, {name: 'New', messages: []}];
+  fail(true);
+  assert.equal(store.importConversations(conversations, [contact.id, '']), false);
+  assert.equal(store.list().length, 1);
+  assert.equal(store.thread(contact.id).length, 1);
+  assert.equal(saved.get('if-contacts-v1'), before);
+  fail(false);
+  assert.equal(store.importConversations(conversations, [contact.id, '']).added, 1);
+  assert.equal(store.list().length, 2);
+  assert.equal(store.thread(contact.id).length, 2);
 });

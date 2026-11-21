@@ -83,6 +83,66 @@
     if (group) group.lastRoundMessageCount = previousCount;
     return false;
   }
+  function canonical(value) {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+    return value;
+  }
+  function messageContent(message) {
+    return JSON.stringify(canonical({from: message.from, text: message.text, time: message.time,
+      createdAt: message.createdAt || '', thinking: message.thinking || '', author: message.author || '',
+      quoteIndex: message.quoteIndex ?? null, stickers: message.stickers || [], files: message.files || []}));
+  }
+  function appendImported(history, incoming, counts) {
+    const merged = [...history];
+    const positions = new Map();
+    const importedPositions = [];
+    merged.forEach((message, index) => {
+      if (message.id) positions.set(message.id, [...(positions.get(message.id) || []), index]);
+    });
+    for (const original of incoming) {
+      const message = clone(original);
+      if (Number.isInteger(message.quoteIndex)) message.quoteIndex = importedPositions[message.quoteIndex];
+      const candidates = message.id ? positions.get(message.id) : null;
+      if (candidates) {
+        const match = candidates.find(index => messageContent(merged[index]) === messageContent(message));
+        if (match === undefined) throw Error('This file contains a conflicting copy of a saved message. Nothing was imported.');
+        importedPositions.push(match);
+        counts.skipped++;
+        continue;
+      }
+      importedPositions.push(merged.length);
+      if (message.id) positions.set(message.id, [merged.length]);
+      merged.push(message);
+      counts.added++;
+    }
+    return merged;
+  }
+  function importConversations(conversations, targets = conversations.map(() => '')) {
+    if (!Array.isArray(targets) || targets.length !== conversations.length || targets.some(id => typeof id !== 'string')) throw Error('Choose an import destination for every conversation.');
+    const previous = state;
+    const next = {...state, contacts: [...state.contacts], threads: {...state.threads}, drafts: {...state.drafts}};
+    const counts = {created: 0, added: 0, skipped: 0};
+    conversations.forEach((conversation, index) => {
+      let id = targets[index];
+      if (id) {
+        if (!state.contacts.some(contact => contact.id === id)) throw Error('The selected companion is unavailable. Choose another destination.');
+        if (window.IFMessages?.isReplying?.(id)) throw Error('Finish or stop this companion’s reply before importing. Nothing was imported.');
+      } else {
+        id = crypto.randomUUID();
+        next.contacts.push({id, name: conversation.name, caption: 'Imported conversation', avatar: '', prompt: '', useGlobal: false,
+          provider: 'compatible', baseUrl: '', model: '', custom: true, portrait: 'chat-portrait-custom'});
+        next.threads[id] = [];
+        next.drafts[id] = '';
+        counts.created++;
+      }
+      next.threads[id] = appendImported(next.threads[id] || [], conversation.messages, counts);
+    });
+    state = next;
+    if (persist()) return counts;
+    state = previous;
+    return false;
+  }
   window.IFContactsStore = {
     list: () => clone(state.contacts), get: id => clone(state.contacts.find(item => item.id === id) || null),
     completeGroupRound(id) {
@@ -94,18 +154,7 @@
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
-    importConversations(conversations) {
-      const imported = conversations.map(conversation => ({
-        id: crypto.randomUUID(), name: conversation.name, caption: 'Imported conversation', avatar: '', prompt: '', useGlobal: false,
-        provider: 'compatible', baseUrl: '', model: '', custom: true, portrait: 'chat-portrait-custom', messages: clone(conversation.messages)
-      }));
-      for (const { messages, ...contact } of imported) {
-        state.contacts.push(contact);
-        state.threads[contact.id] = messages;
-        state.drafts[contact.id] = '';
-      }
-      return persist();
-    },
+    importConversations,
     global: () => state.globalPrompt,
     saveGlobal(text) { state.globalPrompt = text.slice(0, 20000); return persist(); },
     draft: id => state.drafts[id] || '',

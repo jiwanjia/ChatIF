@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Import destination choice · 0.7.8-test (current)
+
+当前测试包：[月月版 0.7.8](.tmp/android/IF-0.7.8-personal-test.apk)。以后默认只打包personal；general在月月明确要求时才打。现有`android/build-test.ps1`默认personal，可按明确需求传`-Audience general`或`-Audience both`，原工具链/包名/签名保持。
+
+Contacts → Import conversations选文件后，每段对话都有**Import into**选择框：默认**New companion**，也可选择已有小机。同名不会自动关联；选择已有小机后追加消息，保留原历史、头像、提示词、API/Voice/工具配置、草稿与Key。确认前不写入，取消保持原记录。
+
+仅同消息ID且完整内容一致时跳过重复；引用随追加/跳过位置调整。旧记录没有消息ID时按原顺序追加，不根据相同文字猜测重复。同ID内容冲突会保留原记录并提示整批未导入，保存失败同样回滚；目标小机仍在回复时先结束或Stop再导入。文件和表情继续只带原引用，不额外迁移实体。JSON格式与旧版兼容，详见[本轮计划](docs/2026-11-21-import-contact-choice.md)。
+
 ## Streaming and current stickers · 0.7.7-test (current)
 
 当前测试包：[月月版 0.7.7](.tmp/android/IF-0.7.7-personal-test.apk) · [通用版 0.7.7](.tmp/android/IF-0.7.7-general-test.apk)。沿各自原包名/签名覆盖安装，旧包保留；下方为历史版本说明。
