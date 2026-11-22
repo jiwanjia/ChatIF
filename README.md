@@ -2,6 +2,10 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 0.7.14-test · both Android editions
+
+At Yueyue's request, the previously unpackaged Notes/collections refinements and Settings API manager are now included in both test APKs: [Personal](.tmp/android/IF-0.7.14-personal-test.apk) · [General](.tmp/android/IF-0.7.14-general-test.apk). Version code 24; existing package IDs and signing certificates retained. Offline build and exact runtime-asset checks passed (139 Personal / 130 General), including General private-asset exclusion. These packaging results supersede the earlier source-only status below. Real provider/CORS, Android interaction and long-storage limits still need device testing. [Package evidence](docs/2026-11-22-package-0.7.14.md).
+
 ## API connections in Settings · source preview (not packaged)
 
 Settings → API connections now manages named chat connections. Add a name, API type, base URL and key, click Fetch models, search/select a returned model and Save connection. OpenRouter and Anthropic have URL shortcuts; DeepSeek uses Compatible API with its existing URL/key, and Gemini remains supported. Model directory availability and browser access depend on the platform; the manual Model ID fallback stays collapsed. Fetch models only retrieves the directory and sends no chat or connection-test message.
