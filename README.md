@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## API connections in Settings · source preview (not packaged)
+
+Settings → API connections now manages named chat connections. Add a name, API type, base URL and key, click Fetch models, search/select a returned model and Save connection. OpenRouter and Anthropic have URL shortcuts; DeepSeek uses Compatible API with its existing URL/key, and Gemini remains supported. Model directory availability and browser access depend on the platform; the manual Model ID fallback stays collapsed. Fetch models only retrieves the directory and sends no chat or connection-test message.
+
+Contacts → API connection → Saved API connection applies the selected URL/model/key and hides the original manual fields and Check connection. Save the contact directly; no repeat setup or automatic Check is needed. Choose Enter connection manually to use the original form. Connections are copied to each contact as before; editing/deleting a Settings preset does not automatically change existing contacts. Managed accounts with the same URL/model keep distinct names and keys. Profile auto-save cannot overwrite a named connection. Keys remain separate from metadata and conversation exports. Delete profile remains available from the contact card, introduced in 0.7.12.
+
+14 focused Node tests and isolated 390/320 Chromium flows passed, covering searchable model selection, Contacts reuse without a network Check, stale request cancellation, edit/delete and storage failure handling. Provider requests were mocked; real keys/CORS and Android remain unverified. No APK/version change. [Scope, official directory references and evidence](docs/2026-11-22-api-settings.md).
+
 ## Notes and saved moments · source preview (not packaged)
 
 This section supersedes the Notes behavior described for the installed 0.7.13 test package below. Notes now has bottom Companion / My notes tabs. Companion notebooks stay scoped to their author; My notes includes private notes and saved original excerpts from all private chats and groups. Long-press a message → Save to collection to choose a continuous range and add a private annotation. Human notes are excluded from model notebook search/read and automatic excerpts, including existing human notes.

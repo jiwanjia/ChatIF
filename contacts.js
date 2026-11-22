@@ -14,6 +14,7 @@
     if (screen === 'global') globalDraft = root.querySelector('[name="globalPrompt"]').value;
     if (screen !== 'edit') return;
     const form = new FormData(root.querySelector('form'));
+    draft.apiPreset = form.get('modelPreset') || '';
     for (const name of ['name', 'caption', 'prompt', 'provider', 'baseUrl', 'model', 'voiceProvider', 'voiceBaseUrl', 'voiceId', 'voiceModel', 'voiceAsrModel']) draft[name] = form.get(name);
     draft.useGlobal = form.has('useGlobal');
     try { draft.toolSettings = window.IFProfileTools.capture(form, draft.id); } catch { /* Submit reports invalid settings. */ }
@@ -23,6 +24,10 @@
   function render() {
     if (!root) return;
     modelRequest?.abort();
+    if (screen === 'edit' && draft.apiPreset) {
+      try { window.IFModelPresets.get(draft.apiPreset); }
+      catch { draft.apiPreset = ''; }
+    }
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
     if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
     if (screen === 'edit') root.querySelector('[name="voiceApiKey"]').value = voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(draft.id);
@@ -155,7 +160,7 @@
         window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
       } catch (error) { draft.id = selected; status(error.message); return; }
       let presetWarning = '';
-      try { if (!store.notice()) window.IFModelPresets.save(contact, window.IFChatAPI.key(selected)); }
+      try { if (!store.notice() && !draft.apiPreset) window.IFModelPresets.save(contact, window.IFChatAPI.key(selected)); }
       catch { presetWarning = 'Profile saved; the model preset could not be saved.'; }
       if (!draft.id && voiceSessions.has('new')) { voiceSessions.set(selected, voiceSessions.get('new')); voiceSessions.delete('new'); }
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
@@ -165,13 +170,20 @@
     screen = selected ? 'detail' : 'list'; render(); status(store.notice() || 'Saved on this device.');
   }
   function onChange(event) {
-    if (event.target.name === 'modelPreset' && event.target.value) {
+    if (event.target.name === 'modelPreset') {
       try {
-        const preset = window.IFModelPresets.get(event.target.value);
-        for (const name of ['provider', 'baseUrl', 'model']) root.querySelector(`[name=${name}]`).value = preset[name];
-        root.querySelector('[name=apiKey]').value = preset.key;
+        const id = event.target.value;
+        if (id) {
+          const preset = window.IFModelPresets.get(id);
+          for (const name of ['provider', 'baseUrl', 'model']) root.querySelector(`[name=${name}]`).value = preset[name];
+          root.querySelector('[name=apiKey]').value = preset.key;
+        }
         onInput({target: root.querySelector('[name=provider]')});
-        status('Model preset applied. Save this profile to keep it.');
+        root.querySelector('[data-manual-connection]').hidden = !!id;
+        const ready = root.querySelector('.contacts-preset-ready');
+        ready.hidden = !id;
+        ready.textContent = `Ready · ${draft.model} · Save this contact to use it.`;
+        status(id ? 'Saved connection selected. Save this contact; no connection check needed.' : 'Manual connection settings are available below.');
       } catch (error) { status(error.message); }
     }
     if (event.target.name === 'availableModel' && event.target.value) {

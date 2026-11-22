@@ -1,0 +1,136 @@
+﻿/* Settings owns named API connections; Contacts takes an explicit copy. */
+(() => {
+  let panel, page, draft, request, binding;
+  let models = [];
+  let settingsScroll = 0;
+  const presets = () => window.IFModelPresets;
+  const esc = value => window.IFContactsView.escape(value);
+  function markup() {
+    return '<section class="settings-api-entry"><button type="button" data-api-open><span class="api-entry-icon" aria-hidden="true">⌘</span><span><strong>API connections</strong><small>Save once. Choose in Contacts.</small></span><b aria-hidden="true">›</b></button></section><section class="api-settings-page" hidden aria-label="API connections"></section>';
+  }
+  function status(text) { const node = page?.querySelector('.api-manager-status'); if (node) node.textContent = text; }
+  function cancelRequest() { request?.abort(); request = undefined; }
+  function showList(message = '') {
+    cancelRequest(); draft = undefined; models = [];
+    try {
+      const connections = presets().list();
+      page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><button type="button" class="api-manager-primary" data-api-add>＋ Add connection</button><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${esc(item.model)}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Contacts keep a copy of the connection you choose; edits here apply when you select it again.</p><p class="api-manager-status" role="status"></p>`;
+      status(message);
+    } catch (error) { page.innerHTML = '<button type="button" data-api-back>‹ Settings</button><p class="api-manager-status" role="status"></p>'; status(error.message); }
+  }
+  function field(label, name, value, attributes = '') {
+    return `<label class="api-manager-field"><span>${label}</span><input name="${name}" value="${esc(value || '')}" ${attributes}></label>`;
+  }
+  function edit(id) {
+    cancelRequest();
+    try {
+      const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: ''};
+      draft = {...connection}; models = connection.model ? [connection.model] : [];
+      page.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
+        <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
+        <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API Key · stored on this device', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p><button type="button" class="api-manager-secondary" data-api-fetch>Fetch models <span>↓</span></button><p class="api-model-status" role="status">Retrieves this platform’s model list. No chat or test message is sent.</p></section>
+        <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID · fallback', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
+        <p class="api-manager-status" role="status"></p><button type="submit" class="api-manager-primary">Save connection</button>${id ? '<button type="button" class="api-manager-delete" data-api-delete>Delete connection</button>' : ''}</form>`;
+      page.querySelector('[name=connectionKey]').value = draft.key;
+      populateModels(); panel.scrollTop = 0;
+    } catch (error) { status(error.message); }
+  }
+  function capture() {
+    if (!draft || !page) return;
+    draft.name = page.querySelector('[name=connectionName]').value;
+    draft.provider = page.querySelector('[name=connectionProvider]').value;
+    draft.baseUrl = page.querySelector('[name=connectionUrl]').value;
+    draft.key = page.querySelector('[name=connectionKey]').value;
+    draft.model = page.querySelector('[name=connectionModel]').value;
+  }
+  function populateModels() {
+    const query = page.querySelector('[name=modelSearch]').value.trim().toLocaleLowerCase();
+    const filtered = models.filter(model => model.toLocaleLowerCase().includes(query));
+    // A search hides options, never the user's selected model.
+    const options = [...new Set([...(draft.model ? [draft.model] : []), ...filtered])];
+    const select = page.querySelector('[name=connectionModel]');
+    select.replaceChildren(new Option(models.length ? 'Choose a model' : 'Fetch models to choose', ''), ...options.map(model => new Option(model, model)));
+    select.value = draft.model;
+    page.querySelector('.api-selected-model').textContent = draft.model ? `Selected · ${draft.model}` : `${filtered.length} models · choose one above`;
+  }
+  async function fetchModels() {
+    capture(); cancelRequest();
+    const current = draft;
+    const controller = new AbortController(); request = controller;
+    const node = page.querySelector('.api-model-status');
+    const button = page.querySelector('[data-api-fetch]');
+    button.disabled = true; node.textContent = 'Fetching available models…';
+    try {
+      const result = await presets().models({...current}, current.key, controller.signal);
+      if (controller.signal.aborted || current !== draft || !node.isConnected) return;
+      models = result;
+      if (!models.includes(draft.model)) draft.model = '';
+      populateModels();
+      node.textContent = result.length ? `${result.length} models found. Search and choose below.` : 'No chat models returned. You can use the manual fallback.';
+      page.querySelector('[name=modelSearch]').focus({preventScroll: true});
+    } catch (error) { if (!controller.signal.aborted && node.isConnected) node.textContent = error.message; }
+    finally { if (node.isConnected && request === controller) button.disabled = false; }
+  }
+  function input(event) {
+    if (!draft) return;
+    if (event.target.name === 'modelSearch') { populateModels(); return; }
+    capture();
+    if (['connectionProvider', 'connectionUrl', 'connectionKey'].includes(event.target.name)) {
+      cancelRequest(); models = []; draft.model = '';
+      page.querySelector('[name=manualModel]').value = '';
+      page.querySelector('[data-api-fetch]').disabled = false;
+      page.querySelector('.api-model-status').textContent = 'Connection changed. Fetch models for these values.';
+      populateModels();
+    }
+    if (event.target.name === 'manualModel') {
+      draft.model = event.target.value.trim(); populateModels();
+    }
+    if (event.target.name === 'connectionModel') populateModels();
+  }
+  function click(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-api-open')) {
+      settingsScroll = panel.scrollTop; panel.classList.add('api-page-open'); page.hidden = false; showList(); panel.scrollTop = 0;
+    } else if (button.hasAttribute('data-api-back')) back();
+    else if (button.hasAttribute('data-api-add')) edit();
+    else if (button.dataset.apiEdit) edit(button.dataset.apiEdit);
+    else if (button.hasAttribute('data-api-cancel')) { showList(); panel.scrollTop = 0; }
+    else if (button.hasAttribute('data-api-fetch')) fetchModels();
+    else if (button.dataset.apiPlatform) {
+      const anthropic = button.dataset.apiPlatform === 'anthropic';
+      page.querySelector('[name=connectionProvider]').value = anthropic ? 'anthropic' : 'compatible';
+      page.querySelector('[name=connectionUrl]').value = anthropic ? 'https://api.anthropic.com/v1' : 'https://openrouter.ai/api/v1';
+      if (!page.querySelector('[name=connectionName]').value.trim()) page.querySelector('[name=connectionName]').value = anthropic ? 'My Anthropic' : 'My OpenRouter';
+      // A platform change must never send a previously entered key to a different host.
+      page.querySelector('[name=connectionKey]').value = '';
+      input({target: page.querySelector('[name=connectionUrl]')});
+    } else if (button.hasAttribute('data-api-delete')) {
+      if (!window.confirm('Delete this saved connection? Existing contacts keep their own connection copies.')) return;
+      try { presets().removeConnection(draft.id); showList('Connection deleted.'); }
+      catch (error) { showList(error.message); }
+    }
+  }
+  function submit(event) {
+    if (!event.target.matches('.api-manager-form')) return;
+    event.preventDefault(); capture(); cancelRequest();
+    try { presets().saveConnection(draft, draft.key); showList('Connection saved. Choose it in Contacts → API connection.'); panel.scrollTop = 0; }
+    catch (error) { status(error.message); }
+  }
+  function back() {
+    if (!panel?.classList.contains('api-page-open')) return false;
+    cancelRequest();
+    if (draft) { showList(); panel.scrollTop = 0; }
+    else { page.hidden = true; page.replaceChildren(); panel.classList.remove('api-page-open'); panel.scrollTop = settingsScroll; panel.querySelector('[data-api-open]').focus({preventScroll: true}); }
+    return true;
+  }
+  function unmount() { cancelRequest(); binding?.abort(); panel?.classList.remove('api-page-open'); panel = page = draft = undefined; models = []; }
+  function bind(container) {
+    unmount(); panel = container; page = panel.querySelector('.api-settings-page'); binding = new AbortController();
+    panel.addEventListener('click', click, {signal: binding.signal});
+    panel.addEventListener('input', input, {signal: binding.signal});
+    panel.addEventListener('change', input, {signal: binding.signal});
+    panel.addEventListener('submit', submit, {signal: binding.signal});
+  }
+  window.IFAPISettings = {markup, bind, back, unmount};
+})();

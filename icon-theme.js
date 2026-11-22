@@ -24,6 +24,7 @@
     return `<p class="eyebrow">MAKE IT YOURS</p>
       <h2>Settings</h2>
       <p class="panel-subtitle">A little space, just the way you like it.</p>
+      ${window.IFAPISettings.markup()}
       ${window.IFOurProfiles.markup()}
       ${window.IFAppearance.markup()}
       <fieldset class="icon-theme-picker">
@@ -46,6 +47,7 @@
   }
 
   function bindIconThemeSettings(panel, room) {
+    window.IFAPISettings.bind(panel);
     window.IFOurProfiles.bind(panel);
     window.IFAppearance.bind(panel);
     const choices = panel.querySelectorAll('input[name="icon-theme"]');

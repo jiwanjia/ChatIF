@@ -10,12 +10,45 @@
     if (!profile.baseUrl?.trim() || !profile.model?.trim()) return;
     const saved = list();
     const connection = {provider: profile.provider, baseUrl: profile.baseUrl.trim().replace(/\/+$/, ''), model: profile.model.trim()};
-    const previous = saved.find(item => item.provider === connection.provider && item.baseUrl === connection.baseUrl && item.model === connection.model);
+    const previous = saved.find(item => !item.managed && item.provider === connection.provider && item.baseUrl === connection.baseUrl && item.model === connection.model);
     const id = previous?.id || crypto.randomUUID();
     const previousKey = window.IFCredentials.get('model', id);
     window.IFCredentials.set('model', id, key);
     try { localStorage.setItem(storageKey, JSON.stringify([...saved.filter(item => item.id !== id), {id, ...connection}])); }
     catch (error) { window.IFCredentials.set('model', id, previousKey); throw error; }
+  }
+  function saveConnection(connection, key) {
+    const saved = list();
+    const previous = connection.id ? saved.find(item => item.id === connection.id) : null;
+    if (connection.id && !previous) throw Error('This saved connection is unavailable.');
+    const name = String(connection.name || '').trim();
+    const baseUrl = String(connection.baseUrl || '').trim().replace(/\/+$/, '');
+    const model = String(connection.model || '').trim();
+    if (!name || name.length > 60) throw Error('Give this connection a name up to 60 characters.');
+    if (!model || model.length > 150) throw Error('Choose a model from the list first.');
+    if (!key?.trim()) throw Error('Enter an API key before saving this connection.');
+    let url;
+    try { url = new URL(baseUrl); } catch { throw Error('Enter a valid API base URL.'); }
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (baseUrl.length > 500 || (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) throw Error('Use an HTTPS base URL without credentials, query or fragment.');
+    if (!['compatible', 'anthropic', 'gemini'].includes(connection.provider)) throw Error('Choose a supported API type.');
+    const record = {id: previous?.id || crypto.randomUUID(), name, provider: connection.provider, baseUrl, model, managed: true};
+    const previousKey = window.IFCredentials.get('model', record.id);
+    window.IFCredentials.set('model', record.id, key);
+    try { localStorage.setItem(storageKey, JSON.stringify([...saved.filter(item => item.id !== record.id), record])); }
+    catch {
+      try { window.IFCredentials.set('model', record.id, previousKey); }
+      catch { throw Error('Connection could not be saved and its previous key could not be restored. Check it before using this preset.'); }
+      throw Error('Connection could not be saved. The previous connection and key are kept.');
+    }
+    return {...record};
+  }
+  function removeConnection(id) {
+    const saved = list();
+    if (!saved.some(item => item.id === id)) throw Error('This saved connection is unavailable.');
+    localStorage.setItem(storageKey, JSON.stringify(saved.filter(item => item.id !== id)));
+    try { window.IFCredentials.set('model', id, ''); }
+    catch { throw Error('Connection removed, but its device-local key could not be cleared. Existing contacts keep their own connection copies.'); }
   }
   function available() {
     const presets = list();
@@ -33,10 +66,10 @@
     const key = id.startsWith('contact:') ? window.IFCredentials.get('chat', id.slice(8)) : window.IFCredentials.get('model', id);
     return {...preset, key};
   }
-  function markup(escape) {
+  function markup(escape, selected = '') {
     let presets;
     try { presets = available(); } catch { return '<p role="status">Saved model presets could not be read.</p>'; }
-    return `<label class="contacts-field"><span>Model preset</span><select name="modelPreset"><option value="">Choose a saved connection</option>${presets.map(item => `<option value="${escape(item.id)}">${escape(item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-footnote">Saved model connections are added here automatically. Applying one copies its connection and saved key only.</p>`;
+    return `<label class="contacts-field"><span>Saved API connection</span><select name="modelPreset"><option value="">Enter connection manually</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.name ? item.model : item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Add a connection in Settings → API connections, then choose it here. No repeated setup or connection check needed.</p><p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Connection selected. Save this contact to use it.</p>`;
   }
   async function models(profile, key, signal) {
     if (!key?.trim()) throw Error('Enter the API key before fetching models.');
@@ -85,5 +118,5 @@
       signal?.removeEventListener('abort', cancel);
     }
   }
-  window.IFModelPresets = {save, get, markup, models};
+  window.IFModelPresets = {save, get, markup, models, list, saveConnection, removeConnection};
 })();

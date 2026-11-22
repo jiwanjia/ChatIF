@@ -84,6 +84,7 @@ const previews = {
 };
 
 function openApp(button) {
+  window.IFAPISettings.unmount();
   window.IFOurProfiles.leave();
   window.IFAppearance.leave();
   window.IFContacts.unmount();
@@ -122,6 +123,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFAPISettings.unmount();
   window.IFNotebook.unmount();
   window.IFOurProfiles.leave();
   window.IFAppearance.leave();
@@ -174,6 +176,7 @@ backButton.addEventListener('click', closeApp);
 document.querySelectorAll('[data-app]').forEach(button => button.addEventListener('click', () => openApp(button)));
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || room.dataset.phase !== 'open') return;
+  if (!appPanel.hidden && appPanel.dataset.app === 'settings' && window.IFAPISettings.back()) return;
   if (!appPanel.hidden && appPanel.dataset.app === 'contacts' && window.IFContacts.back()) return;
   if (!appPanel.hidden && appPanel.dataset.app === 'messages' && window.IFMessages.back()) return;
   if (!appPanel.hidden) closeApp();
