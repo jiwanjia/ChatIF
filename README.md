@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 0.7.15-test · both Android editions
+
+The in-chat note selector and one-tap message hearts are now packaged at Yueyue's request: [Personal](.tmp/android/IF-0.7.15-personal-test.apk) · [General](.tmp/android/IF-0.7.15-general-test.apk). Version code 25; original package IDs and signing certificates retained. This delivery supersedes the source-only status of the in-chat notes section below; 0.7.14 remains the older package.
+
+Offline builds, exact current-source assets (142 Personal / 133 General), entry dependencies, General private-asset exclusion and certificate equality against 0.7.14 passed. Prior 30 related tests and 390/320 UI evidence are retained without repeating them. Android gestures/upgrade and real API behavior still need device testing. [Package evidence](docs/2026-11-22-package-0.7.15.md).
+
 ## In-chat notes and little hearts · source preview
 
 Make a note now selects messages directly in the conversation. Empty circles appear beside each visible message; tap a circle or message to check it. Select all includes earlier, unloaded originals; Recent selects since the last valid automatic compression boundary; Clear starts again. The line at the top of the message scroll area selects from the first visible message through the latest, and individual messages can still be unchecked. Summarize sends only selected text in original order. Groups choose their summary companion in the same toolbar. Paging keeps selection, Cancel restores the unsent draft, and Stop/failure keeps selection for adjustment. No range dialog is opened.
