@@ -44,6 +44,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; 
 @media (max-height:620px) { .entrance-heading { top: 10%; }.entrance-heading .entrance-brand { margin-top: 70px; } }
 .entrance-heading, .entrance-gesture { user-select: none; -webkit-user-select: none; }
 
-[data-edition=public] .room-picture { inset:0; width:100%; height:100%; aspect-ratio:auto; transform:none; }
-[data-edition=public] .room-art { object-fit:cover; }
-[data-edition=public] .window-sky { display:none; }
+[data-custom-background=true] .room-picture { inset:0; width:100%; height:100%; aspect-ratio:auto; transform:none; }
+[data-custom-background=true] .room-art { object-fit:cover; }
+[data-custom-background=true] .window-sky { display:none; }

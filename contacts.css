@@ -108,3 +108,4 @@
 .contacts-usage dl { grid-template-columns:minmax(0,1fr) auto; }
 .contacts-usage dd { text-align:right; overflow-wrap:anywhere; }
 .contacts-usage .contacts-footnote { margin-bottom:0; text-align:left; }
+.contacts-field[data-model-results][hidden] { display: none; }

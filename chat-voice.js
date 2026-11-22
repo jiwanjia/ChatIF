@@ -121,17 +121,46 @@
     } catch (error) { if (current === generation && status.isConnected) status.textContent = error.message; }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
-  async function showMessages(container) {
+  async function showMessages(container, autoIds = []) {
     const current = generation;
+    const queue = [];
     for (const element of container.querySelectorAll('audio[data-voice-file]')) {
       const id = element.dataset.voiceFile;
+      const note = element.closest('.chat-voice-note');
+      const button = note.querySelector('[data-voice-toggle]');
+      const status = note.querySelector('.voice-play-status');
+      const symbol = button.querySelector('.voice-play-symbol');
+      const duration = button.querySelector('.voice-duration');
+      const stopped = () => { symbol.textContent = '▷'; button.setAttribute('aria-label', 'Play voice message'); button.setAttribute('aria-pressed', 'false'); };
+      const play = async () => {
+        for (const other of container.querySelectorAll('audio[data-voice-file]')) if (other !== element) other.pause();
+        try {
+          await element.play();
+          if (current !== generation || !element.isConnected) return;
+          status.textContent = '';
+        } catch { if (element.isConnected) { stopped(); status.textContent = 'Tap to play voice.'; } }
+      };
+      element.onplay = () => { symbol.textContent = 'Ⅱ'; button.setAttribute('aria-label', 'Pause voice message'); button.setAttribute('aria-pressed', 'true'); };
+      element.onpause = stopped;
+      element.onloadedmetadata = element.ontimeupdate = () => {
+        const seconds = Math.floor(Number.isFinite(element.duration) ? element.duration : 0);
+        duration.textContent = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : 'Voice';
+      };
+      button.onclick = () => {
+        queue.length = 0;
+        if (!element.paused) element.pause();
+        else { if (element.ended) element.currentTime = 0; play(); }
+      };
+      element.onended = () => { stopped(); queue.shift()?.(); };
       try {
         const blob = await window.IFFileStore.blob(id);
         if (current !== generation || !element.isConnected) return;
         if (!messageUrls.has(id)) messageUrls.set(id, URL.createObjectURL(blob));
         element.src = messageUrls.get(id);
-      } catch { if (element.isConnected) element.setAttribute('aria-label', 'Voice file unavailable on this device'); }
+        if (autoIds.includes(id) && !document.hidden) queue.push(play);
+      } catch { if (element.isConnected) { button.disabled = true; status.textContent = 'Voice file unavailable on this device.'; } }
     }
+    if (current === generation) queue.shift()?.();
   }
   window.IFChatVoice = {mount, speak, close, showMessages};
 })();

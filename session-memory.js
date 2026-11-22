@@ -94,6 +94,13 @@
     return {matches: matches.slice(offset, offset + 10), next_offset: offset + 10 < matches.length ? offset + 10 : null};
   }
   window.IFSessionMemory = {estimate, prepare, search, saved: (conversationId, profileId) => saved(`${conversationId}:${profileId}`),
+    resetProfile(profileId) {
+      const start = prefix + profileId + ':';
+      for (let index = localStorage.length - 1; index >= 0; index--) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(prefix) && (key.startsWith(start) || key.endsWith(':' + profileId))) localStorage.removeItem(key);
+      }
+    },
     resetConversation(conversationId) {
       const start = prefix + conversationId + ':';
       for (let index = localStorage.length - 1; index >= 0; index--) {

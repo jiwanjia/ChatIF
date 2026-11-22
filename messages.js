@@ -47,7 +47,7 @@
     root.querySelector('.chat-empty').hidden = rows.some(row => !row.hidden);
   }
 
-  function render() {
+  function render(autoVoice = []) {
     if (!root) return;
     window.IFMessageActions.close();
     window.IFStickerPicker.close();
@@ -83,7 +83,7 @@
       window.IFChatResponseView.show(root, contact.id);
       scrollToLatest();
       window.IFStickers.showImages(root);
-      window.IFChatVoice.showMessages(root);
+      window.IFChatVoice.showMessages(root, autoVoice);
       return;
     }
     const contacts = allContacts();
@@ -142,8 +142,14 @@
     root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? outcomes.get(contact.id)?.text || 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? (contact.savedGroup ? 'Group round unfinished. Retry starts a new pass.' : 'Your last message has no reply yet. Retry when ready.') : contact.savedGroup ? (roundComplete ? 'Group round complete.' : 'Companions may reply or stay quiet.') : 'Messages go directly to your configured API.'));
   }
 
+  function newVoiceFiles(id, start) {
+    return store.thread(id).slice(start).filter(message => message.from === 'them')
+      .flatMap(message => (message.files || []).filter(file => file.type.startsWith('audio/')).map(file => file.id));
+  }
+
   async function requestGroupReply(group) {
     if (pending.has(group.id)) return;
+    const startIndex = store.thread(group.id).length;
     const controller = new AbortController();
     pending.set(group.id, controller);
     outcomes.delete(group.id);
@@ -171,11 +177,12 @@
     finally {
       window.IFChatResponseView.clear(root && activeContact === group.id ? root : null, group.id);
       pending.delete(group.id);
-      if (root && activeContact === group.id) render();
+      if (root && activeContact === group.id) render(newVoiceFiles(group.id, startIndex));
     }
   }
   async function requestReply(contact) {
     if (pending.has(contact.id)) return;
+    const startIndex = store.thread(contact.id).length;
     const controller = new AbortController();
     pending.set(contact.id, controller);
     outcomes.delete(contact.id);
@@ -199,7 +206,7 @@
     finally {
       window.IFChatResponseView.clear(root && activeContact === contact.id ? root : null, contact.id);
       pending.delete(contact.id);
-      if (root && activeContact === contact.id) render();
+      if (root && activeContact === contact.id) render(newVoiceFiles(contact.id, startIndex));
     }
   }
 

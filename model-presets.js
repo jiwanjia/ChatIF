@@ -1,0 +1,89 @@
+/* Model connections are reusable; personality and tool permissions never are. */
+(() => {
+  const storageKey = 'if.model-presets.v1';
+  function list() {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (!Array.isArray(saved)) throw Error('Saved model presets could not be read.');
+    return saved;
+  }
+  function save(profile, key) {
+    if (!profile.baseUrl?.trim() || !profile.model?.trim()) return;
+    const saved = list();
+    const connection = {provider: profile.provider, baseUrl: profile.baseUrl.trim().replace(/\/+$/, ''), model: profile.model.trim()};
+    const previous = saved.find(item => item.provider === connection.provider && item.baseUrl === connection.baseUrl && item.model === connection.model);
+    const id = previous?.id || crypto.randomUUID();
+    const previousKey = window.IFCredentials.get('model', id);
+    window.IFCredentials.set('model', id, key);
+    try { localStorage.setItem(storageKey, JSON.stringify([...saved.filter(item => item.id !== id), {id, ...connection}])); }
+    catch (error) { window.IFCredentials.set('model', id, previousKey); throw error; }
+  }
+  function available() {
+    const presets = list();
+    for (const profile of window.IFContactsStore?.list() || []) {
+      if (!profile.baseUrl?.trim() || !profile.model?.trim()) continue;
+      const baseUrl = profile.baseUrl.trim().replace(/\/+$/, '');
+      if (presets.some(item => item.provider === profile.provider && item.baseUrl === baseUrl && item.model === profile.model.trim())) continue;
+      presets.push({id: 'contact:' + profile.id, provider: profile.provider, baseUrl, model: profile.model.trim()});
+    }
+    return presets;
+  }
+  function get(id) {
+    const preset = available().find(item => item.id === id);
+    if (!preset) throw Error('This preset is unavailable.');
+    const key = id.startsWith('contact:') ? window.IFCredentials.get('chat', id.slice(8)) : window.IFCredentials.get('model', id);
+    return {...preset, key};
+  }
+  function markup(escape) {
+    let presets;
+    try { presets = available(); } catch { return '<p role="status">Saved model presets could not be read.</p>'; }
+    return `<label class="contacts-field"><span>Model preset</span><select name="modelPreset"><option value="">Choose a saved connection</option>${presets.map(item => `<option value="${escape(item.id)}">${escape(item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-footnote">Saved model connections are added here automatically. Applying one copies its connection and saved key only.</p>`;
+  }
+  async function models(profile, key, signal) {
+    if (!key?.trim()) throw Error('Enter the API key before fetching models.');
+    let url;
+    try { url = new URL(profile.baseUrl); } catch { throw Error('Enter a valid API base URL first.'); }
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) throw Error('Use an HTTPS base URL without credentials, query or fragment.');
+    if (!['compatible', 'anthropic', 'gemini'].includes(profile.provider)) throw Error('Choose a supported API type.');
+    const headers = profile.provider === 'anthropic' ? {'x-api-key': key.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'}
+      : profile.provider === 'gemini' ? {'x-goog-api-key': key.trim()} : {Authorization: `Bearer ${key.trim()}`};
+    const endpoint = url.href.replace(/\/+$/, '') + '/models';
+    const found = new Set();
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel();
+    signal?.addEventListener('abort', cancel, {once: true});
+    const timeout = setTimeout(cancel, 20000);
+    let cursor = '';
+    try {
+      for (let page = 0; page < 10; page++) {
+        const request = new URL(endpoint);
+        if (cursor) request.searchParams.set(profile.provider === 'gemini' ? 'pageToken' : 'after_id', cursor);
+        const response = await fetch(request.href, {headers, signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'});
+        if (!response.ok) throw Error(`Model list failed (HTTP ${response.status}). Check this URL and key, or enter a Model ID manually.`);
+        const data = await response.json();
+        if (controller.signal.aborted) throw Error('Model list stopped.');
+        const rows = profile.provider === 'gemini' ? data.models : data.data;
+        if (!Array.isArray(rows)) throw Error('This API did not return a model list. Enter a Model ID manually.');
+        for (const item of rows) {
+          if (profile.provider === 'gemini' && item.supportedGenerationMethods && !item.supportedGenerationMethods.includes('generateContent')) continue;
+          const id = profile.provider === 'gemini' ? item.name?.replace(/^models\//, '') : item.id;
+          if (typeof id === 'string' && id.trim() && id.length <= 150) found.add(id);
+        }
+        const next = profile.provider === 'gemini' ? data.nextPageToken : profile.provider === 'anthropic' && data.has_more ? data.last_id : '';
+        if (!next) return [...found].sort();
+        if (typeof next !== 'string' || next === cursor) throw Error('Model list pagination failed. Enter a Model ID manually.');
+        cursor = next;
+      }
+      throw Error('Model list has more than 10 pages. Enter a Model ID manually.');
+    } catch (error) {
+      if (controller.signal.aborted) throw Error('Model list stopped or timed out. You can retry.');
+      if (error instanceof TypeError) throw Error('Could not fetch models. Check URL, network and CORS, or enter a Model ID manually.');
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', cancel);
+    }
+  }
+  window.IFModelPresets = {save, get, markup, models};
+})();

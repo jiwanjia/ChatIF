@@ -7,6 +7,7 @@
   let root, screen = 'list', selected, draft, globalDraft, openMessage;
   let avatarTask = 0;
   let connectionRevision = 0;
+  let modelRequest;
   function status(text = store.notice()) { const node = root?.querySelector('.contacts-status'); if (node) node.textContent = text; }
   function capture() {
     if (!root) return;
@@ -21,6 +22,7 @@
   }
   function render() {
     if (!root) return;
+    modelRequest?.abort();
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
     if (screen === 'edit') root.querySelector('[name="apiKey"]').value = sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
     if (screen === 'edit') root.querySelector('[name="voiceApiKey"]').value = voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(draft.id);
@@ -58,9 +60,49 @@
     else if (action === 'list' || action === 'detail' || action === 'preview') navigate(action);
     else if (action === 'cancel') { avatarTask++; draft = undefined; globalDraft = undefined; screen = selected ? 'detail' : 'list'; render(); }
     else if (action === 'message') openMessage(selected);
+    else if (action === 'delete') deleteProfile();
+    else if (action === 'models') fetchModels();
     else if (action === 'test') {
       testConnection();
     }
+  }
+  function deleteProfile() {
+    const contact = store.get(selected);
+    if (!contact) return;
+    if (!window.confirm(`Delete ${contact.name} and their private conversation? Export conversation JSON first if you want to keep it. This cannot be undone. Group history and files are kept; this profile leaves its groups.`)) return;
+    try {
+      if (!store.remove(selected)) { status(store.notice()); return; }
+      const id = selected;
+      sessions.delete(id);
+      voiceSessions.delete(id);
+      selected = undefined;
+      screen = 'list';
+      const failures = [];
+      for (const cleanup of [() => window.IFChatAPI.setKey(id, ''), () => window.IFVoiceAPI.setKey(id, ''),
+        () => window.IFSessionMemory.resetProfile(id), () => localStorage.removeItem(`if.usage.v1.${id}`)]) {
+        try { cleanup(); } catch { failures.push('Some saved connection data could not be cleared.'); }
+      }
+      render();
+      status(failures[0] || 'Profile deleted. Group history and files are kept.');
+    } catch (error) { status(error.message); }
+  }
+  async function fetchModels() {
+    capture();
+    modelRequest?.abort();
+    const controller = new AbortController();
+    modelRequest = controller;
+    const revision = connectionRevision;
+    const panel = root;
+    const node = root.querySelector('.contacts-model-status');
+    node.textContent = 'Fetching available models…';
+    try {
+      const models = await window.IFModelPresets.models({...draft}, sessions.get(draft.id || 'new'), controller.signal);
+      if (controller.signal.aborted || root !== panel || !node.isConnected || revision !== connectionRevision) return;
+      const select = root.querySelector('[name=availableModel]');
+      select.replaceChildren(new Option('Choose a model', ''), ...models.map(id => new Option(id, id)));
+      select.closest('label').hidden = !models.length;
+      node.textContent = models.length ? `${models.length} models available. Choose one below, or enter a Model ID manually.` : 'No chat models returned. Enter a Model ID manually.';
+    } catch (error) { if (!controller.signal.aborted && node.isConnected && revision === connectionRevision) node.textContent = error.message; }
   }
   async function testConnection() {
     capture();
@@ -87,6 +129,8 @@
     } else {
       capture();
       if (['provider', 'baseUrl', 'model', 'apiKey'].includes(event.target.name)) {
+        modelRequest?.abort();
+        root.querySelector('[data-model-results]').hidden = true;
         connectionRevision++;
         const node = root.querySelector('.contacts-test-status');
         if (node) node.textContent = 'Settings changed. Check connection to test these values.';
@@ -110,13 +154,31 @@
         window.IFChatAPI.setKey(selected, sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(selected));
         window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
       } catch (error) { draft.id = selected; status(error.message); return; }
+      let presetWarning = '';
+      try { if (!store.notice()) window.IFModelPresets.save(contact, window.IFChatAPI.key(selected)); }
+      catch { presetWarning = 'Profile saved; the model preset could not be saved.'; }
       if (!draft.id && voiceSessions.has('new')) { voiceSessions.set(selected, voiceSessions.get('new')); voiceSessions.delete('new'); }
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
       draft = undefined;
+      if (presetWarning) { screen = 'detail'; render(); status(presetWarning); return; }
     }
     screen = selected ? 'detail' : 'list'; render(); status(store.notice() || 'Saved on this device.');
   }
   function onChange(event) {
+    if (event.target.name === 'modelPreset' && event.target.value) {
+      try {
+        const preset = window.IFModelPresets.get(event.target.value);
+        for (const name of ['provider', 'baseUrl', 'model']) root.querySelector(`[name=${name}]`).value = preset[name];
+        root.querySelector('[name=apiKey]').value = preset.key;
+        onInput({target: root.querySelector('[name=provider]')});
+        status('Model preset applied. Save this profile to keep it.');
+      } catch (error) { status(error.message); }
+    }
+    if (event.target.name === 'availableModel' && event.target.value) {
+      root.querySelector('[name=model]').value = event.target.value;
+      capture();
+      connectionRevision++;
+    }
     if (event.target.name === 'avatarFile') loadAvatar(event.target.files[0]);
     if (event.target.name === 'voiceProvider') {
       const provider = event.target.value;
@@ -127,6 +189,7 @@
     }
   }
   function unmount() {
+    modelRequest?.abort();
     capture(); avatarTask++;
     if (root) for (const [type, handler] of [['click', onClick], ['input', onInput], ['change', onChange], ['submit', onSubmit]]) root.removeEventListener(type, handler);
     root = undefined;

@@ -44,6 +44,23 @@
     return clone(contact);
   }
   function thread(id) { return clone(state.threads[id] || []); }
+  function remove(id) {
+    if (!state.contacts.some(contact => contact.id === id)) throw Error('This profile is unavailable.');
+    const groups = state.groups.filter(group => group.members.includes(id));
+    if ([id, ...groups.map(group => group.id)].some(chat => window.IFMessages?.isReplying?.(chat))) {
+      throw Error('Finish or stop replies in this conversation and its groups before deleting this profile.');
+    }
+    const previous = state;
+    state = {...state, contacts: state.contacts.filter(contact => contact.id !== id),
+      threads: {...state.threads}, drafts: {...state.drafts}, favorites: {...state.favorites},
+      groups: state.groups.map(group => group.members.includes(id) ? {...group, members: group.members.filter(member => member !== id)} : group)};
+    delete state.threads[id];
+    delete state.drafts[id];
+    delete state.favorites[id];
+    if (persist()) return true;
+    state = previous;
+    return false;
+  }
   function isFavorite(id) { return Object.hasOwn(state.favorites, id) ? state.favorites[id] === true : id === 'yan'; }
   function setFavorite(id, favorite) {
     if (!['yan', 'yueyue', 'our-room'].includes(id) && ![...state.contacts, ...state.groups].some(item => item.id === id)) return false;
@@ -160,7 +177,7 @@
       if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
     },
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
-    save, thread, append, removeMessage, isFavorite, setFavorite, notice: () => notice,
+    save, remove, thread, append, removeMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },

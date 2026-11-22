@@ -331,3 +331,12 @@ contacts-store.js负责本机资料/提示词及按UUID隔离的历史和草稿�
 ## 2026-10-25 Fixed player position
 
 播放器与歌词仍合计两排App高度，整体锚在固定底栏上方；双头像卡片上下调高时，播放器和歌词区域的位置保持不动。卡片可用档位按音乐区上沿计算，保留图标空间。14项定向检查通过：实际上下拖动、刷新、四尺寸最小/最大高度下坐标不变、总两排及无覆盖；本机排序/资料未变，高度测试后恢复原偏好。
+# 0.7.12 user feedback
+
+General now keeps the original room, window, cabinet and time-based sky. Settings → Background changes the room image independently from Cover photos; restoring the background restores the original room and sky.
+
+Contacts → contact card → Delete profile reminds you to export conversation JSON first. Deletion removes that private conversation and leaves group history and files intact; the contact leaves its groups. Active replies must finish or stop first. Saved model connections appear as Model presets in API connection, including existing configured contacts. Saving a profile keeps a reusable connection; applying a preset copies provider, URL, model and the device-local key without personality or tool permissions. Fetch models lists available IDs using the entered URL/key; manual Model ID remains available when a provider cannot list models or permits no browser access.
+
+Saved voice attachments appear as a voice bar inside the message bubble. New incoming audio plays once after the reply/round completes while that conversation is visible; history does not autoplay on reopen. Tap to replay, or to start playback when autoplay is blocked. Existing optional Play voice · API stays an explicit paid synthesis action.
+
+Long conversation audit: summaries retain original messages and conversation_search can read them, but current whole-history localStorage writes and DOM rendering do not establish reliable unlimited chat. Proposed next work is incremental message storage, paged history/search/export, then an isolated local Notebook. Music follows this work. Scope, evidence and limitations: [user feedback plan](docs/2026-11-22-user-feedback.md).
