@@ -2,7 +2,7 @@
 (() => {
   function historyForMember(history, member, userName) {
     return history.map(message => ({
-      id: message.id, createdAt: message.createdAt,
+      id: message.id, createdAt: message.createdAt, userTurn: message.from === 'me',
       from: message.from === 'them' && message.authorId === member.id ? 'them' : 'me',
       text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${window.IFChatContext.text(message, history)}`,
       ...(message.stickers?.length ? {stickers: message.stickers} : {}),
@@ -45,7 +45,8 @@
         const toolTurn = await createTurn(member, group.id, signal);
         const userName = window.IFOurProfiles.get('yueyue').name;
         const history = historyForMember(store.thread(group.id), member, userName);
-        const prompt = [store.combined(member), `You are ${member.name}, replying in the group ${group.name}. `
+        const notes = window.IFToolSettings.settings(member).notebook && window.IFNotebookStore ? await window.IFNotebookStore.overview(member.id) : '';
+        const prompt = [store.combined(member), notes, `You are ${member.name}, replying in the group ${group.name}. `
           + 'Messages are labelled with their speakers. Reply only as yourself.'].filter(Boolean).join('\n\n');
         const context = await window.IFSessionMemory.prepare(member, history, prompt, {signal, conversationId: group.id, onStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
         const result = await window.IFChatAPI.send(member, context.history, prompt, {signal, toolTurn, currentMessageId,

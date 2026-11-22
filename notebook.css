@@ -1,0 +1,17 @@
+.notes-shell h2 { font: italic 36px/1.1 Georgia,serif; margin: 7px 0 0; }
+.notes-filters { display: flex; gap: 8px; margin: 12px 0 20px; }
+.notes-filters button { flex: 1; padding: 11px 5px; border: 1px solid transparent; border-radius: 18px; background: #ffffff60; font-size: 11px; }
+.notes-filters button[aria-pressed=true] { border-color: rgb(var(--if-accent-rgb, 113 139 114)); }
+.notes-row { display: grid; width: 100%; gap: 8px; text-align: left; color: inherit; }
+.notes-row time, .notes-entry time { font-size: 10px; opacity: .65; }
+.notes-row strong, .notes-entry h3 { font: 21px/1.4 Georgia,serif; }
+.notes-row span { font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.9; }
+.notes-entry button { display: block; margin-top: 18px; }
+.notes-entry details { margin-top: 22px; font-size: 11px; }
+.phone-home:has(> .app-panel[data-app=notes]:not([hidden])) > :is(.home-content,.home-bottom) { visibility: hidden; }
+.app-panel[data-app=notes] { padding: 0 0 8px; background: rgb(var(--if-panel-rgb, 246 246 239)); }
+[data-app=notes] .panel-header { height: 40px; flex-shrink: 0; padding: 0 20px; border-bottom: 1px solid rgb(var(--if-border-rgb, 221 226 216)); }
+[data-app=notes] .panel-content { display: flex; padding: 0; min-height: 0; overflow: hidden; }
+[data-app=notes] .panel-header > span { font: italic 13px Georgia,serif; }
+[data-app=notes] .back-home { font-size: 11px; }

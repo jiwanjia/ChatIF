@@ -79,6 +79,7 @@ const previews = {
   playtogether: '<iframe class="together-frame" title="PlayTogether · Our little home" src="assets/playtogether/index.html#home"></iframe>',
   files: '',
   tools: '',
+  notes: '',
   tomatoclock: ''
 };
 
@@ -91,13 +92,14 @@ function openApp(button) {
   window.IFFiles.unmount();
   window.IFPomodoro.unmount();
   window.IFToolsApp.unmount();
+  window.IFNotebook.unmount();
   window.IFCalls.unmount();
   phoneHome.classList.add("is-app-open");
   activeAppButton = button;
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
-  const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether', files: 'Files', tomatoclock: 'Tomato Clock', tools: 'Tools' };
+  const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether', files: 'Files', tomatoclock: 'Tomato Clock', tools: 'Tools', notes: 'Notes' };
   backButton.textContent = titles[button.dataset.app] ? '‹ Home' : '‹ 主屏';
   appPanel.querySelector('.panel-header > span').textContent = titles[button.dataset.app] || '界面预览';
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
@@ -105,6 +107,10 @@ function openApp(button) {
   if (button.dataset.app === 'tomatoclock') window.IFPomodoro.mount(panelContent);
   if (button.dataset.app === 'files') window.IFFiles.mount(panelContent);
   if (button.dataset.app === 'tools') window.IFToolsApp.mount(panelContent);
+  if (button.dataset.app === 'notes') window.IFNotebook.mount(panelContent, source => {
+    openApp(document.querySelector('[data-app=messages]'));
+    window.IFMessages.mount(panelContent, source.conversationId, {messageId: source.messageId, openContacts: () => openApp(document.querySelector('[data-app=contacts]'))});
+  });
   if (button.dataset.app === 'settings') bindIconThemeSettings(panelContent, room);
   if (button.dataset.app === 'messages') window.IFMessages.mount(panelContent, undefined, {openContacts: () => openApp(document.querySelector('[data-app=contacts]'))});
   if (button.dataset.app === 'phone') window.IFCalls.mount(panelContent);
@@ -116,6 +122,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFNotebook.unmount();
   window.IFOurProfiles.leave();
   window.IFAppearance.leave();
   window.IFContacts.unmount();

@@ -123,3 +123,6 @@
 .voice-duration { font: 10px/1.4 system-ui,sans-serif; white-space: nowrap; }
 .voice-play-status { display: block; font-size: 10px; line-height: 1.5; }
 .chat-voice-play { display: block; margin: 7px 0; }
+.chat-history-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 22px; font: 10px/1.6 system-ui,sans-serif; color: rgb(var(--if-muted-rgb, 99 118 97)); }
+.chat-history-controls button, .chat-remember { border: 0; border-radius: 12px; background: #ffffff50; padding: 8px 10px; font: 10px/1.4 system-ui,sans-serif; color: inherit; }
+.chat-thread .chat-remember { max-width: 65px; font: 10px/1.4 system-ui,sans-serif; }

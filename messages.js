@@ -59,7 +59,7 @@
     if (activeContact) {
       const contact = allContacts().find(item => item.id === activeContact);
       const history = historyFor(contact);
-      root.innerHTML = view.conversation(contact, history, draftFor(contact), selectedStickers.get(contact.id) || [], selectedFiles.get(contact.id) || [], window.IFMessageActions.selected(contact.id, history));
+      root.innerHTML = view.conversation(contact, history, draftFor(contact), selectedStickers.get(contact.id) || [], selectedFiles.get(contact.id) || [], window.IFMessageActions.selected(contact.id, history), window.IFHistoryWindow?.range(contact.id, history.length));
       window.IFMessageActions.bind(root, {id: contact.id, history,
         onQuote() { render(); root.querySelector('.chat-message-input').focus({preventScroll: true}); },
         onDelete(index, expected) { deleteMessage(contact, index, expected); }});
@@ -139,6 +139,8 @@
     root.querySelector('[data-open-stickers]').disabled = waiting;
     root.querySelector('[data-chat-stop]').hidden = !waiting;
     root.querySelector('[data-chat-retry]').hidden = !retry;
+    const remember = root.querySelector('[data-remember]');
+    if (remember) remember.disabled = waiting || !history.length || !window.IFToolSettings.settings(contact).notebook;
     root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? outcomes.get(contact.id)?.text || 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? (contact.savedGroup ? 'Group round unfinished. Retry starts a new pass.' : 'Your last message has no reply yet. Retry when ready.') : contact.savedGroup ? (roundComplete ? 'Group round complete.' : 'Companions may reply or stay quiet.') : 'Messages go directly to your configured API.'));
   }
 
@@ -180,7 +182,7 @@
       if (root && activeContact === group.id) render(newVoiceFiles(group.id, startIndex));
     }
   }
-  async function requestReply(contact) {
+  async function requestReply(contact, remember = false) {
     if (pending.has(contact.id)) return;
     const startIndex = store.thread(contact.id).length;
     const controller = new AbortController();
@@ -190,9 +192,10 @@
     try {
       const showStatus = text => { if (controller.signal.aborted) return; outcomes.set(contact.id, {text}); if (root && activeContact === contact.id) updateRequestState(contact); };
       const toolTurn = await window.IFChatTools.createTurn(contact.id, {profile: contact, signal: controller.signal, stickersEnabled: contact.stickerTools !== false});
-      const context = await window.IFSessionMemory.prepare(contact, store.thread(contact.id), store.combined(contact), {signal: controller.signal, onStatus: showStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
+      const notes = window.IFToolSettings.settings(contact).notebook && window.IFNotebookStore ? await window.IFNotebookStore.overview(contact.id) : '';
+      const prompt = [store.combined(contact), notes, remember ? 'The user clicked Make a note. Review the recent conversation and use notebook add if something is worth keeping. Only claim a note was saved after the tool succeeds; otherwise clearly say no note was saved. Do not invent a new user message.' : ''].filter(Boolean).join('\n\n');
+      const context = await window.IFSessionMemory.prepare(contact, store.thread(contact.id), prompt, {signal: controller.signal, onStatus: showStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
       if (controller.signal.aborted) throw Error('Stopped. You can retry when ready.');
-      const prompt = store.combined(contact);
       const currentMessageId = store.thread(contact.id).findLast(message => message.from === 'me')?.id;
       const reply = await window.IFChatAPI.send(contact, context.history, prompt, {signal: controller.signal, toolTurn, currentMessageId,
         onUpdate(update) {
@@ -201,7 +204,7 @@
         }});
       if (controller.signal.aborted) throw Error('Stopped.');
       await window.IFChatTools.saveReply(contact.id, contact, reply, {}, controller.signal);
-      outcomes.set(contact.id, { text: [context.warning, reply.trace?.join(' · '), reply.truncated ? 'Reply saved · output limit reached.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
+      outcomes.set(contact.id, { text: [context.warning, remember ? (toolTurn.notes ? 'Note saved in Notes.' : 'No new note was saved.') : '', reply.trace?.join(' · '), reply.truncated ? 'Reply saved · output limit reached.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
     } catch (error) { if (!controller.messageDeleted) outcomes.set(contact.id, { failed: true, text: error.message }); }
     finally {
       window.IFChatResponseView.clear(root && activeContact === contact.id ? root : null, contact.id);
@@ -244,6 +247,7 @@
       if (Number.isInteger(quoteIndex)) message.quoteIndex = quoteIndex;
       if (contact && !store.append(activeContact, message)) { root.querySelector('.chat-status-text').textContent = store.notice(); return; }
       window.IFMessageActions.clear(contactId);
+      window.IFHistoryWindow?.reset(contactId);
       if (contact && (files.length || stickers.length)) {
         saving.add(contactId);
         send.disabled = true;
@@ -302,6 +306,25 @@
   function onClick(event) {
     const button = event.target.closest('button');
     if (!button || !root.contains(button)) return;
+    if (button.hasAttribute('data-history-earlier') || button.hasAttribute('data-history-latest')) {
+      const contact = allContacts().find(item => item.id === activeContact);
+      const scroller = root.querySelector('.chat-message-scroll');
+      const previousHeight = scroller.scrollHeight;
+      const previousTop = scroller.scrollTop;
+      if (button.hasAttribute('data-history-earlier')) window.IFHistoryWindow.earlier(contact.id, historyFor(contact).length);
+      else window.IFHistoryWindow.reset(contact.id);
+      render();
+      if (button.hasAttribute('data-history-earlier')) {
+        const next = root.querySelector('.chat-message-scroll');
+        next.scrollTop = previousTop + next.scrollHeight - previousHeight;
+      }
+      return;
+    }
+    if (button.hasAttribute('data-remember')) {
+      const contact = store.get(activeContact);
+      if (contact && !pending.has(contact.id) && window.IFToolSettings.settings(contact).notebook) requestReply(contact, true);
+      return;
+    }
     if (button.hasAttribute('data-play-voice')) {
       const contact = allContacts().find(item => item.id === activeContact);
       const message = historyFor(contact)[Number(button.dataset.playVoice)];
@@ -434,9 +457,18 @@
     root = container;
     openContacts = options.openContacts || (() => {});
     if (store.get(contactId) || store.getGroup(contactId)) activeContact = contactId;
+    if (options.messageId && activeContact) {
+      const history = store.thread(activeContact);
+      const index = history.findIndex(message => message.id === options.messageId);
+      window.IFHistoryWindow.reveal(activeContact, history.length, index);
+    }
     search = '';
     render();
     root.addEventListener('click', onClick);
+    if (options.messageId) {
+      const index = store.thread(activeContact).findIndex(message => message.id === options.messageId);
+      root.querySelector(`[data-message-index="${index}"]`)?.scrollIntoView({block: 'center'});
+    }
   }
 
   window.IFMessages = {mount, unmount, back, updateGreeting, isReplying: id => pending.has(id) || saving.has(id)};

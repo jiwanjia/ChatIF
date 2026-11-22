@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Notes and compact history · 0.7.13-test
+
+Notes uses the selected Apple Journal icon with IF's existing page style. Each companion has Companion notes and My notes, source links to original messages, and retained earlier versions for user edits. Deleted profiles leave read-only archived notebooks. Notebook permissions govern the companion's own add/search/read tool; Make a note requests a real note and reports whether one was saved. Compression can keep a separate worthwhile note. Future context includes up to three recent notes within 2,400 characters. This is local IF storage, separate from HOME Continuum and the system Journal app.
+
+Chats initially render the latest 20 original messages. Earlier conversation loads 20 more; Back to latest folds them away. Source links open a bounded original-message page with correct Quote/Delete indices. Model compression waits five extra user turns after the configured threshold, retaining at least 20 recent messages. It can trigger early at 90% of a configured model window; 0 means unknown. If recent messages still exceed that configured window, IF stops the request and keeps the originals. Estimates differ from provider tokenizers.
+
+Originals still use localStorage: this reduces initial rendering but does not remove storage quotas, deep-copy costs or current JSON export limits. Notes use IndexedDB. Real providers and phone updates/playback remain unverified. [Scope and evidence](docs/2026-11-22-notes-and-compact-history.md). APKs: [personal](.tmp/android/IF-0.7.13-personal-test.apk), [general](.tmp/android/IF-0.7.13-general-test.apk).
+
 ## General preview visibility · 0.7.11-test
 
 按月月要求补打[通用版0.7.11](.tmp/android/IF-0.7.11-general-test.apk)。general的Messages隐藏内置两人聊天和共享群样例，Phone隐藏内置两人电话预览；只改前端版本显示，不删除记录。自建联系人、群、收藏照常，Settings → Our profiles及主屏双头像资料卡仍可用。personal显示保持，原[personal安装包](.tmp/android/IF-0.7.11-personal-test.apk)不重打。范围与验证见[本轮计划](docs/2026-11-21-general-preview-visibility.md)。

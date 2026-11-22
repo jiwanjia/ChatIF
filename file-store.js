@@ -9,10 +9,10 @@
   });
   function open() {
     if (!database) database = new Promise((resolve, reject) => {
-      const operation = indexedDB.open('if-stickers-v1', 2);
+      const operation = indexedDB.open('if-stickers-v1', 3);
       operation.onupgradeneeded = () => {
         const db = operation.result;
-        for (const name of ['catalog', 'images', 'files', 'shares']) {
+        for (const name of ['catalog', 'images', 'files', 'shares', 'notes']) {
           if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, {keyPath: 'id'});
         }
         // Link the previous sticker-only images without copying their blobs or IDs.

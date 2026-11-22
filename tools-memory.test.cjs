@@ -112,13 +112,13 @@ test('voice is opt-in, generated once and committed with scoped sharing; activit
 test('summary reduces active history while originals stay searchable, and reopen reuses the checkpoint', async () => {
   const {window: w, storage} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One', toolSettings: {threshold: 4000}});
-  for (let i = 0; i < 18; i++) w.IFContactsStore.append(profile.id, {from: i % 2 ? 'them' : 'me', text: `unique-${i} ` + '原文'.repeat(700)});
+  for (let i = 0; i < 38; i++) w.IFContactsStore.append(profile.id, {from: i % 2 ? 'them' : 'me', text: `unique-${i} ` + '原文'.repeat(700)});
   let calls = 0;
   w.IFChatAPI = {send: async () => { calls++; return {text: 'A short summary of earlier events.'}; }};
   const original = w.IFContactsStore.thread(profile.id);
-  const context = await w.IFSessionMemory.prepare(profile, original, '');
+  const context = await w.IFSessionMemory.prepare(profile, original, '', {force: true});
   assert.ok(context.history.length < original.length);
-  assert.equal(w.IFContactsStore.thread(profile.id).length, 18);
+  assert.equal(w.IFContactsStore.thread(profile.id).length, 38);
   const match = w.IFSessionMemory.search(profile.id, {action: 'search', query: 'unique-0'});
   assert.equal(match.matches[0].message_index, 0);
   assert.match(w.IFSessionMemory.search(profile.id, {action: 'read', message_index: 0}).text, /unique-0/);
@@ -138,7 +138,7 @@ test('failed or cancelled summary batches never publish partial checkpoints', as
     const controller = new AbortController();
     let calls = 0;
     w.IFChatAPI = {send: async () => { if (++calls === 2) { if (cancel) controller.abort(); else throw Error('fixture failure'); } return {text: 'summary'}; }};
-    await assert.rejects(w.IFSessionMemory.prepare(profile, history, '', {signal: controller.signal}), cancel ? /Stopped/ : /fixture failure/);
+    await assert.rejects(w.IFSessionMemory.prepare(profile, history, '', {signal: controller.signal, force: true}), cancel ? /Stopped/ : /fixture failure/);
     assert.equal(storage.has('if.context.v1.' + profile.id + ':' + profile.id), false);
     assert.equal(history.length, 30);
   }
@@ -147,9 +147,9 @@ test('failed or cancelled summary batches never publish partial checkpoints', as
 test('changed prefixes invalidate summaries and group/member keys remain independent', async () => {
   const {window: w, storage} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One', toolSettings: {threshold: 4000}});
-  const history = Array.from({length: 12}, (_, i) => ({from: 'me', text: 'old'.repeat(1000) + i}));
+  const history = Array.from({length: 32}, (_, i) => ({from: 'me', text: 'old'.repeat(1000) + i}));
   w.IFChatAPI = {send: async () => ({text: 'summary'})};
-  await w.IFSessionMemory.prepare(profile, history, '', {conversationId: 'group'});
+  await w.IFSessionMemory.prepare(profile, history, '', {conversationId: 'group', force: true});
   assert.ok(storage.has('if.context.v1.group:' + profile.id));
   assert.equal(w.IFSessionMemory.saved(profile.id, profile.id), null);
   const changed = history.map(item => ({...item}));

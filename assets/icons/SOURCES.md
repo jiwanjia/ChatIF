@@ -37,3 +37,7 @@ The lock-screen clock uses the same Georgia / Times New Roman serif family as th
 
 - `apple-tools.png`: unmodified Apple App Store icon from https://support.apple.com/en-gb/guide/iphone/iphc90580097/26/ios/26 ; image https://help.apple.com/assets/69F8EBBDF3B89A4F6E0C704C/69F8EBC43862495245036393/en_US/fb54fbb097980763d6dbb067a5796ab3.png . Same prototype source boundary as existing Apple artwork.
 - `clear-tools.svg`: IF translucent App Store-style A glyph for Clear mode; not official Apple Clear artwork.
+## Notes
+
+- `apple-notes.png`: unmodified Apple Journal app icon from [Write in your journal](https://support.apple.com/en-gb/guide/iphone/iph9824e83ce/ios), image source https://ipcdn-web.apple.com/assets/v2/web/37736e28-78e9-4a4d-b3f8-7a19c46d1745 . Same existing prototype source boundary. Yueyue selected the icon only; Notes uses IF's own page style and storage.
+- `clear-notes.svg`: IF translucent notebook glyph within the established Clear system; not official Apple Clear artwork.
