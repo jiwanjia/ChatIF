@@ -133,3 +133,107 @@ test('shared checkpoints preserve real boundaries, defaults validate prefix, and
   paging.earlier('ui', 75, [30, 50]); assert.equal(paging.range('ui', 75).start, 30);
   paging.earlier('ui', 75, [30, 50]); assert.equal(paging.range('ui', 75).start, 10);
 });
+
+for (const provider of ['compatible', 'anthropic', 'gemini']) {
+  test(`${provider}: a discrete note keeps selected order and excludes unselected text`, async () => {
+    const {w, profile, requests} = fixture(provider);
+    for (const text of ['Chosen first', 'UNSELECTED private words', 'Chosen last']) w.IFContactsStore.append(profile.id, {from: 'me', text});
+    const saved = await w.IFNoteSummary.create(profile, profile, 0, 3, {indices: [0, 2]});
+    const body = JSON.stringify(requests[0]);
+    assert.ok(body.includes('Chosen first') && body.includes('Chosen last'));
+    assert.ok(!body.includes('UNSELECTED'));
+    assert.ok(body.indexOf('Chosen first') < body.indexOf('Chosen last'));
+    assert.equal(saved.source.messageId, w.IFContactsStore.thread(profile.id)[0].id);
+    assert.equal(requests[0].tools, undefined);
+    assert.equal(w.IFSessionMemory.saved(profile.id, profile.id), null);
+  });
+}
+
+test('discrete notes reject empty, duplicate, unordered, fractional and out-of-range indices before requesting a model', async () => {
+  const {w, profile, requests, notes} = fixture();
+  for (let i = 0; i < 3; i++) w.IFContactsStore.append(profile.id, {from: 'me', text: 'Original ' + i});
+  for (const indices of [[], [0, 0], [2, 1], [-1], [1.5], [3], '0,2']) {
+    await assert.rejects(w.IFNoteSummary.create(profile, profile, 0, 3, {indices}), /valid messages/);
+  }
+  assert.equal(requests.length, 0); assert.equal(notes.size, 0);
+});
+
+test('a discrete note refuses a changed selected source even when the API completed', async () => {
+  const {w, profile, notes} = fixture();
+  for (let i = 0; i < 3; i++) w.IFContactsStore.append(profile.id, {from: 'me', text: 'Original ' + i});
+  w.IFChatAPI.send = async () => {
+    w.IFContactsStore.removeMessage(profile.id, 0, w.IFContactsStore.thread(profile.id)[0]);
+    return {text: JSON.stringify({title: 'Draft', text: 'Draft'})};
+  };
+  await assert.rejects(w.IFNoteSummary.create(profile, profile, 0, 3, {indices: [0, 2]}), /changed/);
+  assert.equal(notes.size, 0);
+});
+
+test('heart toggles reuse a prior single-message collection while preserving private annotations and revision history', async () => {
+  const {w, profile, notes} = fixture();
+  w.IFContactsStore.append(profile.id, {from: 'them', text: 'Original moment'});
+  const source = w.IFContactsStore.thread(profile.id)[0];
+  const saved = await w.IFNotebookStore.saveExcerpt(profile, 0, 1, 'Private first note');
+  await w.IFNotebookStore.editUser(saved.id, 'Private title', 'Private revised note');
+  assert.ok((await w.IFNotebookStore.collectedKeys(profile.id)).has(source.id));
+  await w.IFNotebookStore.setCollected(profile, 0, false, source);
+  assert.equal((await w.IFNotebookStore.collectedKeys(profile.id)).has(source.id), false);
+  assert.equal((await w.IFNotebookStore.userNotes()).length, 1);
+  await assert.rejects(w.IFNotebookStore.sharedExcerpt(saved.id), /no longer/);
+  const kept = await w.IFNotebookStore.readUser(saved.id);
+  assert.equal(kept.text, 'Private revised note'); assert.equal(kept.revisions[0].text, 'Private first note');
+  await w.IFNotebookStore.setCollected(profile, 0, true, source);
+  assert.equal(notes.size, 1);
+  const outgoing = w.IFNotebookStore.attachmentText([await w.IFNotebookStore.sharedExcerpt(saved.id)], 'User');
+  assert.ok(outgoing.includes('Original moment') && !outgoing.includes('Private'));
+});
+
+test('unannotated unhearts disappear from My and Saved without deleting snapshots; multi-message collections are unaffected', async () => {
+  const {w, profile, notes} = fixture();
+  for (let i = 0; i < 2; i++) w.IFContactsStore.append(profile.id, {from: 'them', text: 'Moment ' + i});
+  const range = await w.IFNotebookStore.saveExcerpt(profile, 0, 2);
+  const single = await w.IFNotebookStore.setCollected(profile, 0, true);
+  await w.IFNotebookStore.setCollected(profile, 0, false);
+  assert.equal((await w.IFNotebookStore.userNotes()).length, 1);
+  assert.equal((await w.IFNotebookStore.readUser(single.id)).excerpt, single.excerpt);
+  assert.equal((await w.IFNotebookStore.sharedExcerpt(range.id)).excerpt, range.excerpt);
+  assert.equal(notes.size, 2);
+});
+
+test('legacy ID-less hearts use bounded local identity without rewriting original messages or duplicating snapshots', async () => {
+  const {w, profile, notes} = fixture();
+  w.IFContactsStore.append(profile.id, {id: undefined, from: 'them', text: 'Legacy original'});
+  const history = w.IFContactsStore.thread(profile.id);
+  const before = JSON.stringify(history);
+  const key = await w.IFNotebookStore.collectionKey(history[0], 0);
+  assert.match(key, /^legacy:0:[a-f0-9]{64}$/);
+  const saved = await w.IFNotebookStore.setCollected(profile, 0, true, history[0]);
+  await w.IFNotebookStore.setCollected(profile, 0, true, history[0]);
+  assert.equal(notes.size, 1); assert.ok((await w.IFNotebookStore.collectedKeys(profile.id)).has(key));
+  await w.IFNotebookStore.setCollected(profile, 0, false, history[0]);
+  assert.equal((await w.IFNotebookStore.userNotes()).length, 0);
+  assert.equal((await w.IFNotebookStore.readUser(saved.id)).collected, false);
+  assert.equal(JSON.stringify(w.IFContactsStore.thread(profile.id)), before);
+});
+
+test('heart write failures and stale UI/source races leave original collection state intact', async () => {
+  const {w, profile, notes} = fixture();
+  for (let i = 0; i < 2; i++) w.IFContactsStore.append(profile.id, {from: 'them', text: 'Original ' + i});
+  const history = w.IFContactsStore.thread(profile.id);
+  const saved = await w.IFNotebookStore.setCollected(profile, 0, true, history[0]);
+  const put = w.IFFileStore.put;
+  w.IFFileStore.put = async () => { throw Error('fixture quota'); };
+  await assert.rejects(w.IFNotebookStore.setCollected(profile, 0, false, history[0]), /quota/);
+  await assert.rejects(w.IFNotebookStore.setCollected(profile, 1, true, history[1]), /quota/);
+  assert.equal(notes.get(saved.id).collected, true); assert.equal(notes.size, 1);
+  w.IFFileStore.put = put;
+  await assert.rejects(w.IFNotebookStore.setCollected(profile, 0, true, history[1]), /changed/);
+  const read = w.IFFileStore.read;
+  let changed = false;
+  w.IFFileStore.read = async (...args) => {
+    if (!changed) { changed = true; w.IFContactsStore.removeMessage(profile.id, 0, history[0]); }
+    return read(...args);
+  };
+  await assert.rejects(w.IFNotebookStore.setCollected(profile, 0, false, history[0]), /changed/);
+  assert.equal(notes.get(saved.id).collected, true);
+});

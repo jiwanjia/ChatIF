@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## In-chat notes and little hearts · source preview
+
+Make a note now selects messages directly in the conversation. Empty circles appear beside each visible message; tap a circle or message to check it. Select all includes earlier, unloaded originals; Recent selects since the last valid automatic compression boundary; Clear starts again. The line at the top of the message scroll area selects from the first visible message through the latest, and individual messages can still be unchecked. Summarize sends only selected text in original order. Groups choose their summary companion in the same toolbar. Paging keeps selection, Cancel restores the unsent draft, and Stop/failure keeps selection for adjustment. No range dialog is opened.
+
+Companion text messages have a little heart at the bubble's bottom right, beside the time. Tap to save the original text privately; tap again to remove it from Saved. Existing single-message collections are recognized and restored without duplication. Private annotations/revisions are kept when unhearted and remain in My notes with an explicit collection-state label; empty unhearted entries stay out of My/Saved lists without deleting their snapshots. Long-press uses the same heart action, including for user text. Multi-message collections already saved remain intact. The + → Saved picker never offers unhearted entries; model notebook privacy remains unchanged.
+
+30 related Node tests and isolated 390/320 Chromium flows passed, including discrete selected-only requests, paging/range selection, hearts and failed writes, private annotation preservation, group choice, Stop and a background note completing while another chat is selecting. The source includes this UI; the previously delivered 0.7.14 APKs still contain the earlier range sheet. No new APK/version change in this task. [Scope and evidence](docs/2026-11-22-inline-note-selection.md).
+
 ## 0.7.14-test · both Android editions
 
 At Yueyue's request, the previously unpackaged Notes/collections refinements and Settings API manager are now included in both test APKs: [Personal](.tmp/android/IF-0.7.14-personal-test.apk) · [General](.tmp/android/IF-0.7.14-general-test.apk). Version code 24; existing package IDs and signing certificates retained. Offline build and exact runtime-asset checks passed (139 Personal / 130 General), including General private-asset exclusion. These packaging results supersede the earlier source-only status below. Real provider/CORS, Android interaction and long-storage limits still need device testing. [Package evidence](docs/2026-11-22-package-0.7.14.md).

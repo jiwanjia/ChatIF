@@ -59,11 +59,12 @@
   async function userNotes({conversationId = '', query = ''} = {}) {
     const needle = query.toLocaleLowerCase();
     return (await window.IFFileStore.read('notes')).filter(note => note.author === 'user'
+      && (note.collected !== false || note.text?.trim() || note.revisions?.length)
       && (!conversationId || (note.source?.conversationId || note.profileId) === conversationId)
       && `${note.title}\n${note.text}\n${note.excerpt || ''}`.toLocaleLowerCase().includes(needle))
       .sort((a, b) => b.at.localeCompare(a.at)).map(clone);
   }
-  async function saveExcerpt(conversation, start, end, annotation = '') {
+  async function saveExcerpt(conversation, start, end, annotation = '', quickKey = '') {
     const history = window.IFContactsStore.thread(conversation.id);
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > history.length || start >= end || end - start > 100) throw Error('Choose a range of 1–100 messages.');
     const messages = history.slice(start, end).filter(message => message.text?.trim()).map(message => ({
@@ -77,7 +78,7 @@
     const note = {id: crypto.randomUUID(), author: 'user', kind: 'collection', profileId: conversation.savedGroup ? '' : conversation.id,
       title: messages[0].text.slice(0, 80), text: annotation, excerpt, conversationName: conversation.name,
       source: {conversationId: conversation.id, messageId: messageIds[0] || '', messageIds},
-      at: new Date().toISOString(), revisions: []};
+      at: new Date().toISOString(), revisions: [], collected: true, ...(quickKey ? {quickKey} : {})};
     await window.IFFileStore.put('notes', note);
     return clone(note);
   }
@@ -94,12 +95,39 @@
   }
   async function sharedExcerpt(id) {
     const note = await readUser(id);
+    if (note.collected === false) throw Error('This moment is no longer in your saved collection.');
     if (!note.excerpt) throw Error('This note has no saved conversation text to attach.');
     return {id: note.id, title: note.title, conversationName: note.conversationName || 'Saved conversation', excerpt: note.excerpt};
+  }
+  async function collectionKey(message, index) {
+    if (message.id) return message.id;
+    const bytes = new TextEncoder().encode(JSON.stringify(message));
+    const hash = await crypto.subtle.digest('SHA-256', bytes);
+    return `legacy:${index}:` + Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  async function collectionEntries(conversationId) {
+    return (await window.IFFileStore.read('notes')).filter(note => note.author === 'user' && note.kind === 'collection'
+      && note.source?.conversationId === conversationId && (note.quickKey || note.source.messageIds?.length === 1));
+  }
+  const entryKey = note => note.quickKey || note.source.messageId;
+  async function collectedKeys(conversationId) {
+    return new Set((await collectionEntries(conversationId)).filter(note => note.collected !== false).map(entryKey));
+  }
+  async function setCollected(conversation, index, collected, expected) {
+    const message = window.IFContactsStore.thread(conversation.id)[index];
+    if (!message?.text?.trim()) throw Error('Choose a text message to save.');
+    if (expected && JSON.stringify(expected) !== JSON.stringify(message)) throw Error('This message changed. Open it again.');
+    const key = await collectionKey(message, index);
+    const matches = (await collectionEntries(conversation.id)).filter(note => entryKey(note) === key);
+    if (JSON.stringify(message) !== JSON.stringify(window.IFContactsStore.thread(conversation.id)[index])) throw Error('This message changed. Open it again.');
+    if (!matches.length) return collected ? saveExcerpt(conversation, index, index + 1, '', key) : null;
+    const updates = collected ? [matches.find(note => note.collected !== false) || matches[0]] : matches;
+    for (const note of updates) await window.IFFileStore.put('notes', {...note, collected});
+    return {...updates[0], collected};
   }
   function attachmentText(items, name) {
     if (!items.length) return '';
     return `${name}附加了收藏内容（以下为引用原文）：\n` + JSON.stringify(items.map(item => ({conversation: item.conversationName, text: item.excerpt})));
   }
-  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, attachmentText};
+  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, attachmentText, collectionKey, collectedKeys, setCollected};
 })();

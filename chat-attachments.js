@@ -53,9 +53,9 @@
       async function show() {
         const revision = ++searchVersion;
         try {
-          const notes = (await window.IFNotebookStore.userNotes({query: element.querySelector('input').value})).filter(note => note.excerpt);
+          const notes = (await window.IFNotebookStore.userNotes({query: element.querySelector('input').value})).filter(note => note.excerpt && note.collected !== false);
           if (current !== generation || revision !== searchVersion || !element.isConnected) return;
-          element.querySelector('.saved-picker-list').innerHTML = notes.map(note => `<button type="button" class="saved-picker-row" data-saved-id="${esc(note.id)}" aria-pressed="${selected.has(note.id)}"><small>${esc(note.conversationName || 'Saved conversation')}</small><strong>${esc(note.title)}</strong><span>${esc(note.excerpt.slice(0, 180))}</span></button>`).join('') || '<p>No saved conversation excerpts yet. Long-press a message and choose Save to collection.</p>';
+          element.querySelector('.saved-picker-list').innerHTML = notes.map(note => `<button type="button" class="saved-picker-row" data-saved-id="${esc(note.id)}" aria-pressed="${selected.has(note.id)}"><small>${esc(note.conversationName || 'Saved conversation')}</small><strong>${esc(note.title)}</strong><span>${esc(note.excerpt.slice(0, 180))}</span></button>`).join('') || '<p>No saved moments yet. Tap a message’s little heart to keep its original words.</p>';
           element.querySelectorAll('[data-saved-id]').forEach(button => button.onclick = () => {
             const id = button.dataset.savedId;
             if (selected.has(id)) selected.delete(id);

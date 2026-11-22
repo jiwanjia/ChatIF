@@ -51,6 +51,8 @@
   function render(autoVoice = []) {
     if (!root) return;
     window.IFMessageActions.close();
+    window.IFChatNoteSelection.detach();
+    window.IFChatCollections.detach();
     window.IFNoteRange.close();
     window.IFHistoryWindow.close();
     window.IFStickerPicker.close();
@@ -63,23 +65,27 @@
       const contact = allContacts().find(item => item.id === activeContact);
       const history = historyFor(contact);
       root.innerHTML = view.conversation(contact, history, draftFor(contact), selectedStickers.get(contact.id) || [], selectedFiles.get(contact.id) || [], window.IFMessageActions.selected(contact.id, history), window.IFHistoryWindow.range(contact.id, history.length), selectedSaved.get(contact.id) || [], historyMarkers(contact));
-      window.IFMessageActions.bind(root, {id: contact.id, history,
+      if (!window.IFChatNoteSelection.active(contact.id)) window.IFMessageActions.bind(root, {id: contact.id, history,
         onQuote() { render(); root.querySelector('.chat-message-input').focus({preventScroll: true}); },
         onDelete(index, expected) { deleteMessage(contact, index, expected); },
-        onSave: contact.custom || contact.savedGroup ? index => window.IFNoteRange.mount(root.querySelector('.chat-thread'), {
-          conversation: contact, mode: 'save', initialIndex: index,
-          async onConfirm({start, end, annotation}) {
-            await window.IFNotebookStore.saveExcerpt(contact, start, end, annotation);
-            outcomes.set(contact.id, {text: 'Saved privately in Notes → My notes.'});
-            if (root && activeContact === contact.id) updateRequestState(contact);
-          },
-        }) : undefined});
+        onSave: contact.custom || contact.savedGroup ? index => window.IFChatCollections.toggle(index) : undefined,
+        isSaved: index => window.IFChatCollections.isCollected(index)});
       root.querySelectorAll('[data-play-voice]').forEach(button => {
         const message = history[Number(button.dataset.playVoice)];
         const profile = message.authorId ? store.get(message.authorId) : contact.custom ? contact : null;
         button.hidden = !profile?.voiceProvider || message.files?.some(file => file.type.startsWith('audio/'));
       });
       bindConversation();
+      if (window.IFChatNoteSelection.active(contact.id)) {
+        window.IFChatNoteSelection.attach(root, {conversation: contact, busy: pending.has(contact.id),
+          onCancel() { window.IFChatNoteSelection.cancel(); renderKeepingPosition(); },
+          onSummarize: range => requestNote(contact, range)});
+      } else if (contact.custom || contact.savedGroup) {
+        window.IFChatCollections.bind(root, {conversation: contact, history, onStatus(text) {
+          outcomes.set(contact.id, {text});
+          if (root && activeContact === contact.id) updateRequestState(contact);
+        }});
+      }
       window.IFHistoryWindow.bind(root, loadEarlier);
       if (contact.custom && window.IFSessionMemory.estimate(history) >= 200000) {
         const entry = window.IFSessionMemory.saved(contact.id, contact.id);
@@ -98,6 +104,7 @@
       window.IFChatVoice.showMessages(root, autoVoice);
       return;
     }
+    window.IFChatNoteSelection.cancel();
     const contacts = allContacts();
     const previews = Object.fromEntries(contacts.map(contact => [contact.id, historyFor(contact).length ? historyFor(contact) : [{ text: contact.caption || 'A new conversation awaits.', time: '' }]]));
     root.innerHTML = view.home(contacts, previews, filter);
@@ -111,6 +118,33 @@
   function scrollToLatest() {
     const scroller = root.querySelector('.chat-message-scroll');
     scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  function renderKeepingPosition() {
+    const scroller = root?.querySelector('.chat-message-scroll');
+    if (!scroller) { render(); return; }
+    const top = scroller.scrollTop;
+    const anchor = [...scroller.querySelectorAll('[data-message-index]')].find(node => node.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top);
+    const index = anchor?.dataset.messageIndex;
+    const offset = anchor?.getBoundingClientRect().top;
+    render();
+    const next = root.querySelector('.chat-message-scroll');
+    next.scrollTop = top;
+    const restored = root.querySelector(`[data-message-index="${index}"]`);
+    if (restored && offset !== undefined) next.scrollTop += restored.getBoundingClientRect().top - offset;
+  }
+
+  async function selectForNote(contact) {
+    try {
+      const container = root;
+      const profile = window.IFNoteSummary.profileFor(contact);
+      if (!profile) throw Error('Add a summary companion before making a note.');
+      const history = store.thread(contact.id);
+      const start = await window.IFSessionMemory.boundary(contact.id, profile.id, history, contact.savedGroup);
+      if (root !== container || activeContact !== contact.id || pending.has(contact.id) || window.IFChatNoteSelection.active(contact.id)) return;
+      window.IFChatNoteSelection.start(contact, history, start);
+      renderKeepingPosition();
+    } catch (error) { outcomes.set(contact.id, {text: error.message}); if (root && activeContact === contact.id) updateRequestState(contact); }
   }
 
   function historyMarkers(contact) {
@@ -209,23 +243,28 @@
       if (root && activeContact === group.id) render(newVoiceFiles(group.id, startIndex));
     }
   }
-  async function requestNote(conversation, {profile, start, end}) {
+  async function requestNote(conversation, {profile, start, end, indices}) {
     if (pending.has(conversation.id)) return;
-    if (conversation.savedGroup && !store.setSummaryProfile(conversation.id, profile.id)) throw Error(store.notice() || 'Could not save the summary companion.');
+    if (!profile || (conversation.savedGroup && !store.setSummaryProfile(conversation.id, profile.id))) {
+      outcomes.set(conversation.id, {text: store.notice() || 'Choose an available summary companion.'});
+      updateRequestState(conversation);
+      return;
+    }
     const controller = new AbortController();
     pending.set(conversation.id, controller);
     outcomes.set(conversation.id, {text: 'Preparing text summary…'});
-    render();
+    renderKeepingPosition();
     try {
-      await window.IFNoteSummary.create(profile, conversation, start, end, {signal: controller.signal, onStatus(text) {
+      await window.IFNoteSummary.create(profile, conversation, start, end, {signal: controller.signal, indices, onStatus(text) {
         outcomes.set(conversation.id, {text});
         if (root && activeContact === conversation.id) updateRequestState(conversation);
       }});
+      if (window.IFChatNoteSelection.active(conversation.id)) window.IFChatNoteSelection.cancel();
       outcomes.set(conversation.id, {text: 'Note saved in Notes. Original messages kept.'});
     } catch (error) { outcomes.set(conversation.id, {text: error.message}); }
     finally {
       pending.delete(conversation.id);
-      if (root && activeContact === conversation.id) render();
+      if (root && activeContact === conversation.id) renderKeepingPosition();
     }
   }
 
@@ -363,7 +402,7 @@
     }
     if (button.hasAttribute('data-remember')) {
       const contact = store.get(activeContact) || store.getGroup(activeContact);
-      if (contact && !pending.has(contact.id)) window.IFNoteRange.mount(root.querySelector('.chat-thread'), {conversation: contact, onConfirm: range => requestNote(contact, range)});
+      if (contact && !pending.has(contact.id)) selectForNote(contact);
       return;
     }
     if (button.hasAttribute('data-play-voice')) {
@@ -493,6 +532,8 @@
   }
 
   function unmount() {
+    window.IFChatNoteSelection.cancel();
+    window.IFChatCollections.detach();
     window.IFNoteRange.close();
     window.IFHistoryWindow.close();
     window.IFMessageActions.close();

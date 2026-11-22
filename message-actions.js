@@ -17,7 +17,7 @@
       quote.snapshot = JSON.stringify(history[quote.index]);
     }
   }
-  function bind(root, {id, history, onQuote, onDelete, onSave}) {
+  function bind(root, {id, history, onQuote, onDelete, onSave, isSaved}) {
     dispose();
     const controller = new AbortController();
     const listen = (target, name, callback, options = {}) => target.addEventListener(name, callback, {...options, signal: controller.signal});
@@ -43,7 +43,8 @@
       menu.className = 'chat-message-menu';
       menu.setAttribute('role', 'dialog');
       menu.setAttribute('aria-label', 'Message actions');
-      menu.innerHTML = '<button type="button" data-message-quote>Quote</button>' + (onSave ? '<button type="button" data-message-save>Save to collection</button>' : '') + '<button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
+      const saved = isSaved?.(index) === true;
+      menu.innerHTML = '<button type="button" data-message-quote>Quote</button>' + (onSave ? `<button type="button" data-message-save aria-label="${saved ? 'Remove from saved moments' : 'Save this moment'}">${saved ? '♥' : '♡'}</button>` : '') + '<button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
       root.querySelector('.chat-thread').append(menu);
       menu.querySelector('[data-message-quote]').onclick = () => {
         quotes.set(id, {index, snapshot: JSON.stringify(message)});

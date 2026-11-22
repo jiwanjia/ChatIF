@@ -15,13 +15,16 @@
       return text ? [{index: start + offset, speaker: message.author || (message.from === 'me' ? window.IFOurProfiles?.get('yueyue').name || 'User' : 'Companion'), at: message.createdAt || message.time || '', text}] : [];
     });
   }
-  async function create(profile, conversation, start, end, {signal, onStatus = () => {}} = {}) {
+  async function create(profile, conversation, start, end, {signal, onStatus = () => {}, indices} = {}) {
     const store = window.IFContactsStore;
     const history = store.thread(conversation.id);
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > history.length || start >= end) throw Error('Choose a valid conversation range.');
+    const chosen = indices === undefined ? Array.from({length: end - start}, (_, offset) => start + offset) : Array.isArray(indices) ? [...indices] : indices;
+    if (!Array.isArray(chosen) || !chosen.length || chosen.some((index, position) => !Number.isInteger(index) || index < start || index >= end || (position && index <= chosen[position - 1]))) throw Error('Choose valid messages in conversation order.');
     if (!members(conversation).some(member => member.id === profile.id)) throw Error('This summary companion is unavailable.');
-    const snapshot = JSON.stringify(history.slice(start, end));
-    const messages = textMessages(history, start, end);
+    const snapshot = JSON.stringify(chosen.map(index => history[index]));
+    const selected = new Set(chosen);
+    const messages = textMessages(history, start, end).filter(message => selected.has(message.index));
     if (!messages.length) throw Error('This range has no text to summarize. Stickers and files are ignored.');
     const chunks = [];
     let text = '';
@@ -48,8 +51,9 @@
       note = value.startsWith('{') ? JSON.parse(value) : {title: 'Conversation note', text: value};
       if (typeof note.title !== 'string' || !note.title.trim() || note.title.length > 120 || typeof note.text !== 'string' || !note.text.trim() || note.text.length > 8000) throw Error('The note could not be read. Nothing was saved.');
     }
-    if (snapshot !== JSON.stringify(store.thread(conversation.id).slice(start, end))) throw Error('The selected messages changed. Select the range again.');
-    const source = history.slice(start, end).find(message => message.id);
+    const current = store.thread(conversation.id);
+    if (snapshot !== JSON.stringify(chosen.map(index => current[index]))) throw Error('The selected messages changed. Select the range again.');
+    const source = chosen.map(index => history[index]).find(message => message.id);
     return window.IFNotebookStore.add(profile.id, {...note,
       source: source ? {conversationId: conversation.id, messageId: source.id} : null}, signal);
   }
