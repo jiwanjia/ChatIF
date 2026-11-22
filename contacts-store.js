@@ -177,6 +177,15 @@
       if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
     },
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
+    setSummaryProfile(id, profileId) {
+      const group = state.groups.find(item => item.id === id);
+      if (!group?.members.includes(profileId) || !state.contacts.some(profile => profile.id === profileId)) throw Error('Choose a current group companion.');
+      const previous = group.summaryProfileId;
+      group.summaryProfileId = profileId;
+      if (persist()) return true;
+      group.summaryProfileId = previous;
+      return false;
+    },
     save, remove, thread, append, removeMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));

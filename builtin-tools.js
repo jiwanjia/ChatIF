@@ -26,7 +26,7 @@
       file_id: property('string', {description: 'For read: ID returned by list.'}),
       offset: property('integer', {minimum: 0, description: 'list: file index; read: character index. Default: 0; continue with next_offset.'}),
     }, ['action']),
-    notebook: tool('notebook', 'Keep a worthwhile note in your own notebook, or search/read your notes and the user’s notes for you. Do not record every reply. Notes retain source references.', {
+    notebook: tool('notebook', 'Keep a worthwhile note in your own notebook, or search/read your companion notes. Human notes and collections are private. Do not record every reply. Notes retain source references.', {
       action: property('string', {enum: ['add', 'search', 'read']}),
       title: property('string', {minLength: 1, maxLength: 120}),
       text: property('string', {minLength: 1, maxLength: 8000}),
@@ -80,11 +80,12 @@
     if (kind === 'search') return window.IFSessionMemory.search(turn.conversationId, args);
     if (kind === 'notebook') {
       if (args.action === 'search') {
-        const page = await window.IFNotebookStore.list(turn.profile.id, {query: args.query || '', offset: args.offset || 0, limit: 10});
+        const page = await window.IFNotebookStore.list(turn.profile.id, {author: 'companion', query: args.query || '', offset: args.offset || 0, limit: 10});
         return {...page, notes: page.notes.map(note => ({id: note.id, title: note.title, excerpt: note.text.slice(0, 400), author: note.author, at: note.at}))};
       }
       if (args.action === 'read') {
         const {revisions, ...note} = await window.IFNotebookStore.read(turn.profile.id, args.note_id);
+        if (note.author !== 'companion') throw Error('Human notes are private. Only explicitly attached conversation excerpts may be read.');
         return {...note, earlier_versions: revisions.length};
       }
       const history = window.IFContactsStore.thread(turn.conversationId);

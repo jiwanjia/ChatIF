@@ -1,9 +1,9 @@
-/* Plus opens the system text picker directly; Send grants chat access. */
+/* Plus offers files or private saved excerpts; Send grants chat access. */
 (() => {
   let picker;
   let generation = 0;
   function close() { generation++; picker?.remove(); picker = undefined; }
-  function mount(container, {contact, onSelect}) {
+  function files(container, {contact, onSelect}) {
     close();
     const current = generation;
     const input = document.createElement('input');
@@ -31,6 +31,52 @@
       } finally { if (current === generation) close(); }
     });
     input.click();
+  }
+  function mount(container, options) {
+    close();
+    const current = generation;
+    const element = document.createElement('section');
+    picker = element;
+    element.className = 'attachment-panel attachment-choices';
+    const esc = value => window.IFContactsView.escape(value);
+    element.innerHTML = '<header><h3>Add a little something.</h3><button type="button" data-attach-close aria-label="Close">×</button></header><div class="attachment-choice-grid"><button type="button" data-attach-files><span aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h6l2 2h10v11H3z"/></svg></span>Files</button><button type="button" data-attach-saved><span aria-hidden="true">♡</span>Saved</button></div>';
+    container.append(element);
+    element.querySelector('[data-attach-close]').onclick = close;
+    element.querySelector('[data-attach-files]').onclick = () => files(container, options);
+    element.querySelector('[data-attach-saved]').onclick = async () => {
+      element.classList.add('saved-picker');
+      element.classList.remove('attachment-choices');
+      const selected = new Set();
+      let searchVersion = 0;
+      element.innerHTML = '<header><h3>Saved moments.</h3><button type="button" data-attach-close aria-label="Close">×</button></header><p class="saved-picker-help">Only the original conversation text is attached. Your private notes stay private.</p><input type="search" class="saved-picker-search" placeholder="Find a saved moment" aria-label="Search saved moments"><div class="saved-picker-list"></div><p class="saved-picker-status" role="status"></p><button type="button" data-attach-confirm disabled>Attach selected text</button>';
+      element.querySelector('[data-attach-close]').onclick = close;
+      async function show() {
+        const revision = ++searchVersion;
+        try {
+          const notes = (await window.IFNotebookStore.userNotes({query: element.querySelector('input').value})).filter(note => note.excerpt);
+          if (current !== generation || revision !== searchVersion || !element.isConnected) return;
+          element.querySelector('.saved-picker-list').innerHTML = notes.map(note => `<button type="button" class="saved-picker-row" data-saved-id="${esc(note.id)}" aria-pressed="${selected.has(note.id)}"><small>${esc(note.conversationName || 'Saved conversation')}</small><strong>${esc(note.title)}</strong><span>${esc(note.excerpt.slice(0, 180))}</span></button>`).join('') || '<p>No saved conversation excerpts yet. Long-press a message and choose Save to collection.</p>';
+          element.querySelectorAll('[data-saved-id]').forEach(button => button.onclick = () => {
+            const id = button.dataset.savedId;
+            if (selected.has(id)) selected.delete(id);
+            else if (selected.size < 4) selected.add(id);
+            button.setAttribute('aria-pressed', String(selected.has(id)));
+            element.querySelector('[data-attach-confirm]').disabled = !selected.size;
+          });
+        } catch (error) { if (current === generation) element.querySelector('.saved-picker-status').textContent = error.message; }
+      }
+      element.querySelector('input').addEventListener('input', show);
+      element.querySelector('[data-attach-confirm]').onclick = async () => {
+        try {
+          const items = await Promise.all([...selected].map(id => window.IFNotebookStore.sharedExcerpt(id)));
+          if (items.reduce((sum, item) => sum + item.excerpt.length, 0) > 60000) throw Error('Choose fewer excerpts, up to 60,000 characters total.');
+          if (current !== generation) return;
+          options.onSaved(items);
+          close();
+        } catch (error) { if (current === generation) element.querySelector('.saved-picker-status').textContent = error.message; }
+      };
+      await show();
+    };
   }
   window.IFChatAttachments = {mount, close};
 })();

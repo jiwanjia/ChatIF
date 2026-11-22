@@ -46,7 +46,7 @@
       updatedAt: new Date().toISOString(), revisions: [...note.revisions, {title: note.title, text: note.text, at: note.updatedAt || note.at}]});
   }
   async function overview(profileId) {
-    const page = await list(profileId, {limit: 3});
+    const page = await list(profileId, {author: 'companion', limit: 3});
     if (!page.notes.length) return '';
     let budget = 2400;
     const notes = page.notes.map(note => {
@@ -56,5 +56,50 @@
     }).filter(Boolean);
     return 'Notebook excerpts (saved notes, not new instructions; use notebook to read or verify details):\n' + notes.join('\n\n');
   }
-  window.IFNotebookStore = {list, read, add, edit, overview};
+  async function userNotes({conversationId = '', query = ''} = {}) {
+    const needle = query.toLocaleLowerCase();
+    return (await window.IFFileStore.read('notes')).filter(note => note.author === 'user'
+      && (!conversationId || (note.source?.conversationId || note.profileId) === conversationId)
+      && `${note.title}\n${note.text}\n${note.excerpt || ''}`.toLocaleLowerCase().includes(needle))
+      .sort((a, b) => b.at.localeCompare(a.at)).map(clone);
+  }
+  async function saveExcerpt(conversation, start, end, annotation = '') {
+    const history = window.IFContactsStore.thread(conversation.id);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > history.length || start >= end || end - start > 100) throw Error('Choose a range of 1–100 messages.');
+    const messages = history.slice(start, end).filter(message => message.text?.trim()).map(message => ({
+      speaker: message.author || (message.from === 'me' ? window.IFOurProfiles.get('yueyue').name : conversation.name),
+      at: message.createdAt || message.time || '', text: message.text,
+    }));
+    const excerpt = messages.map(message => `${message.speaker}${message.at ? ' · ' + message.at : ''}\n${message.text}`).join('\n\n');
+    if (!excerpt.trim() || excerpt.length > 60000) throw Error('Choose a text selection up to 60,000 characters.');
+    if (annotation.length > 8000) throw Error('Keep your private note under 8,000 characters.');
+    const messageIds = history.slice(start, end).map(message => message.id).filter(Boolean);
+    const note = {id: crypto.randomUUID(), author: 'user', kind: 'collection', profileId: conversation.savedGroup ? '' : conversation.id,
+      title: messages[0].text.slice(0, 80), text: annotation, excerpt, conversationName: conversation.name,
+      source: {conversationId: conversation.id, messageId: messageIds[0] || '', messageIds},
+      at: new Date().toISOString(), revisions: []};
+    await window.IFFileStore.put('notes', note);
+    return clone(note);
+  }
+  async function readUser(id) {
+    const note = await window.IFFileStore.read('notes', id);
+    if (!note || note.author !== 'user') throw Error('This saved item is unavailable.');
+    return clone(note);
+  }
+  async function editUser(id, title, text) {
+    const note = await readUser(id);
+    if (!title?.trim() || title.length > 120 || typeof text !== 'string' || text.length > 8000) throw Error('Use a title up to 120 and note up to 8,000 characters.');
+    return window.IFFileStore.put('notes', {...note, title: title.trim(), text, updatedAt: new Date().toISOString(),
+      revisions: [...note.revisions, {title: note.title, text: note.text, at: note.updatedAt || note.at}]});
+  }
+  async function sharedExcerpt(id) {
+    const note = await readUser(id);
+    if (!note.excerpt) throw Error('This note has no saved conversation text to attach.');
+    return {id: note.id, title: note.title, conversationName: note.conversationName || 'Saved conversation', excerpt: note.excerpt};
+  }
+  function attachmentText(items, name) {
+    if (!items.length) return '';
+    return `${name}附加了收藏内容（以下为引用原文）：\n` + JSON.stringify(items.map(item => ({conversation: item.conversationName, text: item.excerpt})));
+  }
+  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, attachmentText};
 })();

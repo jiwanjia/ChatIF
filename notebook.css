@@ -15,3 +15,46 @@
 [data-app=notes] .panel-content { display: flex; padding: 0; min-height: 0; overflow: hidden; }
 [data-app=notes] .panel-header > span { font: italic 13px Georgia,serif; }
 [data-app=notes] .back-home { font-size: 11px; }
+/* Private collections and quiet summary sheets share the existing paper palette. */
+.notes-bottom { display:flex; flex-shrink:0; border-top:1px solid rgb(var(--if-border-rgb,221 226 216)); padding:8px 18px 3px; gap:12px; }
+.notes-shell .notes-bottom button { flex:1; border:0; border-radius:14px; background:none; color:inherit; font-size:11px; display:grid; gap:4px; padding:9px; opacity:.58; }
+.notes-bottom button span { font:22px Georgia,serif; }
+.notes-bottom button[aria-pressed=true] { background:rgb(var(--if-soft-rgb,212 223 206) / .5); opacity:1; }
+.notes-help, .notes-source { font-size:11px; line-height:1.8; opacity:.7; }
+.notes-source { display:block; margin-top:15px; }
+.chat-thread .note-range-sheet, .chat-thread .attachment-panel { box-sizing:border-box; color:rgb(var(--if-ink-rgb,53 78 67)); background:rgb(var(--if-panel-rgb,246 246 239)); }
+.note-range-sheet { position:absolute; z-index:8; inset:auto 10px 10px; max-height:calc(100% - 25px); overflow:auto; padding:22px 19px 18px; border:1px solid rgb(var(--if-border-rgb,221 226 216)); border-radius:25px; box-shadow:0 -8px 55px #31473c24; overscroll-behavior:contain; }
+.note-range-sheet header, .attachment-panel header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.note-range-sheet h3, .attachment-panel h3 { margin:8px 0; font:italic 24px/1.25 Georgia,serif; letter-spacing:-.6px; }
+.chat-thread .note-range-sheet button, .chat-thread .attachment-panel button { color:inherit; font-size:12px; cursor:pointer; }
+.note-range-sheet header button, .attachment-panel header button { background:none; border:0; font-size:24px!important; padding:2px 6px; }
+.note-range-intro, .note-range-default, .saved-picker-help { font-size:11px; line-height:1.8; opacity:.7; }
+.note-range-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; margin-top:20px; }
+.note-range-fields label { font-size:10px; }
+.note-range-fields input { box-sizing:border-box; width:100%; margin-top:8px; padding:12px; border:1px solid rgb(var(--if-border-rgb,221 226 216)); border-radius:12px; color:inherit; background:#fff7; font-family:inherit; font-size:14px; }
+.note-range-preview { border-left:2px solid rgb(var(--if-accent-rgb,113 139 114) / .5); padding:2px 12px; margin:20px 0; overflow-wrap:anywhere; }
+.note-range-preview span { font-size:10px; opacity:.6; }
+.note-range-preview p { font-size:12px; line-height:1.8; white-space:pre-wrap; margin:9px 0; }
+.note-range-status, .saved-picker-status { font-size:11px; line-height:1.7; color:#8d6d60; }
+.note-range-actions { display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-top:20px; }
+.note-range-actions button { border:0; background:none; padding:12px 0; }
+.note-range-actions button:last-child, .chat-thread [data-attach-confirm] { background:rgb(var(--if-accent-rgb,113 139 114)); color:#fffdf4; border:0; border-radius:14px; padding:13px 17px; }
+.note-summary-members { display:grid; gap:10px; margin-top:20px; }
+.note-summary-members button { display:flex; align-items:center; gap:13px; border:1px solid transparent; padding:14px; border-radius:17px; background:#fff8; text-align:left; }
+.note-summary-members button[aria-pressed=true], .saved-picker-row[aria-pressed=true] { border-color:rgb(var(--if-accent-rgb,113 139 114)); background:rgb(var(--if-soft-rgb,212 223 206) / .5); }
+.note-summary-members button > span:last-child { min-width:0; display:grid; gap:6px; }
+.note-summary-members strong { font-weight:500; }
+.note-summary-members small { font-size:10px; opacity:.6; overflow-wrap:anywhere; }
+.note-summary-members .contacts-avatar { width:40px; height:40px; flex-shrink:0; }
+.chat-thread .attachment-choices { inset:auto 12px 88px; border-radius:23px; padding:17px 20px 20px; box-shadow:0 5px 35px #31473c20; }
+.attachment-choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:15px; }
+.attachment-choice-grid button { display:grid; place-items:center; gap:8px; padding:14px; border:0; border-radius:17px; background:#fff8; }
+.attachment-choice-grid span { display:grid; place-items:center; width:43px; height:43px; border-radius:14px; background:rgb(var(--if-soft-rgb,212 223 206) / .6); font:29px Georgia,serif; }
+.chat-thread .saved-picker { display:flex; flex-direction:column; inset:12px; border-radius:23px; padding:20px; z-index:8; overflow:hidden; }
+.saved-picker-search { box-sizing:border-box; width:100%; border:1px solid rgb(var(--if-border-rgb,221 226 216)); border-radius:12px; padding:11px; background:#fff8; color:inherit; font-family:inherit; font-size:12px; }
+.saved-picker-list { flex:1; min-height:0; overflow:auto; margin:15px 0; }
+.chat-thread .saved-picker-row { display:grid; width:100%; text-align:left; gap:9px; padding:15px; border:1px solid transparent; border-radius:16px; background:#fff8; margin-bottom:10px; }
+.saved-picker-row small { font-size:9px; opacity:.6; }
+.saved-picker-row strong { font-weight:500; }
+.saved-picker-row span { font-size:11px; line-height:1.8; opacity:.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat-thread .note-range-sheet button:disabled, .chat-thread .attachment-panel button:disabled { opacity:.4; cursor:default; }

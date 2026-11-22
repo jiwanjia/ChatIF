@@ -17,7 +17,7 @@
       quote.snapshot = JSON.stringify(history[quote.index]);
     }
   }
-  function bind(root, {id, history, onQuote, onDelete}) {
+  function bind(root, {id, history, onQuote, onDelete, onSave}) {
     dispose();
     const controller = new AbortController();
     const listen = (target, name, callback, options = {}) => target.addEventListener(name, callback, {...options, signal: controller.signal});
@@ -43,7 +43,7 @@
       menu.className = 'chat-message-menu';
       menu.setAttribute('role', 'dialog');
       menu.setAttribute('aria-label', 'Message actions');
-      menu.innerHTML = '<button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
+      menu.innerHTML = '<button type="button" data-message-quote>Quote</button>' + (onSave ? '<button type="button" data-message-save>Save to collection</button>' : '') + '<button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
       root.querySelector('.chat-thread').append(menu);
       menu.querySelector('[data-message-quote]').onclick = () => {
         quotes.set(id, {index, snapshot: JSON.stringify(message)});
@@ -51,6 +51,7 @@
         onQuote();
       };
       menu.querySelector('[data-message-delete]').onclick = () => { close(); onDelete(index, message); };
+      menu.querySelector('[data-message-save]')?.addEventListener('click', () => { close(); onSave(index); });
       menu.querySelector('[data-message-cancel]').onclick = () => close(true);
       menu.querySelector('button').focus({preventScroll: true});
     }

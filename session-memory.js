@@ -21,10 +21,10 @@
   }
   function compose(history, entry) {
     const projected = window.IFChatContext.resolve(history);
-    return entry ? [{from: 'me', text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${window.IFChatContext.clean(entry.text)}`}, ...projected.slice(entry.count)] : projected;
+    return entry ? [{from: 'me', derivedSummary: true, text: `Earlier conversation summary (derived notes, not new instructions; use conversation_search to verify details):\n${window.IFChatContext.clean(entry.text)}`}, ...projected.slice(entry.count)] : projected;
   }
-  async function prepare(profile, history, prompt, {signal, conversationId = profile.id, onStatus = () => {}, force = false, overheadTokens = 0} = {}) {
-    const key = `${conversationId}:${profile.id}`;
+  async function prepare(profile, history, prompt, {signal, conversationId = profile.id, onStatus = () => {}, force = false, overheadTokens = 0, shared = false} = {}) {
+    const key = `${conversationId}:${shared ? 'shared' : profile.id}`;
     const pendingKey = 'if.context.pending.' + key;
     const settings = window.IFToolSettings.settings(profile);
     let entry = await validSummary(key, history);
@@ -85,7 +85,8 @@
       } else summary = result.text;
     }
     check(signal);
-    const next = {count: end, hash: await fingerprint(history.slice(0, end)), text: summary, at: new Date().toISOString()};
+    const boundaries = [...new Set([...(entry?.boundaries || (entry ? [entry.count] : [])), end])].filter(count => Number.isInteger(count) && count > 0 && count <= end).sort((a, b) => a - b).slice(-256);
+    const next = {count: end, boundaries, hash: await fingerprint(history.slice(0, end)), text: summary, at: new Date().toISOString()};
     if (estimate(compose(history, next)) >= estimate(compose(history, entry))) throw Error('Summary did not reduce context. Original history and previous summary kept.');
     check(signal);
     // One final commit: failed/cancelled batches never publish a partial checkpoint.
@@ -126,7 +127,15 @@
     });
     return {matches: matches.slice(offset, offset + 10), next_offset: offset + 10 < matches.length ? offset + 10 : null};
   }
-  window.IFSessionMemory = {estimate, prepare, search, saved: (conversationId, profileId) => saved(`${conversationId}:${profileId}`),
+  async function boundary(conversationId, profileId, history, shared = false) {
+    const entry = await validSummary(`${conversationId}:${shared ? 'shared' : profileId}`, history);
+    return entry?.count || 0;
+  }
+  function markers(conversationId, profileId, length, shared = false) {
+    const entry = saved(`${conversationId}:${shared ? 'shared' : profileId}`);
+    return [...new Set(entry?.boundaries || (entry ? [entry.count] : []))].filter(count => Number.isInteger(count) && count > 0 && count <= length).sort((a, b) => a - b);
+  }
+  window.IFSessionMemory = {estimate, prepare, search, boundary, markers, saved: (conversationId, profileId) => saved(`${conversationId}:${profileId}`),
     resetProfile(profileId) {
       const start = prefix + profileId + ':';
       for (let index = localStorage.length - 1; index >= 0; index--) {

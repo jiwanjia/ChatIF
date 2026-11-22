@@ -20,7 +20,7 @@ function fixture(provider = 'compatible', respond = () => envelope(provider, [],
   const window = {IFCredentials: {get: () => 'fixture'}};
   const requests = [];
   const context = vm.createContext({window, crypto: webcrypto, URL, TextEncoder, AbortController, setTimeout, clearTimeout,
-    localStorage: {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value)},
+    localStorage: {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key)},
     fetch: async (_url, options) => {
       const body = JSON.parse(options.body);
       requests.push(body);
@@ -111,7 +111,7 @@ test('each action validates its required fields before execution', async () => {
 test('summary input excludes generated attachment text and cached summaries are projected without rewriting storage', async () => {
   const f = fixture();
   const profile = {...f.profile, toolSettings: {threshold: 4000}};
-  const history = Array.from({length: 10}, (_, index) => ({from: index % 2 ? 'them' : 'me',
+  const history = Array.from({length: 40}, (_, index) => ({from: index % 2 ? 'them' : 'me',
     text: 'Conversation words. '.repeat(70), stickers: [{...sticker, description: 'Private sticker description'}]}));
   let summaryInput;
   f.w.IFChatAPI.send = async (_profile, input) => { summaryInput = JSON.stringify(input); return {text: 'Short summary.', truncated: false}; };
@@ -160,9 +160,11 @@ test('group text replies and silence work without a final-message tool', async (
   f.w.IFContactsStore.append(group.id, {from: 'me', text: 'Hello everyone'});
   f.w.IFSessionMemory.prepare = async (_profile, history) => ({history});
   f.w.IFOurProfiles = {get: () => ({name: 'User'})};
+  vm.runInContext(fs.readFileSync('note-summary.js', 'utf8'), f.context);
+  vm.runInContext(fs.readFileSync('chat-stream.js', 'utf8'), f.context);
   vm.runInContext(fs.readFileSync('group-chat.js', 'utf8'), f.context);
   const result = await f.w.IFGroupChat.reply(group, {signal: new AbortController().signal, onStatus() {}});
-  assert.equal(result.complete, true);
+  assert.equal(result.complete, true, result.text);
   assert.equal(f.requests.length, 2);
   assert.equal(f.w.IFContactsStore.thread(group.id)[1].text, words);
   assert.match(result.text, /Quiet chose to stay quiet/);

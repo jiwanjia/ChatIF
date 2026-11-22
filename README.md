@@ -2,6 +2,18 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Notes and saved moments · source preview (not packaged)
+
+This section supersedes the Notes behavior described for the installed 0.7.13 test package below. Notes now has bottom Companion / My notes tabs. Companion notebooks stay scoped to their author; My notes includes private notes and saved original excerpts from all private chats and groups. Long-press a message → Save to collection to choose a continuous range and add a private annotation. Human notes are excluded from model notebook search/read and automatic excerpts, including existing human notes.
+
+Messages → + offers Files (the original TXT/MD picker) and Saved. Selected saved excerpts appear in the draft and are sent only with Send. The attributed message contains original speaker/time/text, without private titles, annotations or other saved items. A collection holds up to 100 messages / 60,000 text characters; a message can attach four excerpts within 60,000 characters total. Saved snapshots remain available if the original message is removed.
+
+Make a note uses a separate plain-text request, without chat tools, sticker images or file inputs; it works independently of sticker and Notebook tool permissions. Blank range fields mean the last valid automatic compression boundary through the latest message. Groups first choose a summary companion, defaulting to the earliest-created current group member; that choice also governs one shared automatic summary per group round. Manual notes save the selected range without treating an arbitrary middle range as a compressed context prefix.
+
+Automatic compression retains the five-user-turn grace period and at least twenty recent originals, with early compression near a configured model window. At a known compressed boundary, another independent upward-history gesture loads the preceding originals incrementally, twenty at a time, preserving the scroll position; the Earlier button also works. Old checkpoints retain their one known boundary. Full originals remain stored locally. This improves rendering, not localStorage capacity or backup limits.
+
+56 directed tests passed; isolated Chromium flows and 390/320 screenshots checked, including range selection, private group collections, explicit attachments, Files, and touch/wheel boundary gestures. Provider 400 errors still require a real-provider retest; no paid API request, Android build or version change was made. [Scope and evidence](docs/2026-11-22-notes-collections-refinement.md).
+
 ## Notes and compact history · 0.7.13-test
 
 Notes uses the selected Apple Journal icon with IF's existing page style. Each companion has Companion notes and My notes, source links to original messages, and retained earlier versions for user edits. Deleted profiles leave read-only archived notebooks. Notebook permissions govern the companion's own add/search/read tool; Make a note requests a real note and reports whether one was saved. Compression can keep a separate worthwhile note. Future context includes up to three recent notes within 2,400 characters. This is local IF storage, separate from HOME Continuum and the system Journal app.

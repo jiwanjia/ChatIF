@@ -1,7 +1,7 @@
 /* A user message triggers one bounded, ordered pass over the group's members. */
 (() => {
   function historyForMember(history, member, userName) {
-    return history.map(message => ({
+    return history.map(message => message.derivedSummary ? {...message, userTurn: false} : ({
       id: message.id, createdAt: message.createdAt, userTurn: message.from === 'me',
       from: message.from === 'them' && message.authorId === member.id ? 'them' : 'me',
       text: `[${message.from === 'me' ? userName : message.author || 'Companion'}] ${window.IFChatContext.text(message, history)}`,
@@ -34,6 +34,11 @@
     const errors = [];
     const quiet = [];
     const currentMessageId = store.thread(group.id).findLast(message => message.from === 'me')?.id;
+    const compressor = window.IFNoteSummary?.profileFor(group);
+    if (!compressor) throw Error('Choose a summary companion for this group.');
+    const common = store.thread(group.id);
+    const commonContext = await window.IFSessionMemory.prepare(compressor, common, '', {signal, conversationId: group.id, shared: true, onStatus, overheadTokens: 4096});
+    const summaryCount = commonContext.history[0]?.derivedSummary ? common.length - (commonContext.history.length - 1) : 0;
     for (const id of group.members) {
       if (signal.aborted) break;
       const member = store.get(id);
@@ -44,12 +49,16 @@
         if (!window.IFChatAPI.hasKey(id)) throw Error('Enter this companion’s API key in Contacts.');
         const toolTurn = await createTurn(member, group.id, signal);
         const userName = window.IFOurProfiles.get('yueyue').name;
-        const history = historyForMember(store.thread(group.id), member, userName);
+        const currentHistory = store.thread(group.id);
+        const projected = window.IFChatContext.resolve(currentHistory);
+        const activeHistory = summaryCount ? [commonContext.history[0], ...projected.slice(summaryCount)] : projected;
+        const history = historyForMember(activeHistory, member, userName);
         const notes = window.IFToolSettings.settings(member).notebook && window.IFNotebookStore ? await window.IFNotebookStore.overview(member.id) : '';
         const prompt = [store.combined(member), notes, `You are ${member.name}, replying in the group ${group.name}. `
           + 'Messages are labelled with their speakers. Reply only as yourself.'].filter(Boolean).join('\n\n');
-        const context = await window.IFSessionMemory.prepare(member, history, prompt, {signal, conversationId: group.id, onStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
-        const result = await window.IFChatAPI.send(member, context.history, prompt, {signal, toolTurn, currentMessageId,
+        const limit = window.IFToolSettings.settings(member).contextWindow;
+        if (limit > 0 && window.IFSessionMemory.estimate(history) + window.IFSessionMemory.estimate(prompt) + window.IFSessionMemory.estimate(toolTurn.tools) + 2048 >= limit) throw Error('The shared group context exceeds this companion’s configured window. Lower the summary threshold or choose a larger-window model.');
+        const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn, currentMessageId,
           onUpdate: update => onUpdate?.({...update, author: member.name})});
         if (signal.aborted) break;
         if (result.silent) { quiet.push(member.name); onSaved?.(); continue; }
