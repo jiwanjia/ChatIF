@@ -290,7 +290,7 @@
       const reply = await window.IFChatAPI.send(contact, context.history, prompt, {signal: controller.signal, toolTurn, currentMessageId,
         onUpdate(update) {
           if (controller.signal.aborted) return;
-          window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, update);
+          window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, {...update, author:contact.name});
         }});
       if (controller.signal.aborted) throw Error('Stopped.');
       await window.IFChatTools.saveReply(contact.id, contact, reply, {}, controller.signal);

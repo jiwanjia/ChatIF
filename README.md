@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Shared background and chat corrections · source preview
+
+Settings → Home screen → **Shared background & glass**, directly below Floating frame, lets native pages share the existing home background. Empty areas remain clear; UI surfaces use the same low-opacity glass and the home blur value. Custom photos keep their original color, with light/dark text chosen from the local image. Turning the switch off restores the previous page and conversation appearance. Images, avatars, icons and album/game content keep their identity.
+
+Conversation Appearance adds **Show names** for both speakers and groups. Its heading and preview stay fixed while settings scroll. iMessage bubbles now keep a fully rounded body with curved outward tails; the shorter, wider clothing icon sits closer to the notebook. The compact + tray reuses the message footer's heart SVG for Saved. Source preview only, no APK/version change. [Current corrections and evidence](docs/2026-11-24-glass-and-chat-corrections.md).
+
 ## Conversation appearance, Notes and home · source preview
 
 Messages → clothing icon opens each conversation's Appearance: Normal/Chatty, Face to face/Faceless, separate user/companion bubble switches, Default/Liquid glass/Frosted glass, opacity/color, iMessage shape and a background photo. Chatty changes presentation only; original indices, selections, quotes, saved excerpts and model context stay intact. Group Appearance starts with five circular avatars per row; pointer drag or arrow keys changes the actual speaking order when the group is idle. The notebook icon opens the existing in-chat note selection.

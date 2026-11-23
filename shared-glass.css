@@ -1,0 +1,76 @@
+/* Opt-in, shared room backdrop. Only actual UI surfaces receive glass. */
+[data-shared-glass=true] .phone-home {
+  --shared-glass-fill:rgb(var(--if-panel-rgb,246 246 239) / .05);
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  text-shadow:0 1px 3px #ffffff50;
+}
+[data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .phone-home,
+[data-shared-glass=true][data-glass-ink=light] .phone-home {
+  --if-ink-rgb:239 243 233;
+  --if-muted-rgb:215 226 208;
+  text-shadow:0 1px 4px #10231970;
+}
+[data-shared-glass=true][data-custom-background=true] .room-art { filter:none; }
+[data-shared-glass=true][data-custom-background=true] .room-picture::after { display:none; }
+[data-shared-glass=true] :is(.app-panel,.chat-message-scroll,.chat-page-scroll,.chat-appearance,.chat-style-preview,.chat-style-scroll,.call-screen,.album-stage,.tools-overlay,.mcp-editor,.chat-thread-footnote) {
+  background:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  color:rgb(var(--if-ink-rgb,53 78 67));
+}
+[data-shared-glass=true] .phone-home :is(
+  .panel-header,.chat-thread-header,.chat-composer,.chat-compose-status,.notes-bottom,.notes-bottom button[aria-pressed=true],
+  .chat-note-toolbar,.chat-note-actions,.chat-note-range-line,.chat-appearance > header,
+  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-row,.contacts-search,
+  .chat-filters,.chat-search,.chat-icon-button,.chat-filters button[aria-pressed=true],
+  .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
+  .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
+  .contacts-file-action,.conversation-import-target select,.notes-search,.notes-entry textarea,
+  .files-row,.files-preview,.files-controls input,.files-controls select,.files-import,
+  .files-preview pre,.files-preview input,.files-preview textarea,
+  .tools-card,.mcp-server,.tools-mcp,.tools-shell button,.timer-modes,.timer-face > div,.timer-plans,
+  .timer-modes button,.timer-actions button,.timer-task-list button,.timer-task-add input,.timer-task-add button,.timer-settings input,
+  .calls-letter,.our-profile,.profile-name-field input,.profile-actions button,
+  .settings-api-entry > button,.api-connection-row,.api-manager-section,
+  .api-manager-field input,.api-manager-field select,.api-platform-shortcuts button,
+  .api-manager-secondary,.contacts-preset-ready,.color-presets button,
+  .appearance-layout select,.chat-input-wrap,.chat-bubble,.chat-preview-bubble,
+  .chat-file-reference,.chat-file-draft button,.chat-voice-bar,.chat-quote,
+  .attachment-panel,.note-range-sheet,.if-sticker-panel,.saved-picker-row,
+  .saved-picker-search,.note-range-fields input,.note-summary-members button,
+  .chat-style-field select,.chat-background-picker,.attachment-choice-grid span
+) {
+  background:var(--shared-glass-fill)!important;
+  background-image:linear-gradient(135deg,#ffffff18,transparent 40%,#ffffff08)!important;
+  border-color:#ffffff75;
+  box-shadow:inset 0 1px 1px #ffffffa0,inset 1px 0 1px #ffffff45,0 4px 15px #18362612;
+  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+  color:rgb(var(--if-ink-rgb,53 78 67));
+}
+/* Keep parent layout regions clear; their individual controls carry the glass. */
+[data-shared-glass=true] .phone-home :is(.chat-composer,.chat-compose-status,.chat-note-range-line) {
+  background:none!important;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+[data-shared-glass=true] .chat-thread:has(> .chat-appearance) > :not(.chat-appearance) { visibility:hidden; }
+[data-shared-glass=true] .files-shell:has(> .files-preview:not([hidden])) > :not(.files-preview) { visibility:hidden; }
+[data-shared-glass=true] .tools-shell:has(> .tools-overlay) > :not(.tools-overlay) { visibility:hidden; }
+[data-shared-glass=true] .phone-home :is(.tools-shell,.files-shell,.pomodoro-shell,.back-home,.tools-card summary small,.tools-card summary i,.files-shell header > p,.files-status,.files-empty,.timer-title,.timer-face time,.timer-face span,.timer-face small,.timer-state,.timer-completed,.timer-settings,.timer-plans header > span,.timer-task-start small) { color:rgb(var(--if-ink-rgb,53 78 67)); }
+[data-shared-glass=true] .phone-home :is(input,textarea)::placeholder { color:currentColor; opacity:.6; }
+/* The progress ring is information, rather than an opaque paper surface. */
+[data-shared-glass=true] .phone-home .timer-face { background:conic-gradient(rgb(var(--if-accent-rgb,113 139 114)) var(--timer-progress),#ffffff25 0); }
+[data-shared-glass=true] .phone-home [data-mine=false] .chat-message-mine .chat-bubble,
+[data-shared-glass=true] .phone-home [data-theirs=false] .chat-message:not(.chat-message-mine) .chat-bubble,
+[data-shared-glass=true] .chat-style-preview[data-mine=false] .chat-preview-message:last-child .chat-preview-bubble,
+[data-shared-glass=true] .chat-style-preview[data-theirs=false] .chat-preview-message:first-child .chat-preview-bubble {
+  background:none!important;
+  border-color:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}

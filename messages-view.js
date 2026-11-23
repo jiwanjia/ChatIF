@@ -7,7 +7,7 @@
     back: '<path d="m15 5-7 7 7 7"/>',
     send: '<path d="m4 12 16-8-6 16-3-6-7-2zM11 14l9-10"/>',
     heart: '<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 5 4 10 8 14 4-4 12-9 8-14z"/>',
-    clothing: '<path d="m8 3-5 4 3 4 2-2v12h8V9l2 2 3-4-5-4c0 4-8 4-8 0z"/>',
+    clothing: '<path d="M8 5 3 8l2 4 2-1v9h10v-9l2 1 2-4-5-3c0 4-8 4-8 0z"/>',
     note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>'
   };
 
@@ -64,8 +64,9 @@
     const text = chunks.map((part, offset) => `<div class="chat-bubble">${offset === 0 ? quote + thinking : ''}<p>${escapeText(part)}</p></div>`).join('');
     const extra = attachments || (!chunks.length ? quote + thinking : '');
     const profile = message.from === 'me' ? window.IFOurProfiles.get('yueyue') : message.authorId ? window.IFContactsStore.get(message.authorId) || contact : contact;
+    const speaker = message.author || profile.name || contact.name || 'Companion';
     const face = message.from === 'me' ? avatar({id:'yueyue', name:profile.name, portrait:'chat-portrait-yueyue'}, true) : avatar(profile, true);
-    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}" ${Number.isInteger(index) ? `data-message-index="${index}" tabindex="0" aria-label="Message actions" aria-haspopup="dialog"` : ''}><span class="chat-message-face">${face}</span><div class="chat-message-content">${message.author ? `<strong class="chat-message-author">${escapeText(message.author)}</strong>` : ''}${text}${extra ? `<div class="chat-bubble">${extra}</div>` : ''}${message.from === 'them' && message.text ? `<button type="button" class="chat-voice-play" data-play-voice="${index}" hidden>▷ Play voice · API</button>` : ''}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<div class="chat-message-meta">${message.from === 'them' ? window.IFChatResponseView.usage(message.usage) : ''}<time>${escapeText(message.time)}</time>${message.text?.trim() && (contact.custom || contact.savedGroup) ? `<button type="button" class="chat-message-heart" data-message-heart="${index}" aria-label="Save this moment" aria-pressed="false" disabled>${icon('heart')}</button>` : ''}</div></div></article>`;
+    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}" ${Number.isInteger(index) ? `data-message-index="${index}" tabindex="0" aria-label="Message actions" aria-haspopup="dialog"` : ''}><span class="chat-message-face">${face}</span><div class="chat-message-content"><strong class="chat-message-author">${escapeText(speaker)}</strong>${text}${extra ? `<div class="chat-bubble">${extra}</div>` : ''}${message.from === 'them' && message.text ? `<button type="button" class="chat-voice-play" data-play-voice="${index}" hidden>▷ Play voice · API</button>` : ''}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<div class="chat-message-meta">${message.from === 'them' ? window.IFChatResponseView.usage(message.usage) : ''}<time>${escapeText(message.time)}</time>${message.text?.trim() && (contact.custom || contact.savedGroup) ? `<button type="button" class="chat-message-heart" data-message-heart="${index}" aria-label="Save this moment" aria-pressed="false" disabled>${icon('heart')}</button>` : ''}</div></div></article>`;
 
   }
 
