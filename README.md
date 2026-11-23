@@ -2,6 +2,8 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+2026-11-24 authorized test build: **0.7.16-test / code 26**, Personal and General in `.tmp/android/IF-0.7.16-*-test.apk`. Includes the current appearance fixes, HOME-derived optical-glass preview and shared chat/voice API accounts. Existing package IDs and signing certificate are retained; 148/140 runtime assets verified. Device installation, WebView performance and real-provider compatibility remain for testing.
+
 ## Blur and transparent controls · current source preview
 
 ## Shared API accounts and optical glass · source preview
