@@ -16,3 +16,5 @@ The user explicitly chose the front-facing girl and boy in row two of D:/togethe
 ## Public edition defaults (2026-11-21)
 
 `public-cover.jpg` is a byte-identical copy of the single image Yueyue supplied for the general edition (`image-1.jpg`, attachment 6b05a19e-1790-494e-a319-b90d921e1ef5). It is used as the public background, single cover and sample photo. The two `default-*.svg` files are neutral code-native profile glyphs. Personal portraits/cover files above remain in source for the personal APK and are excluded from the general APK. Personal PlayTogether cutouts are excluded there too; public room interactions use the neutral glyphs.
+
+2026-11-24 correction: the credited Unsplash `forest-mist.jpg` above is now a shared asset for the Messages and Phone default photo cards, including General asset staging. Personal portraits and the rose cover remain excluded from General; the home cover and album defaults are unchanged.

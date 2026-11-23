@@ -4,6 +4,8 @@
 
 ## Blur and transparent controls · current source preview
 
+Messages and Phone use the green forest as their default photo card in both editions, with a fixed dark overlay that stays green in light-ink themes. Their individual conversation/contact rows follow Background blur in ordinary and shared-glass modes. Contacts directory rows are fully transparent, without blur, side outlines or shadows; horizontal separators remain. Open app pages release the outer phone's filter boundary so their card blur can sample the room background. Existing custom card photos stay device-local and independent.
+
 Background blur now controls the home background and card surfaces across native pages, including Settings' You, Your companion and API connections. Shared glass keeps every app's Home header and the chat composer/status/attachment layout fully clear; the top-right chat actions are bare SVGs. Native scrollbars are hidden while scrolling remains enabled.
 
 Conversation Appearance adds **Show avatars** directly below Companion bubbles for both speakers and the fixed preview. Bubble Opacity is no longer overridden by shared glass. The inaccurate iMessage option has been withdrawn for later work; legacy preferences render the default shape. The + tray has home-sized Files / Saved / Photo icons, no close x, and closes when tapping outside.

@@ -40,7 +40,7 @@
   function apply() {
     for (const [index, app] of ['messages','phone'].entries()) {
       const image = state.appCovers[index];
-      const original = window.IFEdition.personal ? 'assets/profile/forest-mist.jpg' : 'assets/profile/public-cover.jpg';
+      const original = 'assets/profile/forest-mist.jpg';
       room.style.setProperty(`--if-${app}-card`, `url("${image || original}")`);
       room.dataset[`${app}CardCustom`] = String(!!image);
     }

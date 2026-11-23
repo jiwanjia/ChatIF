@@ -5,7 +5,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
 .phone-home :is(
   .notes-bottom button[aria-pressed=true],
   .chat-note-toolbar,.chat-note-actions,
-  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-row,.contacts-search,
+  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-search,.conversation-row,
   .chat-filters,.chat-search,.chat-filters button[aria-pressed=true],
   .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
   .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
@@ -52,7 +52,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
 [data-shared-glass=true] .phone-home :is(
   .notes-bottom button[aria-pressed=true],
   .chat-note-toolbar,.chat-note-actions,
-  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-row,.contacts-search,
+  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-search,.conversation-row,
   .chat-filters,.chat-search,.chat-filters button[aria-pressed=true],
   .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
   .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,

@@ -20,6 +20,16 @@
 
 ## Result and verification
 
+## Follow-up scope: visible Messages / Phone blur
+
+- Yueyue reports two pale slabs in Messages; use a green forest default for its top photo card and make every conversation row follow Background blur. Phone must behave the same way.
+- Contacts directory rows are the explicit exception: fully transparent like the page background, no blur, shadow or left/right outlines; keep only horizontal separators. Contact profile/detail cards remain outside this exception.
+- Keep custom app photos and their separate local persistence. Use the existing credited forest photo in both editions; include that exact public photo in General's future asset staging without building an APK or exposing personal portraits.
+- Correct the open phone's filter boundary and disable the parent blur inside apps, so child card filters can sample the room. Clear the Messages/Phone page backgrounds and keep their rows translucent in both shared and ordinary mode. Keep shared headers clear and bubble opacity unchanged.
+- Touch appearance.js, messages.css, calls.css, home-layout.css, shared-glass.css and the existing Android asset include; append source documentation and validation here. Verify actual 0/40px visual changes, both app covers, 390/320 layouts, Settings/shared cards and reload/custom-photo preservation with the existing RPphone-IF CLI. No real API, install, version bump or APK. Preserve unrelated docs/chatdiscribtion.txt; exact local main commit (no remote).
+
+### Earlier verification (does not establish visible background sampling)
+
 Completed source preview. Background blur applies to home and card controls, including the three Settings cards. Shared mode no longer tints/blurs Home headers, chat header, composer/status or attachment layout. Chat top-right actions are bare SVGs; the attachment row uses --app-size, has no x and closes on outside pointerdown. Native and embedded PlayTogether scrollbars are hidden without overflow changes.
 
 Show avatars controls both speakers in Normal/Chatty and preview. Legacy imessage loads as default without rewriting old preferences on read; its selector and tail CSS are removed. Bubble fill, blur and material highlights respond to Opacity, including zero. Separate bubble-off switches remain effective.
@@ -30,3 +40,10 @@ Phone and Messages photo cards retain their original backgrounds and expose acce
 - Existing CLI RPphone-IF, isolated origin if-glass-1124.localhost:4181: 29 main checks, 11 follow-up checks (eight Home headers, zero-opacity decorations, real bubble opacity, Normal avatars), bubble-off regression, embedded scrollbar = 42 checks. Also clicked the actual Phone card chooser and uploaded through CLI successfully.
 - Inspected 390/320 screenshots of chat, attachments, fixed Appearance preview and Phone forest; screenshots in ignored .tmp/blur-* and .tmp/forest-*. No page errors. Syntax/diff whitespace checks passed.
 - No dependency/system change, APK/version change or real-provider calls. Android WebView/photo-picker behavior remains for device testing. Original unrelated docs/chatdiscribtion.txt preserved; local main has no remote.
+
+### Follow-up result
+
+- Messages/Phone now have transparent page backgrounds and translucent per-row glass in ordinary and shared modes. Both editions default to the existing credited green forest; fixed dark gradients no longer turn pale with shared light ink, and Messages no longer overlays the rose/public photo. Existing custom photos still take priority.
+- Open phone filter is none, and open apps disable the parent backdrop filter. Contacts rows were removed from both shared-glass selector lists, restoring their transparent base appearance with only the horizontal divider.
+- Existing RPphone-IF CLI, isolated origin if-row-blur.localhost:4181: 33 checks passed for both modes, 0/40px rows, default covers, clear parent, Contacts separators, Settings cards, home blur, 390/320 widths and custom Messages photo reload/Phone independence. Screenshots inspected for Messages/Phone at 390 and Contacts at 320. Pixel comparisons of matching row crops showed mean channel changes 6.78/7.60 (Messages ordinary/shared) and 9.71/10.46 (Phone), confirming visible rendering changes rather than CSS values alone.
+- 13 existing ui-feedback/ui-personalization Node tests, appearance syntax and diff whitespace checks passed. General future staging now includes only the additional credited forest file; no APK built, no version increment, no real API. Device WebView still awaits testing.

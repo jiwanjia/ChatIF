@@ -30,6 +30,7 @@ android {
             include 'index.html', '*.css', '*.js'
             include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
             include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.svg', 'assets/profile/public-cover.jpg'
+            include 'assets/profile/forest-mist.jpg'
             include 'assets/album/*.glb', 'assets/album/*.png'
             include 'assets/vendor/**', 'assets/playtogether/**', 'assets/sticker-tool.json'
             exclude '**/*.md', '**/*.py', '**/*.test.cjs', '**/source-manifest.json'
