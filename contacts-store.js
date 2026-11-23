@@ -27,6 +27,8 @@
       avatar: /^data:image\/(png|jpeg|webp);base64,/.test(profile.avatar || '') ? profile.avatar : '',
       prompt: String(profile.prompt || '').slice(0, 20000), useGlobal: profile.useGlobal !== false,
       provider: String(profile.provider || 'compatible'), baseUrl: String(profile.baseUrl || '').slice(0, 500),
+      chatConnectionId: String(profile.chatConnectionId ?? previous?.chatConnectionId ?? ''),
+      voiceConnectionId: String(profile.voiceConnectionId ?? previous?.voiceConnectionId ?? ''),
       voiceProvider: String(profile.voiceProvider ?? previous?.voiceProvider ?? ''),
       voiceBaseUrl: String(profile.voiceBaseUrl ?? previous?.voiceBaseUrl ?? '').slice(0, 500),
       voiceId: String(profile.voiceId ?? previous?.voiceId ?? '').slice(0, 150),

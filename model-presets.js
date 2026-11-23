@@ -25,14 +25,29 @@
     const baseUrl = String(connection.baseUrl || '').trim().replace(/\/+$/, '');
     const model = String(connection.model || '').trim();
     if (!name || name.length > 60) throw Error('Give this connection a name up to 60 characters.');
-    if (!model || model.length > 150) throw Error('Choose a model from the list first.');
+    const chatEnabled = connection.chatEnabled !== false;
+    const voiceProvider = String(connection.voiceProvider || '');
+    if ((chatEnabled && !model) || model.length > 150) throw Error('Choose a chat model first.');
+    if (!['', 'compatible', 'elevenlabs', 'deepseek'].includes(voiceProvider)) throw Error('Choose a supported voice format.');
+    if (!chatEnabled && !voiceProvider) throw Error('Enable chat or voice for this connection.');
+    const linked = window.IFContactsStore?.list() || [];
+    if ((!chatEnabled && linked.some(profile => profile.chatConnectionId === connection.id))
+        || (!voiceProvider && linked.some(profile => profile.voiceConnectionId === connection.id))) {
+      throw Error('A companion uses this capability. Unlink it in Contacts before disabling it.');
+    }
+    const voiceModel = String(connection.voiceModel || '').trim();
+    const voiceAsrModel = String(connection.voiceAsrModel || '').trim();
+    const voiceFormat = connection.voiceFormat || 'mp3';
+    if (!['mp3', 'wav', 'opus', 'flac', 'aac'].includes(voiceFormat)) throw Error('Choose a supported audio format.');
+    if ([voiceModel, voiceAsrModel].some(value => value.length > 150)) throw Error('Model IDs must be at most 150 characters.');
     if (!key?.trim()) throw Error('Enter an API key before saving this connection.');
     let url;
     try { url = new URL(baseUrl); } catch { throw Error('Enter a valid API base URL.'); }
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (baseUrl.length > 500 || (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) throw Error('Use an HTTPS base URL without credentials, query or fragment.');
     if (!['compatible', 'anthropic', 'gemini'].includes(connection.provider)) throw Error('Choose a supported API type.');
-    const record = {id: previous?.id || crypto.randomUUID(), name, provider: connection.provider, baseUrl, model, managed: true};
+    const record = {id: previous?.id || crypto.randomUUID(), name, provider: connection.provider, baseUrl, model,
+      chatEnabled, voiceProvider, voiceModel, voiceAsrModel, voiceFormat, managed: true};
     const previousKey = window.IFCredentials.get('model', record.id);
     window.IFCredentials.set('model', record.id, key);
     try { localStorage.setItem(storageKey, JSON.stringify([...saved.filter(item => item.id !== record.id), record])); }
@@ -44,6 +59,9 @@
     return {...record};
   }
   function removeConnection(id) {
+    if ((window.IFContactsStore?.list() || []).some(profile => profile.chatConnectionId === id || profile.voiceConnectionId === id)) {
+      throw Error('This connection is used by a companion. Choose another connection there before deleting it.');
+    }
     const saved = list();
     if (!saved.some(item => item.id === id)) throw Error('This saved connection is unavailable.');
     localStorage.setItem(storageKey, JSON.stringify(saved.filter(item => item.id !== id)));
@@ -66,10 +84,12 @@
     const key = id.startsWith('contact:') ? window.IFCredentials.get('chat', id.slice(8)) : window.IFCredentials.get('model', id);
     return {...preset, key};
   }
-  function markup(escape, selected = '') {
+  function markup(escape, selected = '', kind = 'chat') {
     let presets;
     try { presets = available(); } catch { return '<p role="status">Saved model presets could not be read.</p>'; }
-    return `<label class="contacts-field"><span>Saved API connection</span><select name="modelPreset"><option value="">Enter connection manually</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.name ? item.model : item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Add a connection in Settings → API connections, then choose it here. No repeated setup or connection check needed.</p><p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Connection selected. Save this contact to use it.</p>`;
+    presets = presets.filter(item => !item.id.startsWith('contact:') && (kind === 'voice' ? item.voiceProvider : item.chatEnabled !== false));
+    const name = kind === 'voice' ? 'voiceConnectionId' : 'modelPreset';
+    return `<label class="contacts-field"><span>${kind === 'voice' ? 'Voice' : 'Chat'} connection</span><select name="${name}"><option value="">Not configured</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Manage URL and key once in Settings → API connections. Each companion keeps their own model and voice choices.</p>${kind === 'chat' ? `<p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Shared connection selected.</p>` : ''}`;
   }
   async function models(profile, key, signal) {
     if (!key?.trim()) throw Error('Enter the API key before fetching models.');

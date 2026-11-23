@@ -24,8 +24,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   .saved-picker-search,.note-range-fields input,.note-summary-members button,
   .chat-style-field select,.chat-background-picker,.attachment-choice-grid span
 ) {
-  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
-  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35) var(--if-refraction, );
+  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35) var(--if-refraction, );
 }
 /* Opt-in, shared room backdrop. Only actual UI surfaces receive glass. */
 [data-shared-glass=true] .phone-home {
@@ -75,8 +75,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   background-image:linear-gradient(135deg,#ffffff18,transparent 40%,#ffffff08)!important;
   border-color:#ffffff75;
   box-shadow:inset 0 1px 1px #ffffffa0,inset 1px 0 1px #ffffff45,0 4px 15px #18362612;
-  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
-  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35) var(--if-refraction, );
+  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35) var(--if-refraction, );
   color:rgb(var(--if-ink-rgb,53 78 67));
 }
 /* Keep parent layout regions clear; their individual controls carry the glass. */
@@ -101,8 +101,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
 /* Bubble fill belongs to its own opacity control, including shared glass. */
 .phone-home :is(.chat-thread,.chat-style-preview) :is(.chat-bubble,.chat-preview-bubble) {
   border-color:rgb(255 255 255 / calc(var(--bubble-opacity,.65) * .8));
-  backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65)));
-  -webkit-backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65)));
+  backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65))) var(--if-refraction, );
+  -webkit-backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65))) var(--if-refraction, );
 }
 [data-shared-glass=true] .phone-home :is(.chat-bubble,.chat-preview-bubble) {
   background-color:rgb(var(--bubble-color,229 234 223) / var(--bubble-opacity,.65));

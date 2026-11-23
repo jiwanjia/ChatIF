@@ -46,7 +46,7 @@
       onStatus(`${member.name} is replying…`);
       onUpdate?.({author: member.name, text: '', thinking: '', expanded: false});
       try {
-        if (!window.IFChatAPI.hasKey(id)) throw Error('Enter this companion’s API key in Contacts.');
+        if (!window.IFChatAPI.hasKey(id)) throw Error('Choose this companion’s API connection in Contacts; manage its key in Settings.');
         const toolTurn = await createTurn(member, group.id, signal);
         const userName = window.IFOurProfiles.get('yueyue').name;
         const currentHistory = store.thread(group.id);

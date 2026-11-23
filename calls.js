@@ -22,7 +22,12 @@
 
   function directory() {
     const contacts = window.IFContactsStore.list();
-    const configured = person => ['elevenlabs', 'deepseek'].includes(person.voiceProvider) && person.voiceBaseUrl && person.voiceId;
+    const configured = person => {
+      try {
+        const profile = window.IFConnections?.resolve(person, 'voice') || person;
+        return ['compatible', 'elevenlabs', 'deepseek'].includes(profile.voiceProvider) && profile.voiceBaseUrl && profile.voiceId;
+      } catch { return false; }
+    };
     root.innerHTML = `<section class="calls-directory"><header><span class="chat-eyebrow">A FAMILIAR VOICE</span><h2>Just a call away.</h2><p>给想念的声音，留一个位置。</p></header>
       <button type="button" class="calls-letter" data-change-card="phone" aria-label="Change Phone card photo"><span>to someone<br><i>close to your heart.</i></span><span aria-hidden="true">♡</span><small class="appearance-status" role="status"></small></button>
       <div class="chat-section-heading"><h3>Your people</h3><span>${currentPeople().length ? `${currentPeople().length} PREVIEWS · ` : ''}${contacts.length} CONTACTS</span></div>

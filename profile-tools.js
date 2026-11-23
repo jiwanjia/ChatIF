@@ -10,7 +10,7 @@
     const entry = profile.id ? window.IFSessionMemory.saved(profile.id, profile.id) : null;
     return `<details class="contacts-paper"><summary>Tools &amp; Memory <span>04</span></summary>
       ${Object.entries(labels).map(([key, label]) => `<label class="contacts-switch"><span>${label}</span><input type="checkbox" name="tool_${key}" ${settings[key] ? 'checked' : ''}></label>`).join('')}
-      <p class="contacts-footnote">Enabling Voice messages allows this companion to call your Voice API and incur charges. Configure its separate key above. Sticker remove archives the item; chat images remain.</p>
+      <p class="contacts-footnote">Enabling Voice messages allows this companion to call your Voice API and incur charges. Choose a Voice connection above; manage its key in Settings. Sticker remove archives the item; chat images remain.</p>
       <h3>Memory MCP servers</h3>${servers.length ? servers.map(server => `<label class="contacts-switch"><span>${esc(server.name)}${server.enabled ? '' : ' · disabled'}</span><input type="checkbox" name="mcp_${esc(server.id)}" ${settings.servers.includes(server.id) ? 'checked' : ''}></label>`).join('') : '<p>Add and test a server in the Tools app first.</p>'}
       <p class="contacts-footnote">Only servers selected here and tools granted in Tools are exposed. Bind a server to the intended companion identity. Remote MCP is private-chat only in this version; group members keep local group history.</p>
       <h3>Context &amp; Memory</h3><label class="contacts-switch"><span>Automatic compression</span><input type="checkbox" name="autoCompact" ${settings.autoCompact ? 'checked' : ''}></label>

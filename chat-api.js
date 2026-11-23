@@ -1,8 +1,8 @@
 /* Direct API adapters. Credentials and transient tool conversations stay in memory. */
 (() => {
   const keys = {
-    get: id => window.IFCredentials?.get('chat', id) || '',
-    has: id => !!window.IFCredentials?.get('chat', id),
+    get: id => window.IFConnections ? window.IFConnections.key('chat', id) : window.IFCredentials?.get('chat', id) || '',
+    has: id => !!(window.IFConnections ? window.IFConnections.key('chat', id) : window.IFCredentials?.get('chat', id)),
     set: (id, value) => window.IFCredentials.set('chat', id, value),
     delete: id => window.IFCredentials.set('chat', id, '')
   };
@@ -16,7 +16,7 @@
 
   function requestFor(profile, history, prompt, key, maxTokens, imageInput) {
     history = window.IFChatContext.resolve(history);
-    if (!key.trim()) throw Error('Enter an API key in Contacts, then save. Saved keys stay on this device across updates.');
+    if (!key.trim()) throw Error('Add a key in Settings → API connections, then choose the connection in Contacts.');
     if (!profile.model?.trim()) throw Error('Enter a model ID in Contacts.');
     let url;
     try { url = new URL(profile.baseUrl); }
@@ -85,9 +85,12 @@
   }
 
   async function send(profile, history, prompt = '', options = {}) {
+    profile = window.IFConnections?.resolve(profile, 'chat') || profile;
+    // Keep the URL and its credential from one account snapshot across image preparation.
+    const requestKey = options.key ?? keys.get(profile.id) ?? '';
     const turn = options.toolTurn;
     const imageInput = await window.IFChatImages?.prepare(history, options.currentMessageId);
-    const request = requestFor(profile, history, prompt, options.key ?? keys.get(profile.id) ?? '', options.maxTokens ?? 2048, imageInput);
+    const request = requestFor(profile, history, prompt, requestKey, options.maxTokens ?? 2048, imageInput);
     const controller = new AbortController();
     let timedOut = false;
     const cancel = () => controller.abort();

@@ -1,4 +1,4 @@
-﻿/* Settings owns named API connections; Contacts takes an explicit copy. */
+﻿/* Settings owns shared account credentials and supported API formats. */
 (() => {
   let panel, page, draft, request, binding;
   let models = [];
@@ -13,9 +13,10 @@
   function showList(message = '') {
     cancelRequest(); draft = undefined; models = [];
     try {
+      const migrationNotice = window.IFConnections?.migrate() || '';
       const connections = presets().list();
-      page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><button type="button" class="api-manager-primary" data-api-add>＋ Add connection</button><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${esc(item.model)}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Contacts keep a copy of the connection you choose; edits here apply when you select it again.</p><p class="api-manager-status" role="status"></p>`;
-      status(message);
+      page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><button type="button" class="api-manager-primary" data-api-add>＋ Add connection</button><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${esc(item.model)}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Linked companions use this shared URL and key. Edits here apply to all of them; their personality, model choices and usage remain independent.</p><p class="api-manager-status" role="status"></p>`;
+      status(message || migrationNotice);
     } catch (error) { page.innerHTML = '<button type="button" data-api-back>‹ Settings</button><p class="api-manager-status" role="status"></p>'; status(error.message); }
   }
   function field(label, name, value, attributes = '') {
@@ -30,8 +31,16 @@
         <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
         <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API Key · stored on this device', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p><button type="button" class="api-manager-secondary" data-api-fetch>Fetch models <span>↓</span></button><p class="api-model-status" role="status">Retrieves this platform’s model list. No chat or test message is sent.</p></section>
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID · fallback', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
+        <section class="api-manager-section"><h3><span>04</span> Voice &amp; capabilities</h3>
+          <label class="contacts-switch"><span>Chat enabled</span><input type="checkbox" name="chatEnabled" ${draft.chatEnabled !== false ? 'checked' : ''}></label>
+          <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','DeepSeek']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+          ${field('Default speech model', 'connectionVoiceModel', draft.voiceModel, 'maxlength="150" placeholder="Model ID from your platform"')}
+          ${field('Default transcription model', 'connectionAsrModel', draft.voiceAsrModel, 'maxlength="150" placeholder="Optional · needed for transcription"')}
+          <label class="api-manager-field"><span>Compatible speech output</span><select name="connectionVoiceFormat">${['mp3','wav','opus','flac','aac'].map(value => `<option value="${value}" ${(draft.voiceFormat || 'mp3') === value ? 'selected' : ''}>${value.toUpperCase()}</option>`).join('')}</select></label>
+          <p class="api-manager-hint">Chat and voice share this URL and key. For voice-only providers, turn Chat off. Compatible audio uses speech/transcription endpoints; availability and voice IDs depend on your platform. Companions choose their own models and voices.</p></section>
         <p class="api-manager-status" role="status"></p><button type="submit" class="api-manager-primary">Save connection</button>${id ? '<button type="button" class="api-manager-delete" data-api-delete>Delete connection</button>' : ''}</form>`;
       page.querySelector('[name=connectionKey]').value = draft.key;
+      page.querySelector('[name=connectionModel]').required = draft.chatEnabled !== false;
       populateModels(); panel.scrollTop = 0;
     } catch (error) { status(error.message); }
   }
@@ -42,6 +51,12 @@
     draft.baseUrl = page.querySelector('[name=connectionUrl]').value;
     draft.key = page.querySelector('[name=connectionKey]').value;
     draft.model = page.querySelector('[name=connectionModel]').value;
+    draft.chatEnabled = page.querySelector('[name=chatEnabled]').checked;
+    draft.voiceProvider = page.querySelector('[name=connectionVoiceProvider]').value;
+    draft.voiceModel = page.querySelector('[name=connectionVoiceModel]').value;
+    draft.voiceAsrModel = page.querySelector('[name=connectionAsrModel]').value;
+    draft.voiceFormat = page.querySelector('[name=connectionVoiceFormat]').value;
+    page.querySelector('[name=connectionModel]').required = draft.chatEnabled;
   }
   function populateModels() {
     const query = page.querySelector('[name=modelSearch]').value.trim().toLocaleLowerCase();
@@ -106,7 +121,7 @@
       page.querySelector('[name=connectionKey]').value = '';
       input({target: page.querySelector('[name=connectionUrl]')});
     } else if (button.hasAttribute('data-api-delete')) {
-      if (!window.confirm('Delete this saved connection? Existing contacts keep their own connection copies.')) return;
+      if (!window.confirm('Delete this saved connection? Connections used by companions must be unlinked first.')) return;
       try { presets().removeConnection(draft.id); showList('Connection deleted.'); }
       catch (error) { showList(error.message); }
     }

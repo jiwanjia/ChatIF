@@ -4,6 +4,14 @@
 
 ## Blur and transparent controls · current source preview
 
+## Shared API accounts and optical glass · source preview
+
+Settings → API connections now manages chat and voice accounts together. One URL/key can serve several companions and both chat and compatible speech. Enable the capabilities your platform supports; compatible audio uses `/audio/speech` and `/audio/transcriptions`, with explicit speech/transcription model IDs and an optional output format. ElevenLabs and DeepSeek voice formats remain available. Proprietary interfaces still require their own adapters; no real-provider compatibility is implied by a mock check.
+
+Contacts choose Chat and Voice connections, their own chat/speech models and Voice ID. Linked requests resolve the current shared URL/key each time; changes in Settings apply without re-entering a key for each companion. Existing configurations are imported when opening Settings/Contacts, matching URL/key/format and preserving legacy credentials. Referenced connections cannot be deleted or have their active capability disabled until unlinked. Usage remains a per-companion device-local counter of API-reported chat tokens; it is not the platform account bill and does not include voice charges.
+
+`connection-bindings.js` owns account references, legacy import and runtime resolution; `model-presets.js` remains the only connection metadata store. `liquid-glass.js` adapts HOME's bounded edge-displacement recipe for visible shared rows/Dock and Liquid bubbles, with its upstream MIT notice included. Chromium gets optical edge refraction; unsupported browsers retain CSS glass. At most ten size-specific filters and 600,000 generated map pixels are active. Global blur, zero-opacity bubbles and transparent Contacts remain effective. Phone/WebView performance and real APIs remain for device testing; no APK was built.
+
 Messages and Phone use the green forest as their default photo card in both editions, with a fixed dark overlay that stays green in light-ink themes. Their individual conversation/contact rows follow Background blur in ordinary and shared-glass modes. Contacts directory rows are fully transparent, without blur, side outlines or shadows; horizontal separators remain. Open app pages release the outer phone's filter boundary so their card blur can sample the room background. Existing custom card photos stay device-local and independent.
 
 Background blur now controls the home background and card surfaces across native pages, including Settings' You, Your companion and API connections. Shared glass keeps every app's Home header and the chat composer/status/attachment layout fully clear; the top-right chat actions are bare SVGs. Native scrollbars are hidden while scrolling remains enabled.
