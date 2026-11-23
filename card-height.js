@@ -20,6 +20,7 @@
     handle.setAttribute('aria-valuetext', `${Math.round(height)} pixels. One app row per step, up to the available edge.`);
   }
   function measure() {
+    if (card.hidden) return;
     card.style.removeProperty('height');
     card.classList.remove('is-compact-card');
     const naturalHeight = card.offsetHeight;

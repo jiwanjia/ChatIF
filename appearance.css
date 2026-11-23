@@ -31,3 +31,7 @@
 .appearance-reset:hover, .appearance-reset-color:hover { color: rgb(var(--if-ink-rgb, 62 86 73)); background: #ffffff30; }
 .appearance-reset:focus-visible, .appearance-reset-color:focus-visible { outline: 2px solid rgb(var(--if-accent-rgb, 113 139 114)); outline-offset: 3px; }
 .appearance-layout select { min-height: 40px; padding: 8px 12px; border-radius: 20px; font: 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+.appearance-layout:has([name=home-blur]) { display:grid; grid-template-columns:1fr auto; gap:12px; }
+.appearance-layout [name=home-blur] { grid-column:1 / -1; width:100%; min-width:0; margin:0; accent-color:rgb(var(--if-accent-rgb,113 139 114)); }
+.appearance-layout [name=home-floating] { accent-color:rgb(var(--if-accent-rgb,113 139 114)); width:18px; height:18px; }
+.appearance-layout output { font-size:10px; opacity:.65; }

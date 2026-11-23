@@ -50,6 +50,7 @@
 
   function render(autoVoice = []) {
     if (!root) return;
+    window.IFChatAppearance.close();
     window.IFMessageActions.close();
     window.IFChatNoteSelection.detach();
     window.IFChatCollections.detach();
@@ -61,6 +62,7 @@
     window.IFChatVoice.close();
     window.IFFiles.unmount();
     window.IFStickers.releaseImages();
+    window.IFChatImages.release();
     if (activeContact) {
       const contact = allContacts().find(item => item.id === activeContact);
       const history = historyFor(contact);
@@ -75,6 +77,7 @@
         const profile = message.authorId ? store.get(message.authorId) : contact.custom ? contact : null;
         button.hidden = !profile?.voiceProvider || message.files?.some(file => file.type.startsWith('audio/'));
       });
+      window.IFChatAppearance.apply(root, contact.id);
       bindConversation();
       if (window.IFChatNoteSelection.active(contact.id)) {
         window.IFChatNoteSelection.attach(root, {conversation: contact, busy: pending.has(contact.id),
@@ -101,6 +104,7 @@
       window.IFChatResponseView.show(root, contact.id);
       scrollToLatest();
       window.IFStickers.showImages(root);
+      window.IFChatImages.show(root);
       window.IFChatVoice.showMessages(root, autoVoice);
       return;
     }
@@ -400,6 +404,11 @@
       else { window.IFHistoryWindow.reset(activeContact); render(); }
       return;
     }
+    if (button.hasAttribute('data-chat-appearance')) {
+      const contact = allContacts().find(item => item.id === activeContact);
+      window.IFChatAppearance.mount(root, contact, renderKeepingPosition);
+      return;
+    }
     if (button.hasAttribute('data-remember')) {
       const contact = store.get(activeContact) || store.getGroup(activeContact);
       if (contact && !pending.has(contact.id)) selectForNote(contact);
@@ -536,6 +545,7 @@
     window.IFChatCollections.detach();
     window.IFNoteRange.close();
     window.IFHistoryWindow.close();
+    window.IFChatAppearance.close();
     window.IFMessageActions.close();
     window.IFChatVoice.close();
     window.IFChatAttachments.close();
@@ -543,6 +553,7 @@
     window.IFStickerPicker.close();
     window.IFGroupComposer.close();
     window.IFStickers.releaseImages();
+    window.IFChatImages.release();
     root?.removeEventListener('click', onClick);
     root = undefined;
     activeContact = undefined;

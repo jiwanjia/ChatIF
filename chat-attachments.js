@@ -3,13 +3,13 @@
   let picker;
   let generation = 0;
   function close() { generation++; picker?.remove(); picker = undefined; }
-  function files(container, {contact, onSelect}) {
+  function files(container, {contact, onSelect}, photo = false) {
     close();
     const current = generation;
     const input = document.createElement('input');
     picker = input;
     input.type = 'file';
-    input.accept = '.txt,.md,text/plain,text/markdown';
+    input.accept = photo ? 'image/png,image/jpeg,image/webp,image/gif' : '.txt,.md,text/plain,text/markdown';
     input.multiple = true;
     input.hidden = true;
     container.append(input);
@@ -18,7 +18,7 @@
       const selected = [];
       try {
         for (const file of [...input.files].slice(0, 8)) {
-          if (!/\.(txt|md)$/i.test(file.name)) throw Error('Choose TXT or MD text files.');
+          if (!photo && !/\.(txt|md)$/i.test(file.name)) throw Error('Choose TXT or MD text files.');
           selected.push(await window.IFFileStore.add(file, {conversationId: contact.id, chatName: contact.name,
             senderName: window.IFOurProfiles.get('yueyue').name, at: new Date().toISOString()}));
         }
@@ -39,9 +39,10 @@
     picker = element;
     element.className = 'attachment-panel attachment-choices';
     const esc = value => window.IFContactsView.escape(value);
-    element.innerHTML = '<header><h3>Add a little something.</h3><button type="button" data-attach-close aria-label="Close">×</button></header><div class="attachment-choice-grid"><button type="button" data-attach-files><span aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h6l2 2h10v11H3z"/></svg></span>Files</button><button type="button" data-attach-saved><span aria-hidden="true">♡</span>Saved</button></div>';
-    container.append(element);
+    element.innerHTML = '<header><button type="button" data-attach-close aria-label="Close">×</button></header><div class="attachment-choice-grid"><button type="button" data-attach-files><span aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h6l2 2h10v11H3z"/></svg></span>Files</button><button type="button" data-attach-saved><span aria-hidden="true">♡</span>Saved</button><button type="button" data-attach-photo><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-3 5 5"/></svg></span>Photo</button></div>';
+    container.querySelector('.chat-compose-status').before(element);
     element.querySelector('[data-attach-close]').onclick = close;
+    element.querySelector('[data-attach-photo]').onclick = () => files(container, options, true);
     element.querySelector('[data-attach-files]').onclick = () => files(container, options);
     element.querySelector('[data-attach-saved]').onclick = async () => {
       element.classList.add('saved-picker');

@@ -1,4 +1,13 @@
 /* Shared home: consistent app sizes and an anniversary card. */
+.home-page-area { display:flex; flex-direction:column; flex:1; min-height:0; touch-action:pan-y; }
+.home-page-area > .home-pages { margin-top:auto; }
+.companion-card[hidden] { display:none; }
+.phone-home { backdrop-filter:blur(var(--home-blur,16px)) saturate(.8); -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(.8); }
+[data-phase=open] .room-camera { filter:none; }
+[data-floating=false] .phone-home { inset:0; border:0; border-radius:0; box-shadow:none; zoom:var(--frame-scale,1.09); padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+[data-floating=false] .status-bar { padding-left:0; }
+[data-floating=false] .app-panel { border-radius:0; }
+.phone-home.is-app-open > :is(.home-content,.home-bottom) { visibility:hidden; }
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: clip; padding-bottom: 4px; }
 .home-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: clip; }
 .music-area { display: flex; flex-direction: column; flex-shrink: 0; height: calc(var(--app-size) * 2 + 48px); margin-top: auto; }

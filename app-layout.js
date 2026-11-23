@@ -14,13 +14,18 @@
   const pages = document.createElement('nav');
   pages.className = 'home-pages';
   pages.setAttribute('aria-label', 'App pages');
-  grid.after(pages);
+  const area = document.createElement('div');
+  area.className = 'home-page-area';
+  const card = home.querySelector('.companion-card');
+  card.before(area);
+  area.append(card, grid, pages);
   function read(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
   }
   const layout = window.IFAppLayoutState.create([...byId.keys()], read('if.appLayout.v2'), read('if.appOrder'), read('if.dockCount'));
   let page = 0;
   let pageSize = window.innerHeight <= 680 ? 4 : 8;
+  let secondarySize = 8;
   let editing = false;
   let press, pressTimer, ghost, target, pageTimer, pendingPage;
   let suppressClickUntil = 0;
@@ -32,17 +37,27 @@
     if (visible) noticeTimer = setTimeout(() => status.classList.remove('home-layout-notice'), 4500);
   }
   window.IFHomeLayoutNotice = announce;
+  function laterSize() {
+    return secondarySize;
+  }
+  const startFor = index => index === 0 ? 0 : pageSize + (index - 1) * laterSize();
+  const sizeFor = index => index === 0 ? pageSize : laterSize();
+  const pageFor = index => index < pageSize ? 0 : 1 + Math.floor((index - pageSize) / laterSize());
   function pageCount() {
-    return Math.max(1, Math.ceil(layout.snapshot().slots.length / pageSize));
+    return Math.max(2, 1 + Math.ceil(Math.max(0,layout.snapshot().slots.length - pageSize) / laterSize()));
   }
   function render() {
+    const row = (home.querySelector('.dock .app-icon')?.offsetHeight || 58) + 32;
+    secondarySize = Math.max(pageSize, Math.min(24, Math.floor((area.clientHeight - 40) / row) * 4));
     const state = layout.snapshot();
     if (!editing) page = Math.min(page, pageCount() - 1);
     allButtons.forEach(button => { button.hidden = !byId.has(button.dataset.app); stash.append(button); });
+    home.dataset.homePage = page;
+    card.hidden = page !== 0;
     grid.replaceChildren();
     let occupiedRows = 0;
-    for (let index = 0; index < pageSize; index++) {
-      const position = page * pageSize + index;
+    for (let index = 0; index < sizeFor(page); index++) {
+      const position = startFor(page) + index;
       const id = state.slots[position];
       const slot = document.createElement('div');
       slot.className = 'app-slot';
@@ -53,7 +68,7 @@
       if (id) { slot.append(byId.get(id)); occupiedRows = Math.floor(index / 4) + 1; }
       grid.append(slot);
     }
-    grid.style.setProperty('--home-app-rows', editing ? pageSize / 4 : occupiedRows);
+    grid.style.setProperty('--home-app-rows', editing ? sizeFor(page) / 4 : occupiedRows);
     state.dock.forEach(id => dock.insertBefore(byId.get(id), dock.querySelector('.dock-star-last')));
     dock.style.setProperty('--dock-count', state.dock.length);
     const count = Math.min(160 / pageSize, Math.max(pageCount(), page + 1) + (editing ? 1 : 0));
@@ -131,7 +146,7 @@
     if (button) showPage(Number(button.dataset.homePage));
   });
   let swipe;
-  grid.addEventListener('pointerdown', event => { if (!editing) swipe = {x:event.clientX,y:event.clientY}; });
+  area.addEventListener('pointerdown', event => { if (!editing && !event.target.closest('input, .card-resize-handle') && (!event.target.closest('button') || event.target.closest('.app'))) swipe = {x:event.clientX,y:event.clientY}; });
   home.addEventListener('pointerdown', event => {
     const button = event.target.closest('.app[data-app]');
     if (!button || event.button !== 0 || home.classList.contains('is-app-open')) return;
@@ -175,9 +190,9 @@
     let area=source.area; let index=source.index;
     if (event.key==='ArrowLeft') index--;
     if (event.key==='ArrowRight') index++;
-    if (event.key==='ArrowUp') { if (area==='dock') {area='grid';index=page*pageSize;} else index-=4; }
-    if (event.key==='ArrowDown') { if (area==='grid' && index%pageSize>=pageSize-4) {area='dock';index=layout.snapshot().dock.length;} else index+=4; }
-    if (layout.move(id,area,index)) { if (area==='grid') page=Math.floor(index/pageSize); render(); save(); byId.get(id).focus({preventScroll:true}); }
+    if (event.key==='ArrowUp') { if (area==='dock') {area='grid';index=startFor(page);} else index-=4; }
+    if (event.key==='ArrowDown') { if (area==='grid' && index-startFor(page)>=sizeFor(page)-4) {area='dock';index=layout.snapshot().dock.length;} else index+=4; }
+    if (layout.move(id,area,index)) { if (area==='grid') page=pageFor(index); render(); save(); byId.get(id).focus({preventScroll:true}); }
   });
   done.addEventListener('click', () => { resetDrag(); setEditing(false); home.querySelector('.dock .app')?.focus({preventScroll:true}); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { resetDrag(); setEditing(false); } });

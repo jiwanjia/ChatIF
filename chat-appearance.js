@@ -1,0 +1,112 @@
+/* Conversation-local presentation; original messages and API context stay intact. */
+(() => {
+  const defaults = {mode:'normal', alignment:'faces', material:'default', shape:'default', mine:true, theirs:true, opacity:65, color:'#e5eadf', background:null};
+  const key = id => `if.chatAppearance.v1.${id}`;
+  const esc = value => window.IFMessagesView.escapeText(value);
+  let sheet, controller;
+  function get(id) {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(key(id))); } catch { /* Default presentation. */ }
+    const value = {...defaults};
+    for (const [field, choices] of Object.entries({mode:['normal','chatty'], alignment:['faces','faceless'], material:['default','liquid','frosted'], shape:['default','imessage']})) {
+      if (choices.includes(saved?.[field])) value[field] = saved[field];
+    }
+    for (const field of ['mine','theirs']) if (typeof saved?.[field] === 'boolean') value[field] = saved[field];
+    if (Number.isFinite(saved?.opacity)) value.opacity = Math.min(100, Math.max(0, saved.opacity));
+    if (/^#[a-f\d]{6}$/i.test(saved?.color)) value.color = saved.color;
+    if (typeof saved?.background === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.background)) value.background = saved.background;
+    return value;
+  }
+  function save(id, value) { localStorage.setItem(key(id), JSON.stringify(value)); }
+  function sentences(text) {
+    if (typeof Intl?.Segmenter === 'function') {
+      const segmenter = new Intl.Segmenter(undefined, {granularity:'sentence'});
+      return [...segmenter.segment(String(text))].flatMap(part => part.segment.split('\n')).filter(part => part.trim());
+    }
+    // Keep punctuation/quotes with their sentence; splitting is only a visual projection.
+    return String(text).match(/[^。！？!?\n]+[。！？!?]+[”’」』"]*|[^。！？!?\n]+(?:\n|$)|[。！？!?]+/g)?.filter(part => part.trim()) || [String(text)];
+  }
+  function apply(root, id) {
+    const thread = root.querySelector('.chat-thread');
+    if (!thread) return;
+    const value = get(id);
+    for (const field of ['mode','alignment','material','shape','mine','theirs']) thread.dataset[field] = value[field];
+    thread.style.setProperty('--bubble-opacity', value.opacity / 100);
+    thread.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
+    if (value.background) thread.style.setProperty('--chat-background', `url("${value.background}")`);
+  }
+  function close() { controller?.abort(); sheet?.remove(); sheet = undefined; }
+  function select(name, title, options, value) {
+    return `<label class="chat-style-field"><span>${title}</span><select name="${name}">${options.map(([id,label]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+  }
+  function mount(root, contact, onClose) {
+    close();
+    controller = new AbortController();
+    const signal = controller.signal;
+    const value = get(contact.id);
+    sheet = document.createElement('section');
+    const panel = sheet;
+    panel.className = 'chat-appearance';
+    panel.setAttribute('aria-label', 'Conversation appearance');
+    const group = window.IFContactsStore.getGroup(contact.id);
+    panel.innerHTML = `<header><div><small>${esc(contact.name)}</small><h2>Appearance<span>.</span></h2></div><button type="button" data-style-close>Done</button></header><div class="chat-style-scroll">
+      ${group ? '<section class="chat-order"><h3>Speaking order</h3><div class="companion-orbit" data-member-order></div><small>Drag to reorder · arrow keys also work.</small></section>' : ''}
+      <div class="chat-style-preview"><span>A little hello.</span><span>Right here with you. ♡</span></div>
+      ${select('mode','Conversation', [['normal','Normal'],['chatty','Chatty']],value.mode)}
+      ${select('alignment','Layout', [['faces','Face to face'],['faceless','Faceless']],value.alignment)}
+      <div class="chat-style-switches"><label>Your bubbles<input type="checkbox" name="mine" ${value.mine ? 'checked' : ''}></label><label>Companion bubbles<input type="checkbox" name="theirs" ${value.theirs ? 'checked' : ''}></label></div>
+      ${select('material','Bubble finish', [['default','Default'],['liquid','Liquid glass'],['frosted','Frosted glass']],value.material)}
+      ${select('shape','Bubble shape', [['default','Default'],['imessage','iMessage']],value.shape)}
+      <label class="chat-style-field"><span>Opacity <output>${value.opacity}%</output></span><input name="opacity" type="range" min="0" max="100" value="${value.opacity}"></label>
+      <label class="chat-style-field"><span>Bubble color</span><input name="color" type="color" value="${value.color}"></label>
+      <h3>Background</h3><label class="chat-background-picker"><span>Choose a photo ↗</span><input type="file" accept="image/png,image/jpeg,image/webp" name="background"></label><button type="button" data-background-reset>Restore background</button><p class="chat-style-status" role="status"></p></div>`;
+    root.querySelector('.chat-thread').append(panel);
+    const status = text => panel.querySelector('.chat-style-status').textContent = text;
+    function preview() {
+      const node = panel.querySelector('.chat-style-preview');
+      node.dataset.material = value.material;
+      node.dataset.shape = value.shape;
+      node.dataset.alignment = value.alignment;
+      node.dataset.mine = value.mine;
+      node.dataset.theirs = value.theirs;
+      node.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
+      node.style.setProperty('--bubble-opacity', value.opacity / 100);
+      node.style.backgroundImage = value.background ? `url("${value.background}")` : '';
+      panel.querySelector('output').value = `${value.opacity}%`;
+    }
+    function persist() {
+      try { save(contact.id,value); apply(root,contact.id); status('Saved on this device.'); }
+      catch { status('Could not save. Free device storage and try again.'); }
+      preview();
+    }
+    panel.querySelectorAll('select, input:not([type=file])').forEach(input => input.addEventListener('input', () => {
+      value[input.name] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
+      persist();
+    }, {signal}));
+    let imageVersion = 0;
+    panel.querySelector('[name=background]').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      const revision = ++imageVersion;
+      if (!file) return;
+      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) { status('Choose PNG, JPEG or WebP under 8 MB.'); return; }
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image(); image.src = url; await image.decode();
+        if (signal.aborted || revision !== imageVersion) return;
+        const scale = Math.min(1,1200 / Math.max(image.width,image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+        canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+        value.background = canvas.toDataURL('image/jpeg',.85); persist();
+      } catch { if (!signal.aborted) status('This photo could not be opened.'); }
+      finally { URL.revokeObjectURL(url); }
+    }, {signal});
+    panel.querySelector('[data-background-reset]').onclick = () => { imageVersion++; value.background = null; persist(); };
+    panel.querySelector('[data-style-close]').onclick = () => { close(); onClose(); };
+    panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); onClose(); } }, {signal});
+    if (group) window.IFCompanionOrder.bind(panel.querySelector('[data-member-order]'), group, status, signal);
+    preview();
+    panel.querySelector('[data-style-close]').focus();
+  }
+  window.IFChatAppearance = {get, save, sentences, apply, mount, close};
+})();

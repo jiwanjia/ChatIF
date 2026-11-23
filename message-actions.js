@@ -43,8 +43,7 @@
       menu.className = 'chat-message-menu';
       menu.setAttribute('role', 'dialog');
       menu.setAttribute('aria-label', 'Message actions');
-      const saved = isSaved?.(index) === true;
-      menu.innerHTML = '<button type="button" data-message-quote>Quote</button>' + (onSave ? `<button type="button" data-message-save aria-label="${saved ? 'Remove from saved moments' : 'Save this moment'}">${saved ? '♥' : '♡'}</button>` : '') + '<button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
+      menu.innerHTML = '<button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
       root.querySelector('.chat-thread').append(menu);
       menu.querySelector('[data-message-quote]').onclick = () => {
         quotes.set(id, {index, snapshot: JSON.stringify(message)});

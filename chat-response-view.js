@@ -1,9 +1,11 @@
 /* Transient response previews never become stored messages until API completion. */
 (() => {
   const previews = new Map();
+  const moods = ['thinking', 'dreaming', 'sleeping', 'swimming', 'playing'];
+  let mood = 0;
   function thinking(text, busy = false) {
     if (!text && !busy) return '';
-    return `<details class="chat-thinking${busy ? ' is-thinking' : ''}"><summary>thinking</summary><div class="chat-thinking-text">${window.IFMessagesView.escapeText(text || '')}</div></details>`;
+    return `<details class="chat-thinking${busy ? ' is-thinking' : ''}"><summary>${busy ? moods[mood++ % moods.length] : 'thinking'}</summary><div class="chat-thinking-text">${window.IFMessagesView.escapeText(text || '')}</div></details>`;
   }
   function usage(value) {
     if (!value || !Number.isSafeInteger(value.total) || value.total < 0) return '';
@@ -23,7 +25,7 @@
       element = document.createElement('article');
       element.className = 'chat-message chat-response-preview';
       element.dataset.responsePreview = '';
-      element.innerHTML = '<strong class="chat-message-author"></strong>' + thinking('', true) + '<p class="chat-response-text"></p>';
+      element.innerHTML = '<div class="chat-message-content"><div class="chat-bubble"><strong class="chat-message-author"></strong>' + thinking('', true) + '<p class="chat-response-text"></p></div></div>';
       const details = element.querySelector('details');
       details.open = !!state.expanded;
       details.addEventListener('toggle', () => { state.expanded = details.open; });

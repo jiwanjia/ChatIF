@@ -25,13 +25,13 @@
     if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
       throw Error('Use an HTTPS base URL without credentials, query parameters or a fragment.');
     }
-    const messageText = item => [window.IFChatContext.text(item),
-      ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; image pixels are not included.]`)].filter(Boolean).join('\n');
+    const messageText = (item, index) => [window.IFChatContext.text(item),
+      ...(item.files || []).map(file => `[File: ${file.name}; ID: ${file.id}; ${file.type}. Use chat_files to read text or collect an image; ${imageInput?.index === index && file.type.startsWith('image/') ? 'current photo pixels are attached below' : 'image pixels are not included'}.]`)].filter(Boolean).join('\n');
     const messages = [];
     history.forEach((item, index) => {
       if (!['me', 'them'].includes(item.from) || !(window.IFChatContext.text(item).trim() || item.files?.length || imageInput?.index === index)
           || (item.from === 'them' && item.text === legacyPreview)) return;
-      const content = messageText(item);
+      const content = messageText(item,index);
       if (imageInput?.index === index) {
         imageInput.position = messages.length;
         imageInput.text = content;

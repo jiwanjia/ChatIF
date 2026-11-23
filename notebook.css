@@ -58,3 +58,16 @@
 .saved-picker-row strong { font-weight:500; }
 .saved-picker-row span { font-size:11px; line-height:1.8; opacity:.75; white-space:pre-wrap; overflow-wrap:anywhere; }
 .chat-thread .note-range-sheet button:disabled, .chat-thread .attachment-panel button:disabled { opacity:.4; cursor:default; }
+
+.notes-shell .notes-bottom { padding:4px 18px; }
+.notes-shell .notes-bottom button { display:flex; justify-content:center; align-items:center; gap:7px; padding:7px; min-height:36px; }
+.notes-bottom svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.4; }
+.notes-entry .notes-text { font-size:13px; line-height:1.9; margin:14px 0; }
+.notes-entry-heading .notes-open { margin:0; padding:0; border:0; background:none; text-align:left; font-family:inherit; font-size:11px; line-height:1.6; color:inherit; opacity:.65; }
+.notes-entry textarea { display:block; width:100%; min-height:66px; padding:11px; resize:vertical; background:#ffffff50; border:1px solid #7d967d25; border-radius:12px; font-family:inherit; font-size:13px; line-height:1.8; color:inherit; }
+.notes-entry form button { margin-top:7px; }
+.notes-companion-select { padding:8px 0; border:0; background:none; color:inherit; font:13px Georgia,serif; }
+.notes-owner-picker[hidden] { display:none; }
+.notes-search { display:flex; align-items:center; gap:10px; margin:14px 0 20px; padding:12px 14px; border:1px solid #7d967d25; border-radius:15px; background:#ffffff60; }
+.notes-search svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.4; opacity:.6; }
+.notes-search input { width:100%; min-width:0; border:0; outline:0; background:none; font-family:inherit; font-size:12px; color:inherit; }

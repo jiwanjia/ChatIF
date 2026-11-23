@@ -1,0 +1,88 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+
+function fixture() {
+  const values = new Map();
+  let quota = false;
+  const window = {};
+  const context = vm.createContext({window, crypto:webcrypto, Intl, localStorage:{
+    getItem:key => values.get(key) || null,
+    setItem(key,value) { if (quota) throw Error('quota'); values.set(key,value); },
+  }});
+  for (const name of ['contacts-store','chat-appearance']) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  return {window,values,context,failWrites:() => { quota = true; }};
+}
+
+test('appearance is scoped to one conversation and validates malformed local values', () => {
+  const {window:w,values} = fixture();
+  w.IFChatAppearance.save('one',{mode:'chatty',alignment:'faceless',mine:false,opacity:0,color:'#123456'});
+  assert.equal(w.IFChatAppearance.get('one').mode,'chatty');
+  assert.equal(w.IFChatAppearance.get('two').mode,'normal');
+  assert.equal(w.IFChatAppearance.get('one').opacity,0);
+  values.set('if.chatAppearance.v1.bad',JSON.stringify({color:'url(x)',background:'https://private',mode:'bad',opacity:200,mine:'false'}));
+  const safe = w.IFChatAppearance.get('bad');
+  assert.equal(safe.color,'#e5eadf');
+  assert.equal(safe.background,null);
+  assert.equal(safe.mode,'normal');
+  assert.equal(safe.opacity,100);
+  assert.equal(safe.mine,true);
+});
+
+test('chatty projection handles Chinese and English sentences without mutating originals', () => {
+  const {window:w} = fixture();
+  const message = {text:'Hello there. Come along!\n好呀。我们走吧！',id:'source'};
+  const before = JSON.stringify(message);
+  const parts = w.IFChatAppearance.sentences(message.text);
+  assert.equal(parts.length,4);
+  assert.equal(parts.map(part => part.trim()).join(''),'Hello there.Come along!好呀。我们走吧！');
+  assert.equal(JSON.stringify(message),before);
+});
+
+test('group order persists a permutation, rejects membership edits and refuses active replies', () => {
+  const {window:w,values} = fixture();
+  const a = w.IFContactsStore.save({name:'A'});
+  const b = w.IFContactsStore.save({name:'B'});
+  const c = w.IFContactsStore.save({name:'C'});
+  const group = w.IFContactsStore.saveGroup('Group',[a.id,b.id,c.id]);
+  assert.equal(w.IFContactsStore.reorderGroup(group.id,[c.id,a.id,b.id]),true);
+  assert.deepEqual(JSON.parse(values.get('if-contacts-v1')).groups[0].members,[c.id,a.id,b.id]);
+  assert.throws(() => w.IFContactsStore.reorderGroup(group.id,[c.id,c.id,b.id]),/members/);
+  w.IFMessages = {isReplying:() => true};
+  assert.throws(() => w.IFContactsStore.reorderGroup(group.id,[a.id,b.id,c.id]),/stop/);
+});
+
+test('group-order storage failures restore the prior sequence', () => {
+  const {window:w,failWrites} = fixture();
+  const a = w.IFContactsStore.save({name:'A'});
+  const b = w.IFContactsStore.save({name:'B'});
+  const group = w.IFContactsStore.saveGroup('Group',[a.id,b.id]);
+  failWrites();
+  assert.equal(w.IFContactsStore.reorderGroup(group.id,[b.id,a.id]),false);
+  assert.deepEqual([...w.IFContactsStore.getGroup(group.id).members],[a.id,b.id]);
+});
+
+test('only current photo pixels are prepared; missing photos use explicit fallback', async () => {
+  const {window:w,context} = fixture();
+  context.FileReader = class {
+    readAsDataURL(blob) { this.result = 'data:'+blob.type+';base64,cGhvdG8='; this.onload(); }
+  };
+  const read = [];
+  w.IFFileStore = {blob:async id => {read.push(id); if (id === 'missing') throw Error('missing'); return {type:'image/png'};}};
+  vm.runInContext(fs.readFileSync('chat-images.js','utf8'),context);
+  const history = [
+    {id:'old',from:'me',files:[{id:'secret-old',type:'image/png'}]},
+    {id:'now',from:'me',files:[{id:'current',name:'Photo',type:'image/png'},{id:'missing',name:'Missing photo',type:'image/png'}]},
+  ];
+  const input = await w.IFChatImages.prepare(history,'now');
+  assert.deepEqual(read,['current','missing']);
+  assert.equal(input.images.length,1);
+  assert.equal(input.missing,true);
+  const request = {body:{messages:[{content:''}]}};
+  input.position = 0; input.text = '';
+  w.IFChatImages.apply(request,'anthropic',input);
+  assert.equal(request.body.messages[0].content[1].type,'image');
+  assert.match(request.body.messages[0].content[0].text,/unavailable/);
+});

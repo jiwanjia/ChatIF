@@ -177,6 +177,16 @@
       if (group) { group.lastRoundMessageCount = state.threads[id].length; persist(); }
     },
     groups: () => clone(state.groups), getGroup: id => clone(state.groups.find(group => group.id === id) || null), saveGroup,
+    reorderGroup(id, members) {
+      const group = state.groups.find(item => item.id === id);
+      if (!group || !Array.isArray(members) || members.length !== group.members.length || new Set(members).size !== members.length || members.some(member => !group.members.includes(member))) throw Error('Keep the current group members.');
+      if (window.IFMessages?.isReplying?.(id)) throw Error('Finish or stop the group reply before changing its order.');
+      const previous = group.members;
+      group.members = [...members];
+      if (persist()) return true;
+      group.members = previous;
+      return false;
+    },
     setSummaryProfile(id, profileId) {
       const group = state.groups.find(item => item.id === id);
       if (!group?.members.includes(profileId) || !state.contacts.some(profile => profile.id === profileId)) throw Error('Choose a current group companion.');

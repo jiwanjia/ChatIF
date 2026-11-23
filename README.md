@@ -2,6 +2,18 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Conversation appearance, Notes and home · source preview
+
+Messages → clothing icon opens each conversation's Appearance: Normal/Chatty, Face to face/Faceless, separate user/companion bubble switches, Default/Liquid glass/Frosted glass, opacity/color, iMessage shape and a background photo. Chatty changes presentation only; original indices, selections, quotes, saved excerpts and model context stay intact. Group Appearance starts with five circular avatars per row; pointer drag or arrow keys changes the actual speaking order when the group is idle. The notebook icon opens the existing in-chat note selection.
+
+The + row sits below the composer and above its status, offering Files / Saved / Photo. Photo opens the device image picker, displays the sent image and uses the existing current-turn image adapters; later messages do not resend its pixels. Hearts align with tokens/time, appear once per original text message and are removed from the long-press menu. Pending thought labels vary; actual returned thought text remains unchanged.
+
+Notes uses compact tabs, a favorite-first companion avatar picker, a plain search field and one consistent original body under its speaker/time. Private annotations can be edited and saved directly below their saved original; sharing still excludes them. The home area below the date and above music swipes between pages; only the first page has the companion card, and later pages accept apps across the freed area. Settings → Home screen adds Floating frame and Background blur (0–40 px), applied immediately and stored locally.
+
+`chat-appearance.js/css` owns conversation presentation/preferences and its editor; `companion-order.js` owns the five-column member interaction. Existing `messages-view.js`, `chat-images.js`, `notebook.js`, `app-layout.js` and `appearance.js` retain their respective rendering, current-image, notebook, home-placement and global-home responsibilities.
+
+56 directed Node tests and 34 CLI/visual checks covered 390/320 layouts, desktop, group drag/actual order, photo transport through a mock provider, private annotations, cross-page app placement and refresh restoration. Native Android picker/WebView effects and real providers remain for device testing. **No APK or version change.** [Scope and evidence](docs/2026-11-23-ui-personalization.md). Preview: <http://localhost:4181/>.
+
 ## 0.7.15-test · both Android editions
 
 The in-chat note selector and one-tap message hearts are now packaged at Yueyue's request: [Personal](.tmp/android/IF-0.7.15-personal-test.apk) · [General](.tmp/android/IF-0.7.15-general-test.apk). Version code 25; original package IDs and signing certificates retained. This delivery supersedes the source-only status of the in-chat notes section below; 0.7.14 remains the older package.

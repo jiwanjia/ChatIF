@@ -4,7 +4,7 @@
   const defaultColor = '#7d967d';
   const defaults = window.IFEdition.personal ? ['assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg'] : ['assets/profile/public-cover.jpg', 'assets/profile/public-cover.jpg'];
   const presets = [['Sage', defaultColor], ['Rose', '#bc8294'], ['Sky', '#7e9dbb'], ['Lilac', '#9a88b5']];
-  let state = { color: defaultColor, layout: window.IFEdition.personal ? 'double' : 'single', images: [null, null], background: null };
+  let state = { color: defaultColor, layout: window.IFEdition.personal ? 'double' : 'single', images: [null, null], background: null, floating: true, blur: 16 };
   let room;
   let notice = '';
   let binding = 0;
@@ -18,6 +18,9 @@
     }).join(' ');
   }
   function apply() {
+    room.dataset.floating = String(state.floating !== false);
+    room.style.setProperty('--frame-scale', Math.min(1.15,room.clientWidth / Math.max(1,room.clientWidth-32)));
+    room.style.setProperty('--home-blur', `${state.blur ?? 16}px`);
     room.dataset.customBackground = String(!!state.background);
     room.querySelector('.room-art').src = state.background || 'assets/mint-room-soft-v6.png';
     room.dataset.colorTheme = state.color === defaultColor ? 'sage' : 'custom';
@@ -45,6 +48,9 @@
     panel.querySelector('.appearance-status').textContent = notice;
   }
   function refresh(panel) {
+    panel.querySelector('[name="home-floating"]').checked = state.floating !== false;
+    panel.querySelector('[name="home-blur"]').value = state.blur ?? 16;
+    panel.querySelector('[data-blur-value]').value = `${state.blur ?? 16} px`;
     panel.querySelector('[name="theme-color"]').value = state.color;
     panel.querySelectorAll('[data-preset-color]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.presetColor === state.color)));
     panel.querySelector('[name="cover-layout"]').value = state.layout;
@@ -85,18 +91,23 @@
       if (saved) {
         if (!/^#[a-f\d]{6}$/i.test(saved.color) || !['single', 'double'].includes(saved.layout) || !Array.isArray(saved.images) || saved.images.length !== 2 || saved.images.some(image => image !== null && (typeof image !== 'string' || !/^data:image\/jpeg;base64,/.test(image)))) throw Error('Invalid appearance');
         state = saved;
+        state.floating = saved.floating !== false;
+        state.blur = Number.isFinite(saved.blur) ? Math.max(0,Math.min(40,saved.blur)) : 16;
         state.background = typeof saved.background === 'string' && /^data:image\/jpeg;base64,/.test(saved.background) ? saved.background : null;
       }
     } catch { notice = 'Appearance settings could not be read. Default appearance is shown.'; }
     apply();
+    window.addEventListener('resize', () => room.style.setProperty('--frame-scale', Math.min(1.15,room.clientWidth / Math.max(1,room.clientWidth-32))));
   }
   function markup() {
-    return `<section class="appearance-settings"><h3>Theme color</h3><div class="color-presets">${presets.map(([name, color]) => `<button type="button" data-preset-color="${color}" style="--swatch:${color}" aria-pressed="false"><i aria-hidden="true"></i>${name}</button>`).join('')}</div><label class="appearance-color">Custom color <input type="color" name="theme-color" aria-label="Custom theme color"></label><button type="button" class="appearance-reset-color">Restore default color</button>
+    return `<section class="appearance-settings"><h3>Home screen</h3><label class="appearance-layout">Floating frame<input type="checkbox" name="home-floating"></label><label class="appearance-layout">Background blur <output data-blur-value></output><input type="range" name="home-blur" min="0" max="40" step="1"></label><h3>Theme color</h3><div class="color-presets">${presets.map(([name, color]) => `<button type="button" data-preset-color="${color}" style="--swatch:${color}" aria-pressed="false"><i aria-hidden="true"></i>${name}</button>`).join('')}</div><label class="appearance-color">Custom color <input type="color" name="theme-color" aria-label="Custom theme color"></label><button type="button" class="appearance-reset-color">Restore default color</button>
       <h3>Background</h3><div class="cover-uploads"><label><img data-background-preview alt="Background preview"><span>Change background</span><input type="file" data-background-upload accept="image/png,image/jpeg,image/webp"></label></div><button type="button" class="appearance-reset-background appearance-reset-color">Restore original background</button><p class="contacts-footnote">The original room has a sky that changes with the time. Your own photo fills the background.</p>
       <h3>Cover photos</h3><label class="appearance-layout">Layout <select name="cover-layout"><option value="double">Two images</option><option value="single">Single image</option></select></label><div class="cover-uploads">${[0, 1].map(index => `<label><img data-cover-preview="${index}" alt="Cover ${index + 1} preview"><span>Change image ${index + 1}</span><input type="file" data-cover-upload="${index}" accept="image/png,image/jpeg,image/webp"></label>`).join('')}</div><button type="button" class="appearance-reset">Restore original cover</button><p class="appearance-status" role="status"></p></section>`;
   }
   function bind(panel) {
     binding++;
+    panel.querySelector('[name="home-floating"]').addEventListener('change', event => { state.floating = event.target.checked; save(panel); window.dispatchEvent(new Event('resize')); });
+    panel.querySelector('[name="home-blur"]').addEventListener('input', event => { state.blur = Number(event.target.value); save(panel); refresh(panel); });
     refresh(panel);
     panel.querySelector('.appearance-status').textContent = notice;
     panel.querySelectorAll('[data-preset-color]').forEach(button => button.addEventListener('click', () => { state.color = button.dataset.presetColor; save(panel); refresh(panel); }));
