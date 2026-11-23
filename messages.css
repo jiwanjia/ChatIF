@@ -1,6 +1,6 @@
 /* Messages owns its scrolling; the home screen stays still. */
 .phone-home:has(> .app-panel[data-app="messages"]:not([hidden])) > :is(.home-content,.home-bottom) { visibility: hidden; }
-.app-panel[data-app="messages"] { padding: 0 0 8px; background: transparent; }
+.app-panel[data-app="messages"] { padding: 0 0 8px; background: linear-gradient(155deg,rgb(var(--if-panel-rgb, 243 243 233)),rgb(var(--if-panel-rgb, 230 237 228)) 55%,rgb(var(--if-panel-rgb, 213 226 213))); }
 [data-app="messages"] .panel-header { padding: 0 20px; height: 40px; flex-shrink: 0; border-bottom: 1px solid rgb(var(--if-accent-rgb, 130 151 131) / 0.10196); }
 [data-app="messages"] .back-home { font-size: 11px; color: rgb(var(--if-ink-rgb, 82 107 89) / 1); }
 [data-app="messages"] .panel-header > span { font: italic 13px Georgia,serif; color: rgb(var(--if-ink-rgb, 108 129 107) / 1); }

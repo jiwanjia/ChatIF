@@ -10,28 +10,33 @@
   }
   function status(text) { const node = page?.querySelector('.api-manager-status'); if (node) node.textContent = text; }
   function cancelRequest() { request?.abort(); request = undefined; }
+  function capabilityLabel(connection) {
+    if (connection.chatEnabled === false) return 'Voice';
+    return connection.voiceProvider ? 'Mind + Voice' : 'Mind';
+  }
   function showList(message = '') {
     cancelRequest(); draft = undefined; models = [];
     try {
       const migrationNotice = window.IFConnections?.migrate() || '';
       const connections = presets().list();
-      page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><button type="button" class="api-manager-primary" data-api-add>＋ Add connection</button><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${esc(item.model)}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Linked companions use this shared URL and key. Edits here apply to all of them; their personality, model choices and usage remain independent.</p><p class="api-manager-status" role="status"></p>`;
+      page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><div class="api-connection-add-actions"><button type="button" class="api-manager-primary" data-api-add="mind">＋ Add mind connection</button><button type="button" class="api-manager-primary" data-api-add="voice">＋ Add voice connection</button><button type="button" class="api-manager-primary" data-api-add="image" disabled>＋ Add image connection · Coming soon</button></div><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${capabilityLabel(item)}${item.model || item.voiceModel ? ' · ' + esc(item.chatEnabled === false ? item.voiceModel : item.model) : ''}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Linked companions use this shared URL and key. Edits here apply to all of them; their personality, model choices and usage remain independent.</p><p class="api-manager-status" role="status"></p>`;
       status(message || migrationNotice);
     } catch (error) { page.innerHTML = '<button type="button" data-api-back>‹ Settings</button><p class="api-manager-status" role="status"></p>'; status(error.message); }
   }
   function field(label, name, value, attributes = '') {
     return `<label class="api-manager-field"><span>${label}</span><input name="${name}" value="${esc(value || '')}" ${attributes}></label>`;
   }
-  function edit(id) {
+  function edit(id, kind = 'mind') {
     cancelRequest();
     try {
-      const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: ''};
+      const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: '',
+        chatEnabled: kind !== 'voice', voiceProvider: kind === 'voice' ? 'compatible' : ''};
       draft = {...connection}; models = connection.model ? [connection.model] : [];
       page.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
         <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
         <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API Key · stored on this device', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p><button type="button" class="api-manager-secondary" data-api-fetch>Fetch models <span>↓</span></button><p class="api-model-status" role="status">Retrieves this platform’s model list. No chat or test message is sent.</p></section>
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID · fallback', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
-        <section class="api-manager-section"><h3><span>04</span> Voice &amp; capabilities</h3>
+        <section class="api-manager-section"><h3><span>04</span> Speech &amp; transcription</h3>
           <label class="contacts-switch"><span>Chat enabled</span><input type="checkbox" name="chatEnabled" ${draft.chatEnabled !== false ? 'checked' : ''}></label>
           <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','DeepSeek']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           ${field('Default speech model', 'connectionVoiceModel', draft.voiceModel, 'maxlength="150" placeholder="Model ID from your platform"')}
@@ -41,8 +46,28 @@
         <p class="api-manager-status" role="status"></p><button type="submit" class="api-manager-primary">Save connection</button>${id ? '<button type="button" class="api-manager-delete" data-api-delete>Delete connection</button>' : ''}</form>`;
       page.querySelector('[name=connectionKey]').value = draft.key;
       page.querySelector('[name=connectionModel]').required = draft.chatEnabled !== false;
+      configureForm();
       populateModels(); panel.scrollTop = 0;
     } catch (error) { status(error.message); }
+  }
+  function configureForm() {
+    const voiceOnly = draft.chatEnabled === false;
+    const shared = !voiceOnly && !!draft.voiceProvider;
+    const label = capabilityLabel(draft);
+    page.querySelector('.api-manager-title h2').textContent = `${label} connection.`;
+    page.querySelector('.api-manager-title p').textContent = voiceOnly ? 'A voice of their own. Save once, choose in Contacts.' : 'A mind to connect with. Save once, choose in Contacts.';
+    page.querySelector('[name=connectionProvider]').closest('label').hidden = voiceOnly;
+    page.querySelector('.api-platform-shortcuts').hidden = voiceOnly;
+    page.querySelector('[data-api-fetch]').hidden = voiceOnly;
+    page.querySelector('.api-model-status').hidden = voiceOnly;
+    page.querySelector('[name=modelSearch]').closest('section').hidden = voiceOnly;
+    page.querySelector('[name=connectionVoiceProvider]').closest('section').hidden = !voiceOnly && !shared;
+    page.querySelector('[name=chatEnabled]').closest('label').hidden = true;
+    page.querySelector('[name=connectionVoiceProvider] option[value=""]').hidden = voiceOnly;
+    const hint = page.querySelector('[name=connectionVoiceProvider]').closest('section').querySelector('p');
+    hint.textContent = shared ? 'Existing shared Mind + Voice connection. Both capabilities and companion selections are kept.'
+      : 'Choose the voice API format your platform supports. Speech and transcription models are independent; companions choose their own voice IDs.';
+    if (voiceOnly) page.querySelector('.api-manager-hint').textContent = 'Enter your voice platform or compatible gateway base URL and key. No mind model is needed.';
   }
   function capture() {
     if (!draft || !page) return;
@@ -108,7 +133,7 @@
     if (button.hasAttribute('data-api-open')) {
       settingsScroll = panel.scrollTop; panel.classList.add('api-page-open'); page.hidden = false; showList(); panel.scrollTop = 0;
     } else if (button.hasAttribute('data-api-back')) back();
-    else if (button.hasAttribute('data-api-add')) edit();
+    else if (button.hasAttribute('data-api-add')) edit(undefined, button.dataset.apiAdd);
     else if (button.dataset.apiEdit) edit(button.dataset.apiEdit);
     else if (button.hasAttribute('data-api-cancel')) { showList(); panel.scrollTop = 0; }
     else if (button.hasAttribute('data-api-fetch')) fetchModels();

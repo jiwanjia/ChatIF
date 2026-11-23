@@ -6,6 +6,8 @@
 
 ## Blur and transparent controls · current source preview
 
+Latest source correction: API connections now offers separate **Add mind connection** and **Add voice connection** forms, plus a disabled **Add image connection · Coming soon** entry. Existing shared connections retain their settings. With Shared background & glass off, Phone and Messages/chat use their native opaque page backgrounds; only shared mode clears them. Personal's Yan/Yueyue default previews were explicitly rechecked. These source changes are newer than the 0.7.16 APK.
+
 ## Shared API accounts and optical glass · source preview
 
 Settings → API connections now manages chat and voice accounts together. One URL/key can serve several companions and both chat and compatible speech. Enable the capabilities your platform supports; compatible audio uses `/audio/speech` and `/audio/transcriptions`, with explicit speech/transcription model IDs and an optional output format. ElevenLabs and DeepSeek voice formats remain available. Proprietary interfaces still require their own adapters; no real-provider compatibility is implied by a mock check.

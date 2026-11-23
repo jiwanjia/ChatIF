@@ -8,6 +8,9 @@
 .settings-api-entry b { font-size:21px; font-weight:400; }
 .panel-content.api-page-open > :not(.api-settings-page) { display:none; }
 .api-settings-page[hidden] { display:none; }
+.api-settings-page [hidden] { display:none!important; }
+.api-connection-add-actions { display:grid; gap:10px; margin-bottom:24px; }
+.api-connection-add-actions .api-manager-primary { margin:0; }
 .api-settings-page { color:rgb(var(--if-ink-rgb,62 86 73)); padding-bottom:18px; }
 .api-manager-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:27px; }
 .api-settings-page button, .api-settings-page input, .api-settings-page select { font-family:inherit; color:inherit; box-sizing:border-box; }

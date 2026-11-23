@@ -89,7 +89,7 @@
     try { presets = available(); } catch { return '<p role="status">Saved model presets could not be read.</p>'; }
     presets = presets.filter(item => !item.id.startsWith('contact:') && (kind === 'voice' ? item.voiceProvider : item.chatEnabled !== false));
     const name = kind === 'voice' ? 'voiceConnectionId' : 'modelPreset';
-    return `<label class="contacts-field"><span>${kind === 'voice' ? 'Voice' : 'Chat'} connection</span><select name="${name}"><option value="">Not configured</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Manage URL and key once in Settings → API connections. Each companion keeps their own model and voice choices.</p>${kind === 'chat' ? `<p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Shared connection selected.</p>` : ''}`;
+    return `<label class="contacts-field"><span>${kind === 'voice' ? 'Voice' : 'Mind'} connection</span><select name="${name}"><option value="">Not configured</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Manage URL and key once in Settings → API connections. Each companion keeps their own model and voice choices.</p>${kind === 'chat' ? `<p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Shared connection selected.</p>` : ''}`;
   }
   async function models(profile, key, signal) {
     if (!key?.trim()) throw Error('Enter the API key before fetching models.');
