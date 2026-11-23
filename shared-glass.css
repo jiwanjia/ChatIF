@@ -1,9 +1,38 @@
+/* Hide native scrollbars without disabling scrolling. */
+html, body, .little-room, .little-room * { scrollbar-width:none!important; -ms-overflow-style:none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollbar, .little-room *::-webkit-scrollbar { display:none!important; width:0; height:0; }
+/* Every card uses the same blur setting; structural page regions do not. */
+.phone-home :is(
+  .notes-bottom button[aria-pressed=true],
+  .chat-note-toolbar,.chat-note-actions,
+  .companion-card,.dock,.preview-card,.contacts-paper,.contacts-row,.contacts-search,
+  .chat-filters,.chat-search,.chat-filters button[aria-pressed=true],
+  .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
+  .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
+  .contacts-file-action,.conversation-import-target select,.notes-search,.notes-entry textarea,
+  .files-row,.files-preview,.files-controls input,.files-controls select,.files-import,
+  .files-preview pre,.files-preview input,.files-preview textarea,
+  .tools-card,.mcp-server,.tools-mcp,.tools-shell button,.timer-modes,.timer-face > div,.timer-plans,
+  .timer-modes button,.timer-actions button,.timer-task-list button,.timer-task-add input,.timer-task-add button,.timer-settings input,
+  .our-profile,.profile-name-field input,.profile-actions button,
+  .settings-api-entry > button,.api-connection-row,.api-manager-section,
+  .api-manager-field input,.api-manager-field select,.api-platform-shortcuts button,
+  .api-manager-secondary,.contacts-preset-ready,.color-presets button,
+  .appearance-layout select,.chat-input-wrap,
+  .chat-file-reference,.chat-file-draft button,.chat-voice-bar,.chat-quote,
+  .attachment-panel,.note-range-sheet,.if-sticker-panel,.saved-picker-row,
+  .saved-picker-search,.note-range-fields input,.note-summary-members button,
+  .chat-style-field select,.chat-background-picker,.attachment-choice-grid span
+) {
+  backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(1.35);
+}
 /* Opt-in, shared room backdrop. Only actual UI surfaces receive glass. */
 [data-shared-glass=true] .phone-home {
   --shared-glass-fill:rgb(var(--if-panel-rgb,246 246 239) / .05);
   background:transparent;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
+  backdrop-filter:blur(var(--home-blur,16px)) saturate(.8);
+  -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(.8);
   text-shadow:0 1px 3px #ffffff50;
 }
 [data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .phone-home,
@@ -21,10 +50,10 @@
   color:rgb(var(--if-ink-rgb,53 78 67));
 }
 [data-shared-glass=true] .phone-home :is(
-  .panel-header,.chat-thread-header,.chat-composer,.chat-compose-status,.notes-bottom,.notes-bottom button[aria-pressed=true],
-  .chat-note-toolbar,.chat-note-actions,.chat-note-range-line,.chat-appearance > header,
+  .notes-bottom button[aria-pressed=true],
+  .chat-note-toolbar,.chat-note-actions,
   .companion-card,.dock,.preview-card,.contacts-paper,.contacts-row,.contacts-search,
-  .chat-filters,.chat-search,.chat-icon-button,.chat-filters button[aria-pressed=true],
+  .chat-filters,.chat-search,.chat-filters button[aria-pressed=true],
   .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
   .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
   .contacts-file-action,.conversation-import-target select,.notes-search,.notes-entry textarea,
@@ -32,11 +61,11 @@
   .files-preview pre,.files-preview input,.files-preview textarea,
   .tools-card,.mcp-server,.tools-mcp,.tools-shell button,.timer-modes,.timer-face > div,.timer-plans,
   .timer-modes button,.timer-actions button,.timer-task-list button,.timer-task-add input,.timer-task-add button,.timer-settings input,
-  .calls-letter,.our-profile,.profile-name-field input,.profile-actions button,
+  .our-profile,.profile-name-field input,.profile-actions button,
   .settings-api-entry > button,.api-connection-row,.api-manager-section,
   .api-manager-field input,.api-manager-field select,.api-platform-shortcuts button,
   .api-manager-secondary,.contacts-preset-ready,.color-presets button,
-  .appearance-layout select,.chat-input-wrap,.chat-bubble,.chat-preview-bubble,
+  .appearance-layout select,.chat-input-wrap,
   .chat-file-reference,.chat-file-draft button,.chat-voice-bar,.chat-quote,
   .attachment-panel,.note-range-sheet,.if-sticker-panel,.saved-picker-row,
   .saved-picker-search,.note-range-fields input,.note-summary-members button,
@@ -51,11 +80,12 @@
   color:rgb(var(--if-ink-rgb,53 78 67));
 }
 /* Keep parent layout regions clear; their individual controls carry the glass. */
-[data-shared-glass=true] .phone-home :is(.chat-composer,.chat-compose-status,.chat-note-range-line) {
+[data-shared-glass=true] .phone-home :is(.panel-header,.panel-header .back-home,.chat-thread-header,.chat-composer,.chat-compose-status,.chat-note-range-line,.attachment-choices,.chat-appearance > header,.notes-bottom) {
   background:none!important;
-  box-shadow:none;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }
 [data-shared-glass=true] .chat-thread:has(> .chat-appearance) > :not(.chat-appearance) { visibility:hidden; }
 [data-shared-glass=true] .files-shell:has(> .files-preview:not([hidden])) > :not(.files-preview) { visibility:hidden; }
@@ -64,10 +94,24 @@
 [data-shared-glass=true] .phone-home :is(input,textarea)::placeholder { color:currentColor; opacity:.6; }
 /* The progress ring is information, rather than an opaque paper surface. */
 [data-shared-glass=true] .phone-home .timer-face { background:conic-gradient(rgb(var(--if-accent-rgb,113 139 114)) var(--timer-progress),#ffffff25 0); }
-[data-shared-glass=true] .phone-home [data-mine=false] .chat-message-mine .chat-bubble,
-[data-shared-glass=true] .phone-home [data-theirs=false] .chat-message:not(.chat-message-mine) .chat-bubble,
-[data-shared-glass=true] .chat-style-preview[data-mine=false] .chat-preview-message:last-child .chat-preview-bubble,
-[data-shared-glass=true] .chat-style-preview[data-theirs=false] .chat-preview-message:first-child .chat-preview-bubble {
+
+
+[data-shared-glass=true] .phone-home.is-app-open { backdrop-filter:none; -webkit-backdrop-filter:none; }
+[data-shared-glass=true] :is(.chat-style-field,.chat-style-switches) { border:0; }
+/* Bubble fill belongs to its own opacity control, including shared glass. */
+.phone-home :is(.chat-thread,.chat-style-preview) :is(.chat-bubble,.chat-preview-bubble) {
+  border-color:rgb(255 255 255 / calc(var(--bubble-opacity,.65) * .8));
+  backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65)));
+  -webkit-backdrop-filter:blur(calc(var(--home-blur,16px) * var(--bubble-opacity,.65)));
+}
+[data-shared-glass=true] .phone-home :is(.chat-bubble,.chat-preview-bubble) {
+  background-color:rgb(var(--bubble-color,229 234 223) / var(--bubble-opacity,.65));
+}
+
+.phone-home [data-mine=false] .chat-message-mine .chat-bubble,
+.phone-home [data-theirs=false] .chat-message:not(.chat-message-mine) .chat-bubble,
+.phone-home .chat-style-preview[data-mine=false] .chat-preview-message:last-child .chat-preview-bubble,
+.phone-home .chat-style-preview[data-theirs=false] .chat-preview-message:first-child .chat-preview-bubble {
   background:none!important;
   border-color:transparent;
   box-shadow:none;

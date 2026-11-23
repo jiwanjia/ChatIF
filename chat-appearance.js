@@ -1,6 +1,6 @@
 /* Conversation-local presentation; original messages and API context stay intact. */
 (() => {
-  const defaults = {mode:'normal', alignment:'faces', material:'default', shape:'default', showNames:true, mine:true, theirs:true, opacity:65, color:'#e5eadf', background:null};
+  const defaults = {mode:'normal', alignment:'faces', material:'default', shape:'default', showAvatars:true, showNames:true, mine:true, theirs:true, opacity:65, color:'#e5eadf', background:null};
   const key = id => `if.chatAppearance.v1.${id}`;
   const esc = value => window.IFMessagesView.escapeText(value);
   let sheet, controller;
@@ -8,10 +8,10 @@
     let saved;
     try { saved = JSON.parse(localStorage.getItem(key(id))); } catch { /* Default presentation. */ }
     const value = {...defaults};
-    for (const [field, choices] of Object.entries({mode:['normal','chatty'], alignment:['faces','faceless'], material:['default','liquid','frosted'], shape:['default','imessage']})) {
+    for (const [field, choices] of Object.entries({mode:['normal','chatty'], alignment:['faces','faceless'], material:['default','liquid','frosted'], shape:['default']})) {
       if (choices.includes(saved?.[field])) value[field] = saved[field];
     }
-    for (const field of ['mine','theirs','showNames']) if (typeof saved?.[field] === 'boolean') value[field] = saved[field];
+    for (const field of ['mine','theirs','showNames','showAvatars']) if (typeof saved?.[field] === 'boolean') value[field] = saved[field];
     if (Number.isFinite(saved?.opacity)) value.opacity = Math.min(100, Math.max(0, saved.opacity));
     if (/^#[a-f\d]{6}$/i.test(saved?.color)) value.color = saved.color;
     if (typeof saved?.background === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.background)) value.background = saved.background;
@@ -30,7 +30,7 @@
     const thread = root.querySelector('.chat-thread');
     if (!thread) return;
     const value = get(id);
-    for (const field of ['mode','alignment','material','shape','mine','theirs','showNames']) thread.dataset[field] = value[field];
+    for (const field of ['mode','alignment','material','shape','mine','theirs','showNames','showAvatars']) thread.dataset[field] = value[field];
     thread.style.setProperty('--bubble-opacity', value.opacity / 100);
     thread.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
     if (value.background) thread.style.setProperty('--chat-background', `url("${value.background}")`);
@@ -49,13 +49,13 @@
     panel.className = 'chat-appearance';
     panel.setAttribute('aria-label', 'Conversation appearance');
     const group = window.IFContactsStore.getGroup(contact.id);
-    panel.innerHTML = `<header><div><small>${esc(contact.name)}</small><h2>Appearance<span>.</span></h2></div><button type="button" data-style-close>Done</button></header><div class="chat-style-fixed"><div class="chat-style-preview"><div class="chat-preview-message"><small class="chat-preview-name">${esc(contact.name)}</small><span class="chat-preview-bubble">A little hello.</span></div><div class="chat-preview-message"><small class="chat-preview-name">${esc(window.IFOurProfiles.get('yueyue').name)}</small><span class="chat-preview-bubble">Right here with you. ♡</span></div></div></div><div class="chat-style-scroll">
+    panel.innerHTML = `<header><div><small>${esc(contact.name)}</small><h2>Appearance<span>.</span></h2></div><button type="button" data-style-close>Done</button></header><div class="chat-style-fixed"><div class="chat-style-preview"><div class="chat-preview-message">${window.IFMessagesView.avatar(contact, true)}<div class="chat-preview-copy"><small class="chat-preview-name">${esc(contact.name)}</small><span class="chat-preview-bubble">A little hello.</span></div></div><div class="chat-preview-message">${window.IFMessagesView.avatar({...window.IFOurProfiles.get('yueyue'), portrait:'chat-portrait-yueyue'}, true)}<div class="chat-preview-copy"><small class="chat-preview-name">${esc(window.IFOurProfiles.get('yueyue').name)}</small><span class="chat-preview-bubble">Right here with you. ♡</span></div></div></div></div><div class="chat-style-scroll">
       ${group ? '<section class="chat-order"><h3>Speaking order</h3><div class="companion-orbit" data-member-order></div><small>Drag to reorder · arrow keys also work.</small></section>' : ''}
       ${select('mode','Conversation', [['normal','Normal'],['chatty','Chatty']],value.mode)}
       ${select('alignment','Layout', [['faces','Face to face'],['faceless','Faceless']],value.alignment)}
-      <div class="chat-style-switches"><label>Show names<input type="checkbox" name="showNames" ${value.showNames ? 'checked' : ''}></label><label>Your bubbles<input type="checkbox" name="mine" ${value.mine ? 'checked' : ''}></label><label>Companion bubbles<input type="checkbox" name="theirs" ${value.theirs ? 'checked' : ''}></label></div>
+      <div class="chat-style-switches"><label>Show names<input type="checkbox" name="showNames" ${value.showNames ? 'checked' : ''}></label><label>Your bubbles<input type="checkbox" name="mine" ${value.mine ? 'checked' : ''}></label><label>Companion bubbles<input type="checkbox" name="theirs" ${value.theirs ? 'checked' : ''}></label><label>Show avatars<input type="checkbox" name="showAvatars" ${value.showAvatars ? 'checked' : ''}></label></div>
       ${select('material','Bubble finish', [['default','Default'],['liquid','Liquid glass'],['frosted','Frosted glass']],value.material)}
-      ${select('shape','Bubble shape', [['default','Default'],['imessage','iMessage']],value.shape)}
+
       <label class="chat-style-field"><span>Opacity <output>${value.opacity}%</output></span><input name="opacity" type="range" min="0" max="100" value="${value.opacity}"></label>
       <label class="chat-style-field"><span>Bubble color</span><input name="color" type="color" value="${value.color}"></label>
       <h3>Background</h3><label class="chat-background-picker"><span>Choose a photo ↗</span><input type="file" accept="image/png,image/jpeg,image/webp" name="background"></label><button type="button" data-background-reset>Restore background</button><p class="chat-style-status" role="status"></p></div>`;
@@ -69,6 +69,7 @@
       node.dataset.mine = value.mine;
       node.dataset.theirs = value.theirs;
       node.dataset.showNames = value.showNames;
+      node.dataset.showAvatars = value.showAvatars;
       node.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
       node.style.setProperty('--bubble-opacity', value.opacity / 100);
       node.style.backgroundImage = value.background ? `url("${value.background}")` : '';

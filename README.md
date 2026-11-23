@@ -2,6 +2,16 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Blur and transparent controls · current source preview
+
+Background blur now controls the home background and card surfaces across native pages, including Settings' You, Your companion and API connections. Shared glass keeps every app's Home header and the chat composer/status/attachment layout fully clear; the top-right chat actions are bare SVGs. Native scrollbars are hidden while scrolling remains enabled.
+
+Conversation Appearance adds **Show avatars** directly below Companion bubbles for both speakers and the fixed preview. Bubble Opacity is no longer overridden by shared glass. The inaccurate iMessage option has been withdrawn for later work; legacy preferences render the default shape. The + tray has home-sized Files / Saved / Photo icons, no close x, and closes when tapping outside.
+
+Phone and Messages keep their original photo cards; click either card to select its own device-local image. The personal edition retains the green forest; General retains its public fallback without private asset dependencies. Existing home cover photos remain separate.
+
+31 related Node tests and 42 browser checks passed, with 390/320 screenshots inspected. Source preview only; no APK/version change. [Current scope and evidence](docs/2026-11-24-blur-and-transparent-controls.md). The sections below describe prior deliveries; this section supersedes their iMessage and blur behavior.
+
 ## Shared background and chat corrections · source preview
 
 Settings → Home screen → **Shared background & glass**, directly below Floating frame, lets native pages share the existing home background. Empty areas remain clear; UI surfaces use the same low-opacity glass and the home blur value. Custom photos keep their original color, with light/dark text chosen from the local image. Turning the switch off restores the previous page and conversation appearance. Images, avatars, icons and album/game content keep their identity.

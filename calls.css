@@ -6,7 +6,7 @@
 .calls-directory { width: 100%; overflow: auto; padding: 24px 20px; }
 .panel-content .calls-directory h2 { font: 30px/1.2 Georgia,serif; letter-spacing: -1px; margin: 13px 0 9px; color: rgb(var(--if-ink-rgb, 59 83 68) / 1); }
 .calls-directory header > p { font: 11px/1.8 "Songti SC",SimSun,serif; color: rgb(var(--if-muted-rgb, 140 150 135) / 1); }
-.calls-letter { margin-top: 24px; padding: 23px; min-height: 125px; border-radius: 22px 6px 22px 6px; background: linear-gradient(100deg,rgb(var(--if-soft-rgb, 216 225 213) / 0.8),#fff6),url('assets/profile/forest-mist.jpg') center/cover; color: rgb(var(--if-ink-rgb, 66 90 73) / 1); display: flex; justify-content: space-between; align-items: center; }
+.calls-letter { margin-top: 24px; padding: 23px; min-height: 125px; border-radius: 22px 6px 22px 6px; background: linear-gradient(100deg,rgb(var(--if-soft-rgb, 216 225 213) / 0.8),#fff6),var(--if-phone-card, url('assets/profile/public-cover.jpg')) center/cover; color: rgb(var(--if-ink-rgb, 66 90 73) / 1); display: flex; justify-content: space-between; align-items: center; }
 .calls-letter > span:first-child { font: 24px/1.2 Georgia,serif; }
 .calls-letter > span:last-child { font: 38px Georgia,serif; color: #fff9; }
 .calls-people { display: grid; gap: 10px; }

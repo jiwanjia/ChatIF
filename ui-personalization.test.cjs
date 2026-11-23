@@ -18,12 +18,16 @@ function fixture() {
 
 test('appearance is scoped to one conversation and validates malformed local values', () => {
   const {window:w,values} = fixture();
-  w.IFChatAppearance.save('one',{mode:'chatty',alignment:'faceless',mine:false,showNames:false,opacity:0,color:'#123456'});
+  w.IFChatAppearance.save('one',{mode:'chatty',alignment:'faceless',mine:false,showNames:false,showAvatars:false,shape:'imessage',opacity:0,color:'#123456'});
   assert.equal(w.IFChatAppearance.get('one').mode,'chatty');
   assert.equal(w.IFChatAppearance.get('two').mode,'normal');
   assert.equal(w.IFChatAppearance.get('one').opacity,0);
   assert.equal(w.IFChatAppearance.get('one').showNames,false);
   assert.equal(w.IFChatAppearance.get('two').showNames,true);
+  assert.equal(w.IFChatAppearance.get('one').showAvatars,false);
+  assert.equal(w.IFChatAppearance.get('two').showAvatars,true);
+  assert.equal(w.IFChatAppearance.get('one').shape,'default');
+  assert.equal(JSON.parse(values.get('if.chatAppearance.v1.one')).shape,'imessage');
   values.set('if.chatAppearance.v1.bad',JSON.stringify({color:'url(x)',background:'https://private',mode:'bad',opacity:200,mine:'false'}));
   const safe = w.IFChatAppearance.get('bad');
   assert.equal(safe.color,'#e5eadf');

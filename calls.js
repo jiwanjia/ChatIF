@@ -24,7 +24,7 @@
     const contacts = window.IFContactsStore.list();
     const configured = person => ['elevenlabs', 'deepseek'].includes(person.voiceProvider) && person.voiceBaseUrl && person.voiceId;
     root.innerHTML = `<section class="calls-directory"><header><span class="chat-eyebrow">A FAMILIAR VOICE</span><h2>Just a call away.</h2><p>给想念的声音，留一个位置。</p></header>
-      <div class="calls-letter"><span>to someone<br><i>close to your heart.</i></span><span aria-hidden="true">♡</span></div>
+      <button type="button" class="calls-letter" data-change-card="phone" aria-label="Change Phone card photo"><span>to someone<br><i>close to your heart.</i></span><span aria-hidden="true">♡</span><small class="appearance-status" role="status"></small></button>
       <div class="chat-section-heading"><h3>Your people</h3><span>${currentPeople().length ? `${currentPeople().length} PREVIEWS · ` : ''}${contacts.length} CONTACTS</span></div>
       <div class="calls-people">${[...currentPeople(), ...contacts].map(person => `<button class="conversation-row calls-contact" type="button" data-call="${escapeText(person.id)}">
       ${avatar(person)}<span class="conversation-copy"><strong>${escapeText(person.name)}</strong><span class="calls-contact-status">${person.custom ? 'Call preview' : escapeText(person.note)}</span></span><span class="calls-row-icon">${handset}</span></button>`).join('') || '<p class="calls-empty">No contacts yet. Add someone in Contacts; they will appear here.</p>'}</div>

@@ -38,7 +38,7 @@
     return `<section class="chat-shell" aria-label="Messages">
       <div class="chat-page-scroll">
         <header class="chat-welcome"><span class="chat-eyebrow">A LITTLE CLOSER</span><div class="chat-welcome-row"><h2 class="chat-greeting"></h2><div class="chat-header-actions"><button class="chat-icon-button" type="button" data-create-group aria-label="Create group">${icon('plus')}</button><button class="chat-icon-button" type="button" data-open-contacts aria-label="Open Contacts">${icon('contacts')}</button></div></div><p>今天的小事，也想听你慢慢说。</p></header>
-        <div class="chat-cover" aria-hidden="true"><span>some words<br><i>feel like home.</i></span><span class="chat-cover-heart">♡</span></div>
+        <button type="button" class="chat-cover" data-change-card="messages" aria-label="Change Messages card photo"><span>some words<br><i>feel like home.</i></span><span class="chat-cover-heart" aria-hidden="true">♡</span><small class="appearance-status" role="status"></small></button>
         <div class="chat-section-heading"><h3>Our conversations</h3><span>${visible.length.toString().padStart(2, '0')}</span></div>
         <div class="chat-filters" aria-label="Conversation filters"><button type="button" data-chat-filter="chats" aria-pressed="${filter === 'chats'}">Chats</button><button type="button" data-chat-filter="groups" aria-pressed="${filter === 'groups'}">Groups</button><button type="button" data-chat-filter="favorites" aria-pressed="${filter === 'favorites'}">${icon('heart')} Favorites</button></div>
         <label class="chat-search">${icon('search')}<input type="search" class="chat-search-input" placeholder="Find a conversation" aria-label="Search conversations" autocomplete="off"></label>

@@ -4,11 +4,11 @@
   const defaultColor = '#7d967d';
   const defaults = window.IFEdition.personal ? ['assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg'] : ['assets/profile/public-cover.jpg', 'assets/profile/public-cover.jpg'];
   const presets = [['Sage', defaultColor], ['Rose', '#bc8294'], ['Sky', '#7e9dbb'], ['Lilac', '#9a88b5']];
-  let state = { color: defaultColor, layout: window.IFEdition.personal ? 'double' : 'single', images: [null, null], background: null, floating: true, sharedGlass: false, blur: 16 };
+  let state = { color: defaultColor, layout: window.IFEdition.personal ? 'double' : 'single', images: [null, null], appCovers: [null, null], background: null, floating: true, sharedGlass: false, blur: 16 };
   let room;
   let notice = '';
   let binding = 0;
-  const imageVersions = [0, 0, 0];
+  const imageVersions = [0, 0, 0, 0, 0];
 
   function tone(hue, saturation, lightness) {
     const amplitude = saturation * Math.min(lightness, 1 - lightness);
@@ -38,6 +38,12 @@
     room.dataset.glassInk = luminance / 64 < .3 ? 'light' : 'dark';
   }
   function apply() {
+    for (const [index, app] of ['messages','phone'].entries()) {
+      const image = state.appCovers[index];
+      const original = window.IFEdition.personal ? 'assets/profile/forest-mist.jpg' : 'assets/profile/public-cover.jpg';
+      room.style.setProperty(`--if-${app}-card`, `url("${image || original}")`);
+      room.dataset[`${app}CardCustom`] = String(!!image);
+    }
     room.dataset.floating = String(state.floating !== false);
     room.dataset.sharedGlass = String(state.sharedGlass === true);
     room.style.setProperty('--frame-scale', Math.min(1.15,room.clientWidth / Math.max(1,room.clientWidth-32)));
@@ -70,6 +76,7 @@
     panel.querySelector('.appearance-status').textContent = notice;
   }
   function refresh(panel) {
+    if (!panel.querySelector('[name="home-blur"]')) return;
     panel.querySelector('[name="home-shared-glass"]').checked = state.sharedGlass === true;
     panel.querySelector('[name="home-floating"]').checked = state.floating !== false;
     panel.querySelector('[name="home-blur"]').value = state.blur ?? 16;
@@ -100,7 +107,8 @@
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      if (index === 2) state.background = canvas.toDataURL('image/jpeg', .88);
+      if (index >= 3) state.appCovers[index-3] = canvas.toDataURL('image/jpeg', .88);
+      else if (index === 2) state.background = canvas.toDataURL('image/jpeg', .88);
       else state.images[index] = canvas.toDataURL('image/jpeg', .88);
       save(panel);
       refresh(panel);
@@ -109,12 +117,30 @@
   }
   function initialize(element) {
     room = element;
+    room.addEventListener('click', event => {
+      const card = event.target.closest('[data-change-card]');
+      if (!card || event.target.matches('input')) return;
+      let input = card.querySelector('input');
+      if (!input) {
+        input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png,image/jpeg,image/webp';
+        input.hidden = true;
+        card.append(input);
+        input.addEventListener('change', () => {
+          changeImage(input.files[0], card.dataset.changeCard === 'messages' ? 3 : 4, card, binding);
+          input.value = '';
+        });
+      }
+      input.click();
+    });
     room.querySelector('.room-art').addEventListener('load', updateSharedInk);
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (saved) {
         if (!/^#[a-f\d]{6}$/i.test(saved.color) || !['single', 'double'].includes(saved.layout) || !Array.isArray(saved.images) || saved.images.length !== 2 || saved.images.some(image => image !== null && (typeof image !== 'string' || !/^data:image\/jpeg;base64,/.test(image)))) throw Error('Invalid appearance');
         state = saved;
+        state.appCovers = [0,1].map(index => typeof saved.appCovers?.[index] === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.appCovers[index]) ? saved.appCovers[index] : null);
         state.floating = saved.floating !== false;
         state.sharedGlass = saved.sharedGlass === true;
         state.blur = Number.isFinite(saved.blur) ? Math.max(0,Math.min(40,saved.blur)) : 16;
