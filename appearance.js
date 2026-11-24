@@ -117,9 +117,44 @@
   }
   function initialize(element) {
     room = element;
+    let press;
+    let resetCard;
+    const cancelPress = () => { clearTimeout(press?.timer); press = undefined; };
+    const restoreCard = card => {
+      const index = card.dataset.changeCard === 'messages' ? 0 : 1;
+      imageVersions[index + 3]++;
+      state.appCovers[index] = null;
+      resetCard = card;
+      save(card);
+      if (notice === 'Saved on this device.') card.querySelector('.appearance-status').textContent = 'Default forest restored.';
+    };
+    room.addEventListener('pointerdown', event => {
+      cancelPress(); resetCard = undefined;
+      const card = event.target.closest('[data-change-card]');
+      if (!card || event.button !== 0 || event.target.matches('input')) return;
+      press = {x:event.clientX, y:event.clientY, pointer:event.pointerId,
+        timer:setTimeout(() => { if (card.isConnected) restoreCard(card); cancelPress(); }, 500)};
+    });
+    room.addEventListener('pointermove', event => {
+      if (press && (event.pointerId !== press.pointer || Math.hypot(event.clientX - press.x,event.clientY - press.y) > 10)) cancelPress();
+    });
+    for (const type of ['pointerup','pointercancel','scroll']) room.addEventListener(type, cancelPress, {capture:true});
+    room.addEventListener('contextmenu', event => {
+      const card = event.target.closest('[data-change-card]');
+      if (!card) return;
+      event.preventDefault(); cancelPress();
+      if (resetCard !== card) restoreCard(card);
+    });
+    room.addEventListener('keydown', event => {
+      const card = event.target.closest('[data-change-card]');
+      if (card && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+        event.preventDefault(); cancelPress(); restoreCard(card);
+      }
+    });
     room.addEventListener('click', event => {
       const card = event.target.closest('[data-change-card]');
       if (!card || event.target.matches('input')) return;
+      if (resetCard === card) { resetCard = undefined; event.preventDefault(); return; }
       let input = card.querySelector('input');
       if (!input) {
         input = document.createElement('input');

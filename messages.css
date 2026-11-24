@@ -127,5 +127,6 @@
 .chat-thread .chat-remember { max-width: 65px; font: 10px/1.4 system-ui,sans-serif; }
 
 :is(.chat-cover,.calls-letter)[data-change-card] { width:100%; border:0; text-align:left; cursor:pointer; font:inherit; position:relative; flex-shrink:0; }
+:is(.chat-cover,.calls-letter)[data-change-card] { touch-action:pan-y; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
 [data-change-card] .appearance-status { position:absolute; bottom:3px; left:22px; right:10px; color:inherit; font-size:9px; }
 [data-change-card]:focus-visible { outline:2px solid currentColor; outline-offset:3px; }

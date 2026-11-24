@@ -109,6 +109,7 @@
       return;
     }
     window.IFChatNoteSelection.cancel();
+    window.IFChatAppearance.pageBackground(root);
     const contacts = allContacts();
     const previews = Object.fromEntries(contacts.map(contact => [contact.id, historyFor(contact).length ? historyFor(contact) : [{ text: contact.caption || 'A new conversation awaits.', time: '' }]]));
     root.innerHTML = view.home(contacts, previews, filter);
@@ -541,6 +542,7 @@
   }
 
   function unmount() {
+    window.IFChatAppearance.pageBackground(root);
     window.IFChatNoteSelection.cancel();
     window.IFChatCollections.detach();
     window.IFNoteRange.close();

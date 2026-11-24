@@ -428,3 +428,8 @@ Contacts → contact card → Delete profile reminds you to export conversation 
 Saved voice attachments appear as a voice bar inside the message bubble. New incoming audio plays once after the reply/round completes while that conversation is visible; history does not autoplay on reopen. Tap to replay, or to start playback when autoplay is blocked. Existing optional Play voice · API stays an explicit paid synthesis action.
 
 Long conversation audit: summaries retain original messages and conversation_search can read them, but current whole-history localStorage writes and DOM rendering do not establish reliable unlimited chat. Proposed next work is incremental message storage, paged history/search/export, then an isolated local Notebook. Music follows this work. Scope, evidence and limitations: [user feedback plan](docs/2026-11-22-user-feedback.md).
+
+
+## 0.7.17-test Personal
+
+Message action labels now use consistent dark text. A conversation photo covers the full Messages chat and matching Phone call viewport; leaving detail restores the list background. Hold either app photo card for 500ms to restore its default forest; tap still changes the photo. Includes the Mind/Voice connection entries, reserved Image entry, and native backgrounds with Shared background & glass off. Liquid Glass refinement is deferred. Personal APK only, code 27.

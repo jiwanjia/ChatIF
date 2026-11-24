@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 26
-        versionName '0.7.16-test'
+        versionCode 27
+        versionName '0.7.17-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

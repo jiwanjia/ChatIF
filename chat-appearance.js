@@ -33,7 +33,23 @@
     for (const field of ['mode','alignment','material','shape','mine','theirs','showNames','showAvatars']) thread.dataset[field] = value[field];
     thread.style.setProperty('--bubble-opacity', value.opacity / 100);
     thread.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
-    if (value.background) thread.style.setProperty('--chat-background', `url("${value.background}")`);
+    thread.style.removeProperty('--chat-background');
+    pageBackground(root, id);
+  }
+  function pageBackground(root, id) {
+    const phone = root?.closest('.phone-home');
+    if (!phone) return;
+    const background = id ? get(id).background : null;
+    if (background) {
+      phone.dataset.detailBackground = 'true';
+      phone.style.backgroundImage = `url("${background}")`;
+      phone.style.backgroundSize = 'cover';
+      phone.style.backgroundPosition = 'center';
+      phone.style.backgroundRepeat = 'no-repeat';
+    } else {
+      delete phone.dataset.detailBackground;
+      for (const property of ['background-image','background-size','background-position','background-repeat']) phone.style.removeProperty(property);
+    }
   }
   function close() { controller?.abort(); sheet?.remove(); sheet = undefined; }
   function select(name, title, options, value) {
@@ -109,5 +125,5 @@
     preview();
     panel.querySelector('[data-style-close]').focus();
   }
-  window.IFChatAppearance = {get, save, sentences, apply, mount, close};
+  window.IFChatAppearance = {get, save, sentences, apply, pageBackground, mount, close};
 })();

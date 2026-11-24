@@ -86,3 +86,6 @@
 @media(max-height:680px) { .chat-style-fixed { padding:10px 18px; }.chat-style-preview { min-height:112px; padding:12px 16px; gap:9px; }.chat-appearance > header { padding:12px 20px; }.panel-content .chat-appearance h2 { font-size:25px; } }
 
 .chat-thread-header :is([data-chat-appearance],[data-remember]) { background:none!important; border:0!important; border-radius:0; box-shadow:none!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
+
+/* A companion's detail photo fills the phone viewport, including headers and composer. */
+.phone-home[data-detail-background=true] :is(.app-panel,.chat-message-scroll,.chat-composer,.chat-compose-status,.chat-thread-footnote,.call-screen) { background:transparent!important; }
