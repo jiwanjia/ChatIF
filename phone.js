@@ -12,6 +12,7 @@ let activeAppButton;
 
 initializeIconTheme(room);
 room.dataset.edition = window.IFEdition.personal ? 'personal' : 'public';
+room.dataset.nativeApp = String(typeof window.IFAndroidFiles !== 'undefined');
 if (window.IFEdition.personal) {
   document.querySelector('.room-art').src = 'assets/mint-room-soft-v6.png';
   room.style.setProperty('--if-chat-cover', 'url("assets/profile/forest-mist.jpg")');

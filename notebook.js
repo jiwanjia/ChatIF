@@ -39,7 +39,7 @@
       ${!compact && note.revisions?.length ? `<details><summary>${note.revisions.length} earlier versions</summary>${note.revisions.map(version => `<p class="notes-text">${esc(version.at)} · ${esc(version.text)}</p>`).join('')}</details>` : ''}</article>`;
   }
   function editor(note) {
-    return `<form class="notes-editor"><label class="contacts-field"><span>Title · private</span><input name="noteTitle" maxlength="120" required value="${esc(note?.title || '')}"></label><label class="contacts-field"><span>My little note · private</span><textarea name="noteText" rows="8" maxlength="8000">${esc(note?.text || '')}</textarea></label><p class="contacts-footnote">Only you can see this. Attaching a saved moment shares its original conversation text only.</p><button type="submit" class="contacts-primary">Save note</button></form>`;
+    return `<form class="notes-editor"><h3>${note ? 'Edit private note' : 'New private note'}</h3><p class="notes-editor-help">This page belongs only to you. Write anything you want to keep; companions cannot read it unless you explicitly attach original conversation text.</p><label class="contacts-field"><span>Title</span><input name="noteTitle" maxlength="120" required value="${esc(note?.title || '')}"></label><label class="contacts-field"><span>Private note</span><textarea name="noteText" rows="8" maxlength="8000" placeholder="Write inside the grid…">${esc(note?.text || '')}</textarea></label><button type="submit" class="contacts-primary">Save private note</button></form>`;
   }
   function conversations(notes) {
     const items = new Map();
@@ -49,7 +49,11 @@
       const contact = window.IFContactsStore.get(id) || window.IFContactsStore.getGroup(id);
       items.set(id, contact?.name || note.conversationName || note.profileName || 'Archived conversation');
     }
-    return `<label class="contacts-field"><span>Conversations</span><select name="noteConversation"><option value="">All private chats & groups</option>${[...items].map(([id, name]) => `<option value="${esc(id)}" ${id === conversationId ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
+    const selectedName = conversationId ? items.get(conversationId) : 'ALL';
+    return `<button type="button" class="notes-companion-select" data-notes-picker>${esc(selectedName || 'ALL')} ⌄</button><div class="companion-orbit notes-owner-picker" ${pickerOpen ? '' : 'hidden'}><button type="button" data-note-conversation="" aria-pressed="${!conversationId}" aria-label="All conversations"><span class="companion-face source-all">ALL</span><span>All</span></button>${[...items].map(([id, name]) => {
+      const profile = window.IFContactsStore.get(id) || window.IFContactsStore.getGroup(id) || {name};
+      return `<button type="button" data-note-conversation="${esc(id)}" aria-pressed="${id === conversationId}" aria-label="${esc(name)}">${window.IFCompanionOrder.portrait(profile)}</button>`;
+    }).join('')}</div><p class="notes-mode-help">My notes are private pages and saved moments visible only to you. Choose ALL or a conversation to filter them.</p>`;
   }
   async function render() {
     if (!root) return;
@@ -78,11 +82,10 @@
       }
       if (current !== generation || !root) return;
       const picker = human ? conversations(allHuman) : `<button type="button" class="notes-companion-select" data-notes-picker>${esc(profile?.name || 'Choose companion')} ⌄</button><div class="companion-orbit notes-owner-picker" ${pickerOpen ? '' : 'hidden'}>${profiles.map(item => `<button type="button" data-note-profile="${esc(item.id)}" aria-pressed="${item.id === profileId}" aria-label="${esc(item.name)}${item.archived ? ' · archived' : ''}">${window.IFCompanionOrder.portrait(item)}</button>`).join('')}</div>`;
-      root.innerHTML = `<section class="notes-shell contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? `<button type="button" class="contacts-text-button" data-notes-new ${!profiles.some(item => !item.archived) ? 'disabled' : ''}>New note</button>` : ''}</header>
+      root.innerHTML = `<section class="notes-shell contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? `<button type="button" class="contacts-text-button" data-notes-new ${!profiles.some(item => !item.archived) ? 'disabled' : ''}>New private note</button>` : ''}</header>
         <div class="contacts-scroll">${selected || editing ? '' : picker}${editing ? editor(note) : note ? entry(note) : `<label class="notes-search">${window.IFMessagesView.icon('search')}<input name="noteQuery" type="search" maxlength="200" value="${esc(query)}" aria-label="Search notes"></label><div class="notes-list">${notes.map(item => entry(item,true)).join('') || '<p class="contacts-footnote">Nothing here yet.</p>'}</div>${more ? '<button type="button" class="contacts-text-button" data-notes-more>More notes</button>' : ''}`}</div><p class="notes-status contacts-status" role="status"></p>
         <nav class="notes-bottom" aria-label="Notebooks"><button type="button" data-note-author="companion" aria-pressed="${!human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">✧</span>Companion</button><button type="button" data-note-author="user" aria-pressed="${human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">${window.IFMessagesView.icon('heart')}</span>My notes</button></nav></section>`;
       root.querySelector('[name=noteProfile]')?.addEventListener('change', event => { profileId = event.target.value; selected = undefined; shown = 20; render(); });
-      root.querySelector('[name=noteConversation]')?.addEventListener('change', event => { conversationId = event.target.value; shown = 20; render(); });
       root.querySelector('[name=noteQuery]')?.addEventListener('change', event => { query = event.target.value; shown = 20; render(); });
       root.querySelectorAll('[data-inline-note]').forEach(form => form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -121,9 +124,10 @@
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     if (button.hasAttribute('data-notes-picker')) { pickerOpen = !pickerOpen; root.querySelector('.notes-owner-picker').hidden = !pickerOpen; }
-    else if (button.dataset.noteProfile) { profileId = button.dataset.noteProfile; selected = undefined; shown = 20; render(); }
+    else if (button.dataset.noteProfile) { profileId = button.dataset.noteProfile; pickerOpen = false; selected = undefined; shown = 20; render(); }
+    else if (button.hasAttribute('data-note-conversation')) { conversationId = button.dataset.noteConversation; pickerOpen = false; selected = undefined; shown = 20; render(); }
     else if (button.dataset.noteId) { selected = button.dataset.noteId; editing = false; render(); }
-    else if (button.dataset.noteAuthor) { author = button.dataset.noteAuthor; selected = undefined; query = ''; shown = 20; render(); }
+    else if (button.dataset.noteAuthor) { author = button.dataset.noteAuthor; conversationId = ''; pickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
     else if (button.hasAttribute('data-notes-new')) { selected = undefined; editing = true; render(); }
     else if (button.hasAttribute('data-notes-back')) { selected = undefined; editing = false; render(); }
     else if (button.hasAttribute('data-note-edit')) { editing = true; render(); }
@@ -138,6 +142,6 @@
     }
   }
   function unmount() { generation++; root?.removeEventListener('click', click); root = undefined; }
-  function mount(container, openSource) { unmount(); root = container; onSource = openSource; selected = undefined; editing = false; root.addEventListener('click', click); render(); }
+  function mount(container, openSource) { unmount(); root = container; onSource = openSource; conversationId = ''; pickerOpen = false; selected = undefined; editing = false; root.addEventListener('click', click); render(); }
   window.IFNotebook = {mount, unmount};
 })();

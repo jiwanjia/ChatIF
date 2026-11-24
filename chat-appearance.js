@@ -43,7 +43,7 @@
     if (background) {
       phone.dataset.detailBackground = 'true';
       phone.style.backgroundImage = `url("${background}")`;
-      phone.style.backgroundSize = 'cover';
+      phone.style.backgroundSize = '100% 100%';
       phone.style.backgroundPosition = 'center';
       phone.style.backgroundRepeat = 'no-repeat';
     } else {

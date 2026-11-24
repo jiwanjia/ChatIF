@@ -4,6 +4,8 @@
   let revision = 0;
   let previewUrl;
   let selected;
+  let sourceId = '';
+  let sourcePickerOpen = false;
   const esc = value => window.IFMessagesView.escapeText(value ?? '');
   const store = () => window.IFFileStore;
   const accept = '.txt,.md';
@@ -17,6 +19,8 @@
     previewUrl = undefined;
     root = undefined;
     selected = undefined;
+    sourceId = '';
+    sourcePickerOpen = false;
   }
   async function refresh() {
     if (!root) return;
@@ -25,7 +29,6 @@
     try {
       const query = container.querySelector('[name=fileSearch]').value;
       const type = container.querySelector('[name=fileType]').value;
-      const source = container.querySelector('[name=fileSource]').value;
       const all = (await store().list({query})).filter(item => !item.type.startsWith('image/'));
       const shares = await store().read('shares');
       if (current !== revision) return;
@@ -33,11 +36,15 @@
         ...window.IFContactsStore.groups().map(item => [item.id, item.name]),
         ...all.map(item => [item.source?.conversationId || 'device', item.source?.chatName || 'On this device']),
         ...shares.map(item => [item.conversationId, item.chatName || item.conversationId])]);
-      const select = container.querySelector('[name=fileSource]');
-      select.innerHTML = '<option value="">All sources</option>' + [...sources].map(([id, name]) => `<option value="${esc(id)}">${esc(name)} · ${esc(id.slice(0, 6))}</option>`).join('');
-      select.value = sources.has(source) ? source : '';
+      if (sourceId && !sources.has(sourceId)) sourceId = '';
+      const selectedName = sourceId ? sources.get(sourceId) : 'ALL';
+      const sourcePicker = container.querySelector('.files-source-picker');
+      sourcePicker.innerHTML = `<button type="button" class="files-source-select" data-files-source-picker>${esc(selectedName)} ⌄</button><div class="companion-orbit files-source-orbit" ${sourcePickerOpen ? '' : 'hidden'}><button type="button" data-file-source="" aria-pressed="${!sourceId}" aria-label="All sources"><span class="companion-face source-all">ALL</span><span>All</span></button>${[...sources].map(([id, name]) => {
+        const profile = window.IFContactsStore.get(id) || window.IFContactsStore.getGroup(id) || {name};
+        return `<button type="button" data-file-source="${esc(id)}" aria-pressed="${id === sourceId}" aria-label="${esc(name)}">${window.IFCompanionOrder.portrait(profile)}</button>`;
+      }).join('')}</div>`;
       const visible = all.filter(item => (!type || (type === 'image' ? item.type.startsWith('image/') : type === 'text' ? item.type === 'text/plain' : item.type.startsWith('audio/')))
-        && (!select.value || ((item.source?.conversationId || 'device') === select.value || shares.some(share => share.fileId === item.id && share.conversationId === select.value))));
+        && (!sourceId || ((item.source?.conversationId || 'device') === sourceId || shares.some(share => share.fileId === item.id && share.conversationId === sourceId))));
       container.querySelector('.files-list').innerHTML = visible.map(item => row(item)).join('') || '<p class="files-empty">No files here yet.</p>';
     } catch (error) { if (current === revision) container.querySelector('.files-status').textContent = error.message; }
   }
@@ -77,7 +84,7 @@
       <div class="files-controls"><label class="files-import">＋ Import files<input type="file" accept="${accept}" multiple aria-label="Import files"></label>
       <input name="fileSearch" type="search" placeholder="Search names, descriptions or sources" aria-label="Search files">
       <select name="fileType" aria-label="File type"><option value="">All files</option><option value="text">TXT & MD</option><option value="audio">Voice messages</option></select>
-      <select name="fileSource" aria-label="File source"><option value="">All sources</option></select></div>
+      <div class="files-source-picker" aria-label="File source"></div></div>
       <p class="files-status" role="status"></p><div class="files-list"></div><section class="files-preview" hidden aria-label="File preview"></section></section>`;
     container.querySelector('[name=fileSearch]').addEventListener('input', refresh);
     container.querySelectorAll('select').forEach(select => select.addEventListener('change', refresh));
@@ -98,6 +105,15 @@
     container.addEventListener('click', async event => {
       const button = event.target.closest('button');
       if (!button || root !== container) return;
+      if (button.hasAttribute('data-files-source-picker')) {
+        sourcePickerOpen = !sourcePickerOpen;
+        container.querySelector('.files-source-orbit').hidden = !sourcePickerOpen;
+      }
+      if (button.hasAttribute('data-file-source')) {
+        sourceId = button.dataset.fileSource;
+        sourcePickerOpen = false;
+        refresh();
+      }
       if (button.dataset.openFile) preview(button.dataset.openFile);
       if (button.hasAttribute('data-close-file')) {
         revision++;

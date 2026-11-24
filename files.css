@@ -2,9 +2,12 @@
 .files-shell h2 { letter-spacing: 0; font-family: Georgia,serif; }
 .files-shell header > p, .files-status, .files-empty { font-size: 12px; line-height: 1.7; color: #697a70; }
 .files-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.files-controls > input, .files-import { grid-column: 1 / -1; }
+.files-controls > input, .files-import, .files-source-picker { grid-column: 1 / -1; }
 .files-import { display: block; padding: 13px; text-align: center; border-radius: 15px; background: #fff9; font-size: 13px; cursor: pointer; }
 .files-import input { display: none; }
+.files-source-select { padding:8px 0; border:0; background:none; color:inherit; font:13px Georgia,serif; }
+.files-source-orbit[hidden] { display:none; }
+.source-all { font:10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:.4px; }
 .files-controls input, .files-controls select, .files-preview input, .files-preview textarea { min-width: 0; width: 100%; padding: 11px; border: 1px solid #acbca980; border-radius: 12px; background: #fffc; color: inherit; font: inherit; font-size: 12px; box-sizing: border-box; }
 .files-list { display: grid; gap: 8px; margin-top: 14px; }
 .files-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 10px; border: 0; border-radius: 14px; background: #ffffff70; color: inherit; }
