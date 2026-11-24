@@ -2,11 +2,17 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+2026-11-24 authorized Personal test build: **0.7.18-test / code 28**, available at [.tmp/android/IF-0.7.18-personal-test.apk](.tmp/android/IF-0.7.18-personal-test.apk). It includes the 0.7.17 follow-up fixes for the lock screen/status row, full-detail stretched chat backgrounds, avatar-based ALL source filters and clearer private-note grid. The existing Personal package ID and signing certificate are retained; device installation and physical system-status-bar overlap remain for Yueyue to test.
+
+Offline build and 148-file source/APK byte verification passed. Final size: 16,013,548 bytes; SHA256 `aa70f81516ce44dfba7f544b53d27cc2740b7f676e8918334223ff34db083dc6`.
+
 2026-11-24 authorized test build: **0.7.16-test / code 26**, Personal and General in `.tmp/android/IF-0.7.16-*-test.apk`. Includes the current appearance fixes, HOME-derived optical-glass preview and shared chat/voice API accounts. Existing package IDs and signing certificate are retained; 148/140 runtime assets verified. Device installation, WebView performance and real-provider compatibility remain for testing.
 
 ## Blur and transparent controls · current source preview
 
 Latest source correction: API connections now offers separate **Add mind connection** and **Add voice connection** forms, plus a disabled **Add image connection · Coming soon** entry. Existing shared connections retain their settings. With Shared background & glass off, Phone and Messages/chat use their native opaque page backgrounds; only shared mode clears them. Personal's Yan/Yueyue default previews were explicitly rechecked. These source changes are newer than the 0.7.16 APK.
+
+The source corrections above are included in the newer 0.7.18 Personal package.
 
 ## Shared API accounts and optical glass · source preview
 
