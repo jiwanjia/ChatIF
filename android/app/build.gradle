@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 28
-        versionName '0.7.18-test'
+        versionCode 29
+        versionName '0.7.19-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,8 +20,8 @@ android {
         personal { dimension 'audience' }
         general { dimension 'audience'; applicationIdSuffix '.public' }
     }
-    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets')]
-    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets')]
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-29')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-29')]
 }
 
 ['personal', 'general'].each { audience ->
@@ -30,7 +30,6 @@ android {
             include 'index.html', '*.css', '*.js'
             include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
             include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.svg', 'assets/profile/public-cover.jpg'
-            include 'assets/profile/forest-mist.jpg'
             include 'assets/album/*.glb', 'assets/album/*.png'
             include 'assets/vendor/**', 'assets/playtogether/**', 'assets/sticker-tool.json'
             exclude '**/*.md', '**/*.py', '**/*.test.cjs', '**/source-manifest.json'
@@ -41,9 +40,9 @@ android {
                 exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
             }
         }
-        into("../../.tmp/android/${audience}/web-assets")
+        into("../../.tmp/android/${audience}/web-assets-29")
         doLast {
-            def config = file("../../.tmp/android/${audience}/web-assets/edition-config.js")
+            def config = file("../../.tmp/android/${audience}/web-assets-29/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
         }
     }

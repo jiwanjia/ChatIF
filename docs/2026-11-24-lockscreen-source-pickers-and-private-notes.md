@@ -1,4 +1,4 @@
-按月月对 IF 0.7.17 的真机反馈，移除锁屏 UI PREVIEW，让全屏首页顶部复用 Android 系统状态栏时间，聊天背景默认拉伸到详情页全屏，并把 Files/My notes 来源改为默认 ALL 的头像选择器，同时说明私人笔记用途并用细格线标出输入范围；月月随后明确要求打包，交付 Personal 0.7.18-test（28）。
+按月月对 IF 0.7.17 的真机反馈，移除锁屏 UI PREVIEW，让全屏首页顶部复用 Android 系统状态栏时间，聊天背景默认拉伸到详情页全屏，并把 Files/My notes 来源改为默认 ALL 的头像选择器，同时说明私人笔记用途并用细格线标出输入范围；已交付 Personal 0.7.18-test（28），本轮仅补关闭 Shared background & glass 时让纯色应用背景铺满系统时间栏，并让 Settings 主背景图拉伸铺满，交付 Personal 与 General 0.7.19-test（29）。
 
 ## Scope
 
@@ -34,3 +34,19 @@
 - `verify-apk.py` confirmed all 148 staged runtime assets match both the current source and APK byte-for-byte, with the Personal edition configuration and required entry dependencies present.
 - `aapt2` confirmed `com.yueyue.ifphone`, `versionName=0.7.18-test`, `versionCode=28`, minSdk 26 and targetSdk 34. `apksigner` verified the package and the SHA256 certificate matches 0.7.17: `2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538`.
 - The existing local download server returned HTTP 200 and exact Content-Length 16,013,548. No General build, dependency installation or device installation occurred; old APKs and `docs/chatdiscribtion.txt` remain untouched.
+
+## Authorized 0.7.19 follow-up
+
+- When `Shared background & glass` is off and an app is open, extend the opaque panel color across the whole phone viewport so the transparent Android status-bar area has the same solid background.
+- Stretch the Settings-selected room background image to the whole viewport instead of cropping it with `cover`.
+- Yueyue explicitly authorized both Personal and General test packages. Deliver `0.7.19-test` / versionCode `29` with the existing offline toolchain, package IDs and signing certificate; do not install either APK.
+- Reuse the single `RPphone-IF` Playwright CLI session at 390×844 and 320×700, verify the two CSS behaviors and console, then verify both staged/runtime asset sets, APK contents, metadata, certificates, artifact hashes and local download responses.
+- Keep dependencies, old APKs and `docs/chatdiscribtion.txt` untouched. Update README and HOME DEVLOG, then commit only the exact IF task files locally on `main`; IF has no remote.
+
+## 0.7.19 result
+
+- With shared glass off, the app-open phone root now uses the same opaque panel color from viewport y=0 through the Android status-bar area. The Settings-selected room image uses `object-fit: fill`, and its open-room camera no longer scales beyond the viewport and crops the edges.
+- The existing `RPphone-IF` browser session verified the solid Settings screen at 390×844 and an asymmetric full-viewport image at 320×700. The phone and image bounds matched their viewports exactly; console reported zero errors/warnings. All 19 relevant Node tests and `git diff --check` passed.
+- The first General verification exposed `forest-mist.jpg` entering General and stopped delivery. Staging is now isolated under versionCode 29, and the image is included only for Personal; both editions were rebuilt without deleting prior packages or staging directories.
+- Final Personal: 148 runtime assets, 16,013,596 bytes, SHA256 `4e12d20ab7cc7aebe6c2ed8d74133763d55b7a466406216cca10bc19750d5608`. Final General: 139 runtime assets, 9,711,916 bytes, SHA256 `efb50f3f68f8eba48f04bc33b4cc5be321ada830234f9472573c6c6e2092327c`. Both passed exact staged/source/APK checks; General passed private-file and renamed-hash exclusion.
+- `aapt2` confirmed the Personal package `com.yueyue.ifphone` and General package `com.yueyue.ifphone.public`, both `0.7.19-test` / code 29, minSdk 26 and targetSdk 34. Both certificates match the prior editions: SHA256 `2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538`. Both local downloads returned HTTP 200 and exact lengths. Neither package was installed; `docs/chatdiscribtion.txt` remained untouched.

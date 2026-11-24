@@ -97,6 +97,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
 
 
 [data-shared-glass=true] .phone-home.is-app-open { backdrop-filter:none; -webkit-backdrop-filter:none; }
+[data-shared-glass=false] .phone-home.is-app-open { background-color:rgb(var(--if-panel-rgb,229 236 223) / 1); }
 [data-shared-glass=true] :is(.chat-style-field,.chat-style-switches) { border:0; }
 /* Bubble fill belongs to its own opacity control, including shared glass. */
 .phone-home :is(.chat-thread,.chat-style-preview) :is(.chat-bubble,.chat-preview-bubble) {

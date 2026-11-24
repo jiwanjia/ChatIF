@@ -2,9 +2,9 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-2026-11-24 authorized Personal test build: **0.7.18-test / code 28**, available at [.tmp/android/IF-0.7.18-personal-test.apk](.tmp/android/IF-0.7.18-personal-test.apk). It includes the 0.7.17 follow-up fixes for the lock screen/status row, full-detail stretched chat backgrounds, avatar-based ALL source filters and clearer private-note grid. The existing Personal package ID and signing certificate are retained; device installation and physical system-status-bar overlap remain for Yueyue to test.
+2026-11-24 authorized Personal and General test build: **0.7.19-test / code 29**, available at [.tmp/android/IF-0.7.19-personal-test.apk](.tmp/android/IF-0.7.19-personal-test.apk) and [.tmp/android/IF-0.7.19-general-test.apk](.tmp/android/IF-0.7.19-general-test.apk). It extends the opaque app background through the Android status-bar area when Shared background & glass is off, and stretches the Settings-selected room background across the full viewport. Existing package IDs and signing certificates are retained; device installation remains for Yueyue to test.
 
-Offline build and 148-file source/APK byte verification passed. Final size: 16,013,548 bytes; SHA256 `aa70f81516ce44dfba7f544b53d27cc2740b7f676e8918334223ff34db083dc6`.
+The offline build and exact source/APK checks passed: Personal has 148 runtime assets, 16,013,596 bytes, SHA256 `4e12d20ab7cc7aebe6c2ed8d74133763d55b7a466406216cca10bc19750d5608`; General has 139 runtime assets, 9,711,916 bytes, SHA256 `efb50f3f68f8eba48f04bc33b4cc5be321ada830234f9472573c6c6e2092327c`. General private-asset and renamed-hash exclusion passed. Both downloads returned HTTP 200 with exact lengths.
 
 2026-11-24 authorized test build: **0.7.16-test / code 26**, Personal and General in `.tmp/android/IF-0.7.16-*-test.apk`. Includes the current appearance fixes, HOME-derived optical-glass preview and shared chat/voice API accounts. Existing package IDs and signing certificate are retained; 148/140 runtime assets verified. Device installation, WebView performance and real-provider compatibility remain for testing.
 
