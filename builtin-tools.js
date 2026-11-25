@@ -95,8 +95,11 @@
     if (!pool.length) throw Error('Search for a song first.');
     const song = args.song_id ? pool.find(item => String(item.id) === String(args.song_id)) : pool[args.index ?? 0];
     if (!song) throw Error('That song was not in the latest search.');
-    player.select(song, pool);
-    return {state: 'starting', title: song.title, artist: song.artist, provider: song.provider};
+    await player.select(song, pool);
+    const state = player.snapshot();
+    return {state: state.playing ? 'playing' : 'selected', playing: state.playing,
+      title: state.current?.title || song.title, artist: state.current?.artist || song.artist,
+      provider: state.current?.provider || song.provider, message: state.message || ''};
   }
   async function execute(kind, args, turn) {
     if (kind === 'music') return musicTool(args, turn);

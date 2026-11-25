@@ -77,6 +77,10 @@ The Import tile sits inside a `label`, which inherits the page's grid label rule
 
 The Music page persists the selected playlist (`if.music.view.v1`) and restores it on mount. When a stream request or the audio element fails, the player advances to the next `playable` song in the queue instead of stopping. A new built-in `music` tool (default on) gives every companion `search` / `play` / `current` / `lyrics`, with the latest search kept as the play pool. Packaged as Personal **0.8.12-test / code 44** (16,058,946 bytes, SHA256 `7b1d8cd0a1fef70471425f6f1f3973a031e2bace47aaf4653c015ba3567d2b80`, 159 runtime assets verified); 20 directed tests pass.
 
+### Companion playback and media gesture policy · 2026-11-26
+
+The `music` tool could select a song but the companion reported it could not play: WebView's default media gesture policy rejects `audio.play()` without a user gesture. The app now sets `setMediaPlaybackRequiresUserGesture(false)`, and the tool awaits `select()` and returns `playing` vs `selected` plus the player message, so the companion knows the real outcome. Packaged as Personal **0.8.13-test / code 45** (16,059,018 bytes, SHA256 `fe14eb8743f17b618ce25d86a8fa13f69558ca4982e3367183929956cfa5b59a`, 159 runtime assets verified).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.

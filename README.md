@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Playlist memory, auto-skip and companion music tools · Personal 0.8.12
+## Companion playback via media gesture policy · Personal 0.8.13
+
+Latest authorized **Personal** test APK: **0.8.13-test / code 45**, [download](.tmp/android/IF-0.8.13-personal-test.apk). Companions could select a song through the new `music` tool but the WebView blocked the automatic `play()` because it required a user gesture. The app now sets `setMediaPlaybackRequiresUserGesture(false)`, and the tool waits for the stream/play result and reports whether the song is really **playing** or merely **selected**, including its message.
+
+20 directed Node tests passed; the Android sources compiled in the offline build; all 159 runtime assets verified; the APK is 16,059,018 bytes with SHA256 `fe14eb8743f17b618ce25d86a8fa13f69558ca4982e3367183929956cfa5b59a`, apksigner v2-verified, same certificate.
+
+## Playlist memory, auto-skip and companion music tools · Personal 0.8.12 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.12-test / code 44**, [download](.tmp/android/IF-0.8.12-personal-test.apk). The Music page now remembers the last selected playlist across visits, automatically moves to the next playable song when a stream or the audio element fails, and the Import icon is absolutely centred. A new built-in **music** tool is enabled by default for every companion: `search` (NetEase), `play` from the latest search, `current` playback state, and `lyrics` for the current song. Each companion can turn it off in Contacts → Profile → Tools.
 
