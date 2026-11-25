@@ -221,6 +221,36 @@ test('music forms show persisted credential presence without exposing saved valu
   assert.doesNotMatch(markup,/native-private-fixture/);
 });
 
+test('native credential writes must be readable before music settings are saved', () => {
+  for (const mode of ['empty','wrong','throws']) {
+    const {w,values} = fixture();
+    let written = false;
+    w.IFAndroidCredentials = {
+      get() {
+        if (!written) return '';
+        if (mode === 'throws') throw Error('sensitive-native-detail');
+        return mode === 'wrong' ? 'wrong-value' : '';
+      },
+      set() { written = true; return true; }
+    };
+    assert.throws(() => w.IFMusicStore.saveConnection('netease',{appId:'fixture'},{privateKey:'replacement'}), /read|verif/i);
+    assert.equal(values.has('if.music.v1'),false);
+  }
+});
+
+test('native structured reads distinguish unavailable storage from missing credentials', () => {
+  const {w,context} = fixture();
+  w.IFAndroidCredentials = {read:() => JSON.stringify({status:'unreadable',reason:'AEADBadTagException'})};
+  assert.throws(() => w.IFCredentials.get('music','netease'), /storage.*unavailable/i);
+  w.IFMessagesView = {escapeText:value => String(value)};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  assert.match(w.IFMusicConnections.markup(), /Storage unavailable/);
+  w.IFAndroidCredentials.read = () => JSON.stringify({status:'missing'});
+  assert.equal(w.IFCredentials.get('music','netease'),'');
+  w.IFAndroidCredentials.read = () => JSON.stringify({status:'ok',value:'fixture-readable'});
+  assert.equal(w.IFCredentials.get('music','netease'),'fixture-readable');
+});
+
 test('NetEase failures identify the operation, retain service details and redact secrets', async () => {
   const {w} = fixture();
   const keys = generateKeyPairSync('rsa',{modulusLength:2048});

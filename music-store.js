@@ -30,7 +30,7 @@
   const identity = song => `${song.provider}:${song.id}`;
   function secret(provider) {
     try { return JSON.parse(window.IFCredentials.get('music', provider) || '{}'); }
-    catch { throw Error('Music credentials could not be read. Save the connection again.'); }
+    catch { throw Error('Music credential storage is unavailable or could not be read. Saved data was not cleared.'); }
   }
   function saveConnection(provider, metadata, credentials) {
     if (!providers.includes(provider)) throw Error('Unknown music provider.');
