@@ -98,6 +98,7 @@ test('official NetEase protocol uses POST, encodes values once and handles renew
   let searchCalls=0;
   w.IFMusicNetwork={async request(url,options) {
     const params=new URLSearchParams(options.body); calls.push({url,params});
+    assert.deepEqual(JSON.parse(params.get('device')),{channel:'fixture',deviceId:'fixed'});
     assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
     const biz=JSON.parse(params.get('bizContent'));
     if (url.endsWith('/anonymous')) return {code:200,data:{accessToken:'anonymous'}};
@@ -139,7 +140,7 @@ test('Audius normalization and restricted playback, optional lyric fallback', as
   assert.equal(requests[0].options.headers['x-api-key'],'fixture-key');
 });
 
-test('one player keeps latest song, survives view changes, and shares only opted-in metadata', async () => {
+test('one player keeps latest song and playback snapshots without chat sharing', async () => {
   const {w,context,audios}=fixture();
   let finishOld;
   w.IFMusicProviders={stream:async value=> value.id==='old' ? new Promise(resolve=>{finishOld=resolve;}) : {url:'https://audio.test/'+value.id+'?key=secret'},
@@ -150,14 +151,33 @@ test('one player keeps latest song, survives view changes, and shares only opted
   finishOld({url:'https://audio.test/old'}); await old;
   assert.equal(audios.length,1); assert.match(audios[0].src,/new/);
   assert.equal(w.IFMusicPlayer.snapshot().current.id,'new');
-  assert.equal(w.IFMusicPlayer.context('private'),'');
-  w.IFMusicStore.sharing('private',true);
   audios[0].currentTime=4;
-  const shared=w.IFMusicPlayer.context('private');
-  assert.match(shared,/Second fixture/); assert.doesNotMatch(shared,/audio\.test|secret|apiKey/);
-  assert.equal(w.IFMusicPlayer.context('other'),'');
+  const state=w.IFMusicPlayer.snapshot();
+  assert.equal(state.position,4);
+  assert.deepEqual(Array.from(w.IFMusicLyrics.recent(state.lyrics,state.position)),['First fixture','Second fixture']);
+  assert.doesNotMatch(JSON.stringify(state),/audio\.test|secret|apiKey/);
+  assert.equal(w.IFMusicPlayer.context,undefined);
+  assert.equal(w.IFMusicStore.sharing,undefined);
   await w.IFMusicPlayer.toggle(); assert.equal(w.IFMusicPlayer.snapshot().playing,false);
   await w.IFMusicPlayer.toggle(); assert.equal(w.IFMusicPlayer.snapshot().playing,true);
+});
+
+test('NetEase without device JSON signs and sends only supplied parameters, surfacing server rejection', async () => {
+  const {w}=fixture();
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'personal-fixture'},{privateKey});
+  let code=200;
+  w.IFMusicNetwork={async request(url,options) {
+    const params=new URLSearchParams(options.body);
+    assert.equal(params.has('device'),false);
+    assert.doesNotMatch(options.body,/undefined|channel|deviceType|brand/);
+    assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
+    return {code,data:url.endsWith('/anonymous') ? {accessToken:'fixture-anon'} : null};
+  }};
+  assert.equal(await w.IFMusicNetEase.check(),'Connected · Guest access');
+  code=400;
+  await assert.rejects(w.IFMusicNetEase.check(),/NetEase returned code 400/);
 });
 
 test('fixed-host network rejects arbitrary URLs and cancels native requests', async () => {

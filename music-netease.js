@@ -25,26 +25,15 @@
       return btoa(String.fromCharCode(...new Uint8Array(signature)));
     } catch { throw Error('Could not sign. Check your NetEase PKCS#8 private key.'); }
   }
-  function device(input) {
-    const parsed = typeof input === 'string' ? JSON.parse(input || '{}') : input;
-    const value = {};
-    for (const name of ['channel','deviceType','os','brand']) {
-      if (!parsed?.[name] || String(parsed[name]).length > 100) throw Error('Enter the device channel, type, OS and brand assigned in your NetEase setup.');
-      value[name] = String(parsed[name]);
-    }
-    for (const [name,fallback] of Object.entries({deviceId:store().deviceId(), appVer:'0.7.19', osVer:'1', model:'IF', clientIp:'127.0.0.1', netStatus:'wifi'})) {
-      value[name] = String(parsed[name] || fallback).slice(0,100);
-    }
-    if (!/^[a-z\d]{1,64}$/i.test(value.deviceId)) throw Error('Device ID must contain up to 64 letters or numbers.');
-    return value;
-  }
   async function request(method, biz, signal, token, retry = true) {
     const connection = store().read().connections.netease;
     const credentials = store().secret('netease');
     if (!connection?.appId || !credentials.privateKey) throw Error('Save your NetEase App ID and private key first.');
     if (signal?.aborted) throw new DOMException('Stopped.','AbortError');
     const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()),
-      device:JSON.stringify(connection.device), bizContent:JSON.stringify(biz), accessToken:token ?? credentials.accessToken ?? credentials.anonymousToken ?? ''};
+      bizContent:JSON.stringify(biz), accessToken:token ?? credentials.accessToken ?? credentials.anonymousToken ?? ''};
+    // Preserve an existing application configuration, but never invent device values.
+    if (connection.device) params.device = JSON.stringify(connection.device);
     params.sign = await sign(params, credentials.privateKey);
     const response = await window.IFMusicNetwork.request('https://openapi.music.163.com' + paths[method], {
       signal, body:new URLSearchParams(params).toString(), headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}
@@ -121,5 +110,5 @@
     const result = await request('lyrics',{songId:song.id},signal);
     return {...window.IFMusicLyrics.parse(result?.lyric, result?.txtLyric, result?.pureMusic || result?.noLyric),source:'NetEase Cloud Music'};
   }
-  window.IFMusicNetEase = {canonical, sign, device, request, check, beginLogin, pollLogin, search, stream, lyrics};
+  window.IFMusicNetEase = {canonical, sign, request, check, beginLogin, pollLogin, search, stream, lyrics};
 })();

@@ -99,6 +99,5 @@
   }
   window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, create, add, remove, exportPlaylist, importPlaylist,
     markConnected(provider, connected) { change(state => { if (state.connections[provider]) state.connections[provider].connected = connected; }); },
-    sharing(id, enabled) { if (enabled === undefined) return read().shared[id] === true; change(state => { state.shared[id] = !!enabled; }); },
     deviceId() { return change(state => state.deviceId); }};
 })();

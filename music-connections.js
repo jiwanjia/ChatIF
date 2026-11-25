@@ -10,7 +10,7 @@
       const saved = connections[provider];
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected'}</small></summary><form data-music-connection="${provider}">
       ${provider === 'audius' ? '<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key"></label><p>Use an API key, not the backend-only bearer token.</p>'
-        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY · leave blank to keep saved key"></textarea></label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Leave blank to keep saved secret"></label><details><summary>Device settings</summary><p>Use the channel, deviceType, os and brand assigned to your NetEase application. IF creates its own random device ID; no phone hardware ID is read.</p><label>Device JSON<textarea name="device" spellcheck="false" required>${esc(JSON.stringify(saved?.device || {channel:'',deviceType:'',os:'',brand:''},null,2))}</textarea></label></details>`}
+        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY · leave blank to keep saved key"></textarea></label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Leave blank to keep saved secret"></label>`}
       <p>Leave a credential blank to keep its saved value.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
     }).join('')}</details>`;
   }
@@ -23,10 +23,11 @@
     }
     if (provider === 'audius' && !credentials.apiKey) throw Error('Enter your Audius API key.');
     if (provider === 'netease' && (!form.elements.appId.value.trim() || !credentials.privateKey)) throw Error('Enter your NetEase App ID and PKCS#8 private key.');
-    const metadata = provider === 'audius' ? {} : {appId:form.elements.appId.value.trim(), device:window.IFMusicNetEase.device(form.elements.device.value)};
+    const metadata = provider === 'audius' ? {} : {appId:form.elements.appId.value.trim()};
+    const previous = store().read().connections[provider];
+    if (provider === 'netease' && previous?.appId === metadata.appId && previous.device) metadata.device = previous.device;
     store().saveConnection(provider,metadata,credentials);
     form.querySelectorAll('input[type=password],textarea[name=privateKey]').forEach(input => { input.value = ''; });
-    if (provider === 'netease') form.elements.device.value = JSON.stringify(metadata.device,null,2);
     form.closest('.music-connection').querySelector('summary small').textContent = 'Saved · not checked';
     return provider;
   }

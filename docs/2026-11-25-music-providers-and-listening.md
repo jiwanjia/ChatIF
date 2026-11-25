@@ -1,4 +1,22 @@
-目的与需求：为 IF 实现 Audius 与网易云官方音乐连接、统一在线播放器、封面与歌词、本地自建歌单，以及向小机分享当前歌曲、进度和最近五行歌词；用户自行用真实 API 验证，本轮源码预览，不打包 APK。
+目的与需求：为 IF 实现 Audius 与网易云官方音乐连接、统一在线播放器、封面与歌词、本地自建歌单；按月月追加要求先撤下 Device settings 手填必填与选择小机／自动共听注入，之后再做所有小机可调用的听歌工具；用户自行用真实 API 验证，本轮源码预览，不打包 APK。
+
+## Current authorized amendment · 2026-11-25
+
+This amendment supersedes the earlier mandatory device form and opt-in co-listening implementation below; earlier outcomes remain historical evidence, not current behavior.
+
+- Remove Device settings and its required local validation from the NetEase form. Save App ID/private key without supplying device JSON. Do not invent platform-assigned channel/type/OS/brand. New connections omit the device parameter completely (never stringify undefined); previously saved device metadata remains usable for the same App ID, without being exposed or overwritten by the form. Switching App ID does not reuse the old device metadata. Server errors remain explicit; accepting a device-less request is not confirmed by a mocked test.
+- Remove the companion/group selector, its change handlers and the private/group prompt injection. Old sharing preferences may remain inert in local metadata; no migration or deletion of user playlists/credentials. Keep audio playback, lyric parsing and player snapshots intact.
+- The future listening tool should be available to every companion without selecting recipients. Do not implement or expose that new tool in this amendment: Yueyue said to do it later. No HOME/Continuum tool changes.
+- Touch only music connection/provider/player/store/view code, direct private/group injection sites, focused music tests and README/evidence. No APK/version/dependency/native transport changes. Verify save/check without device JSON, request omission and legacy preservation, absent selector, unchanged playback and no automatic private/group listening context, using existing isolated CLI fixtures at 390/320. Update HOME DEVLOG and the existing Memo outcome, then exact local commit on IF main (no remote).
+
+### Amendment verification and outcome
+
+Implemented the amendment: no Device settings field or required JSON validation, no companion/group selector and no automatic private/group listening injection. App ID/private key can be saved alone; requests omit absent device data before signing. Same-app legacy device metadata and blank saved credentials are preserved; switching App ID drops the unrelated device configuration and invalidates old tokens. The future universally available listening tool remains deferred, not exposed.
+
+- `node --test music.test.cjs api-settings.test.cjs shared-connections.test.cjs`: 24 passed. Added device-less signed requests and explicit provider rejection coverage; retained independent RSA verification, existing-device requests, token races and audio/playlist checks.
+- Reused `.tmp/verify-music-ui.js` and `.tmp/verify-music-chat.js` in the single `RPphone-IF` CLI window with an isolated fixture tab: 34 UI assertions (including repeated per-request signature/omission checks) and seven chat/export/lyric assertions passed. Actual silent-WAV playback, CD rotation/cover, 390/320, save/check without JSON, legacy preservation, App ID change and four intercepted private/group model requests verified. Even old enabled sharing preferences cannot trigger automatic injection. No page exceptions; the intentional missing-lyrics 404 remains a network console entry.
+- Inspected updated `.tmp/music-390.png` and `music-320.png`. Initial navigation to the fixture host before route setup returned ERR_CONNECTION_CLOSED; route-backed fixture loading then succeeded. Fixture tab closed; original real-origin preview reloaded without editing its contacts or credentials. No live provider call, APK, dependency, native or version change.
+- README current behavior updated. HOME navigation/file maps do not change: no new module, HOME responsibility or entry point. The prior initial-preview evidence below is retained as history and is superseded by this amendment where behavior differs.
 
 ## Scope
 

@@ -25,8 +25,7 @@
 .music-lyrics button { display:block; width:100%; border:0; background:none; opacity:.45; line-height:1.7; padding:7px 2px; }
 .music-lyrics button.is-current { opacity:1; font-weight:600; }
 .music-lyrics p { white-space:pre-wrap; }
-.music-sharing,.music-connections { border-block:1px solid #8a9f8925; margin:12px 0; }
-.music-sharing label { display:flex; align-items:center; justify-content:space-between; }
+.music-connections { border-block:1px solid #8a9f8925; margin:12px 0; }
 .music-connection { padding:0 5px 10px; }
 .music-connection summary small { display:inline-block; opacity:.6; font-size:9px; margin-left:8px; }
 .music-search { display:grid; grid-template-columns:1fr auto; gap:0 8px; align-items:end; margin:24px 0 15px; }

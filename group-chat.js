@@ -30,7 +30,6 @@
     return turn;
   }
   async function reply(group, {signal, onStatus, onUpdate, onSaved}) {
-    const listening = window.IFMusicPlayer?.context(group.id) || '';
     const store = window.IFContactsStore;
     const errors = [];
     const quiet = [];
@@ -56,7 +55,7 @@
         const history = historyForMember(activeHistory, member, userName);
         const notes = window.IFToolSettings.settings(member).notebook && window.IFNotebookStore ? await window.IFNotebookStore.overview(member.id) : '';
         const prompt = [store.combined(member), notes, `You are ${member.name}, replying in the group ${group.name}. `
-          + 'Messages are labelled with their speakers. Reply only as yourself.', listening].filter(Boolean).join('\n\n');
+          + 'Messages are labelled with their speakers. Reply only as yourself.'].filter(Boolean).join('\n\n');
         const limit = window.IFToolSettings.settings(member).contextWindow;
         if (limit > 0 && window.IFSessionMemory.estimate(history) + window.IFSessionMemory.estimate(prompt) + window.IFSessionMemory.estimate(toolTurn.tools) + 2048 >= limit) throw Error('The shared group context exceeds this companion’s configured window. Lower the summary threshold or choose a larger-window model.');
         const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn, currentMessageId,

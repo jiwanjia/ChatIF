@@ -108,9 +108,7 @@
     unmount(); root = container; binding = new AbortController();
     const signal = binding.signal;
     try {
-      const contacts = [...window.IFContactsStore.list(),...window.IFContactsStore.groups()];
       root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle>Play</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
-      <details class="music-sharing"><summary>Listen together</summary><p>Selected chats receive the current song, progress and up to five elapsed lyric lines when you request a reply. No audio or keys are shared.</p>${contacts.map(contact => `<label>${esc(contact.name)}<input type="checkbox" data-music-share="${esc(contact.id)}" ${store().sharing(contact.id) ? 'checked':''}></label>`).join('') || '<p>Add a companion in Contacts first.</p>'}</details>
       ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="audius">Audius</option><option value="netease">NetEase Cloud Music</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>
       <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><div class="music-actions"><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
       window.IFMusicConnections.bind(root);
@@ -125,10 +123,6 @@
       },{signal});
       root.querySelector('[name=musicPlaylist]').addEventListener('change', event => { listId=event.target.value; refreshLists(); },{signal});
       root.querySelector('[data-music-seek]').addEventListener('input', event => player().seek(event.target.value),{signal});
-      root.querySelectorAll('[data-music-share]').forEach(input => input.addEventListener('change', () => {
-        try { store().sharing(input.dataset.musicShare,input.checked); status(input.checked ? 'Listening shared with this chat.' : 'Listening sharing turned off.'); }
-        catch (error) { input.checked=!input.checked; status(error.message); }
-      },{signal}));
       root.querySelector('[name=playlistImport]').addEventListener('change', async event => {
         const file=event.target.files[0];
         if (!file) return;
