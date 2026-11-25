@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Music text halo · Personal 0.8.9
+## Playlist toolbar icons · Personal 0.8.10
+
+Latest authorized **Personal** test APK: **0.8.10-test / code 42**, [download](.tmp/android/IF-0.8.10-personal-test.apk). The four playlist actions are now hand-drawn SVG icons — pencil, bin, download, upload — in one tidy four-column row. Rename opens an inline field pre-filled with the current name (Save / Cancel); Delete keeps its two-tap confirmation; Export and Import are icon buttons sharing the same tile style.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,057,718 bytes with SHA256 `9aa4c6db4ff21a4a7f1b21703bb7b217a1b62cd02f3e87b421291af129c57242`, apksigner v2-verified, same certificate.
+
+## Music text halo · Personal 0.8.9 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.9-test / code 41**, [download](.tmp/android/IF-0.8.9-personal-test.apk). Every label on the Music page now carries an automatic halo: when the chosen ink is dark it gets a light shadow, when the ink is light it gets a dark shadow (luminance is computed in `appearance.js` and exposed as `--if-theme-ink-shadow-rgb`). This keeps the page readable on any shared-glass background. Search now defaults to **NetEase Cloud Music** instead of Audius.
 

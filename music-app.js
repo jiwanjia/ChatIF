@@ -101,6 +101,17 @@
     if (!button) return;
     try {
       if (button.hasAttribute('data-music-toggle')) player().toggle();
+      if (button.hasAttribute('data-music-rename')) {
+        const form = root.querySelector('.music-rename');
+        const list = store().read().playlists.find(list => list.id === listId);
+        form.hidden = false;
+        form.elements.playlistRename.value = list?.name || '';
+        form.elements.playlistRename.focus();
+      }
+      if (button.hasAttribute('data-music-rename-cancel')) {
+        const form = root.querySelector('.music-rename');
+        form.hidden = true; form.reset();
+      }
       if (button.hasAttribute('data-music-delete')) {
         if (button.dataset.confirm !== 'yes') { button.dataset.confirm = 'yes'; button.textContent = 'Confirm delete?'; return; }
         store().destroy(listId); button.dataset.confirm = ''; button.textContent = 'Delete playlist';
@@ -125,7 +136,7 @@
     try {
       root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle aria-label="Play" title="Play">${playbackIcons.play}</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
       ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="netease">NetEase Cloud Music</option><option value="audius">Audius</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>
-      <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><form class="music-rename"><input name="playlistRename" required maxlength="80" placeholder="New name for this playlist" aria-label="New playlist name"><button>Rename</button></form><div class="music-actions"><button type="button" data-music-delete>Delete playlist</button><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
+      <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><div class="music-playlist-tools"><button type="button" data-music-rename aria-label="Rename playlist" title="Rename playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20l4.2-1L18.6 8.6a2.2 2.2 0 0 0-3.1-3.1L5.1 15.9 4 20z"/><path d="M13.7 6.3l3.1 3.1"/></svg></button><button type="button" data-music-delete aria-label="Delete playlist" title="Delete playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.8 7.2h14.4"/><path d="M9.6 7.2V5.4c0-.8.6-1.4 1.4-1.4h2c.8 0 1.4.6 1.4 1.4v1.8"/><path d="M6.6 7.2l.8 11.1c.06.8.7 1.4 1.5 1.4h6.2c.8 0 1.44-.6 1.5-1.4l.8-11.1"/><path d="M10.2 11v5.4"/><path d="M13.8 11v5.4"/></svg></button><button type="button" data-music-export aria-label="Export playlist" title="Export JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v9"/><path d="M8.6 9.8L12 13.2l3.4-3.4"/><path d="M5 15.6v2.2c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2v-2.2"/></svg></button><label class="music-import" title="Import JSON" aria-label="Import JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 13.2V4.2"/><path d="M8.6 7.6L12 4.2l3.4 3.4"/><path d="M5 15.6v2.2c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2v-2.2"/></svg><input name="playlistImport" type="file" accept="application/json,.json"></label></div><form class="music-rename" hidden><input name="playlistRename" required maxlength="80" placeholder="New playlist name" aria-label="New playlist name"><button type="submit">Save</button><button type="button" data-music-rename-cancel>Cancel</button></form><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
       window.IFMusicConnections.bind(root);
       root.addEventListener('click',click,{signal});
       root.querySelector('.music-now img').addEventListener('error', event => { event.target.hidden = true; },{signal});
@@ -138,7 +149,7 @@
       },{signal});
       root.querySelector('.music-rename').addEventListener('submit', event => {
         event.preventDefault();
-        try { store().rename(listId, event.target.elements.playlistRename.value); event.target.reset(); refreshLists(); status('Playlist renamed.'); }
+        try { store().rename(listId, event.target.elements.playlistRename.value); event.target.reset(); event.target.hidden = true; refreshLists(); status('Playlist renamed.'); }
         catch (error) { status(error.message); }
       },{signal});
       root.querySelector('[name=musicPlaylist]').addEventListener('change', event => { listId=event.target.value; refreshLists(); },{signal});

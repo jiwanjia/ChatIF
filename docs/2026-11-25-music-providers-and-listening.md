@@ -65,6 +65,10 @@ The Android native transport's fixed endpoint allowlist did not include the new 
 
 Yueyue reported that Music text was still hard to read on the glass backdrop. `appearance.js` now computes the chosen ink's luminance and sets `--if-theme-ink-shadow-rgb` to white for dark ink or a near-black green for light ink; `music.css` applies a two-layer text-shadow inside the Music panel. The search source now defaults to NetEase Cloud Music. Packaged as Personal **0.8.9-test / code 41** (16,057,086 bytes, SHA256 `eb1701958e82f5f81496fce2a54fb1aa31ff283dfeea454c5e3df369d90a40ef`).
 
+### Playlist toolbar icons · 2026-11-26
+
+The playlist rename/delete/export/import controls are now one four-column row of hand-drawn SVG icons (pencil, bin, download, upload). Rename reveals an inline field pre-filled with the current name with Save/Cancel; delete keeps the two-tap confirmation; import uses a visually hidden file input inside its tile. Packaged as Personal **0.8.10-test / code 42** (16,057,718 bytes, SHA256 `9aa4c6db4ff21a4a7f1b21703bb7b217a1b62cd02f3e87b421291af129c57242`, 159 runtime assets verified).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
