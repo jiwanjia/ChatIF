@@ -1,0 +1,52 @@
+目的与需求：为 IF 实现 Audius 与网易云官方音乐连接、统一在线播放器、封面与歌词、本地自建歌单，以及向小机分享当前歌曲、进度和最近五行歌词；用户自行用真实 API 验证，本轮源码预览，不打包 APK。
+
+## Scope
+
+- Music app and existing home music area share one audio player. Search, cover, play/pause/seek/next/previous, queue, synced/plain lyrics and local named playlists. Store provider IDs and metadata, never audio downloads or expiring stream URLs. Preserve the favorite-words fallback when no song is selected.
+- Yueyue explicitly confirms the home CD uses the current song cover, rotates during actual playback and pauses its rotation on pause; missing covers use a default disc. Navigating between apps keeps the same player running.
+- Use one internal track shape and two thin adapters. Audius uses its official REST API and user API key; only accessible streams. LRCLIB provides optional lyrics fallback, with missing/plain/synced states explicit. NetEase uses official OpenAPI App ID/private key and user authorization; confirm signing, endpoints and payloads from public primary documentation before implementing. Do not substitute unofficial cookie APIs or guess contracts.
+- Keys/tokens stay in existing credential storage, outside playlist metadata, exports and model prompts. HTTPS fixed official hosts; no backend installation/deployment or dependency changes. Browser/native transport adaptations only if required for this music workflow.
+- Local playlist creation, adding/removing songs and export/import of metadata; optional provider playlist read/import if official contract can be verified. No remote writes or claimed bidirectional sync.
+- Co-listening is explicitly enabled by the user for a conversation, including groups. Snapshot current song/playback position and up to five elapsed lyric lines for a reply; no music credentials, stream URL or unrelated playlist sent to the model. Fixed prompts remain before this changing context.
+- Files: new music store/provider/player/view/CSS and focused tests; touch index.html, phone.js, quote-player.js, icon-theme.js, credential-store.js, messages.js/group-chat.js only for integration. Native transport/signing isolated to music if needed. README, icon sources, this evidence, HOME DEVLOG and existing Memo progress updated as appropriate.
+- Native MusicTransport allows only the documented music JSON endpoints; MainActivity wires it into the existing bundled UI. ConversationFiles reuses its current system JSON saver for a separately validated music-playlist export. Compile the Java source without building an APK; existing Android permissions and package versions stay as they are.
+- Browser verification uses existing Playwright CLI skill and RPphone-IF session, list before open, one window and isolated fixture origin; 390/320 layouts and real mocked audio/lyrics flows. No actual keys, user data, paid calls, installed APK or new dependencies. Existing docs/chatdiscribtion.txt remains untouched. IF local main has no remote; exact local commit.
+
+## Starting evidence
+
+- IF main 75339b2; only untracked docs/chatdiscribtion.txt, already documented by previous plans as unrelated.
+- Home quote-player.js is a quote carousel with no audio. App dispatch lives in phone.js; existing credential-store.js supports Android encrypted storage and browser localStorage fallback.
+- Audius official OpenAPI exposes artwork and stream routes, no lyrics property found. Official SDK docs describe API keys safe for client use and backend-only bearer tokens; do not require backend tokens for public listening.
+- NetEase official NetEase/skills and @music163/ncm-cli 0.1.7 document App ID/privateKey and QR authorization. Developer portal public documentation inspection underway; no CLI installed or executed.
+
+## Verification and outcome
+
+Implemented the source preview and retained the favorite-words fallback. One Audio instance survives IF navigation; the home CD receives the song cover, rotates on actual playback and pauses on pause. Search, queue controls, seeking, synced/plain/instrumental/missing lyric states, local mixed-provider playlists and metadata-only JSON import/export are connected. Lyrics auto-follow within their own scroll area; lyric failures leave audio usable.
+
+Credentials use the existing independent store. NetEase signs raw ASCII-sorted parameters with PKCS#8 RSA-SHA256, submits a form-encoded POST, supports guest tokens and official account authorization links, and optionally renews tokens using App secret. Account/device changes invalidate old tokens; late old-account responses cannot repopulate a changed connection. Device channel/type/OS/brand remain user-supplied platform settings. No unofficial API, Cookie login or installed CLI.
+
+Co-listening is opt-in per private chat/group, with one playback snapshot per request/round appended after fixed personality text. Intercepted model requests verified that both group members receive the same authorized context, unselected private chats receive none, and credentials/audio URLs are excluded. Plain lyrics are not time-aligned.
+
+Validation:
+
+- `node --test music.test.cjs api-settings.test.cjs shared-connections.test.cjs`: 23 passed, including independent RSA verification, one-time encoding, renewal/account-edit race, playlist/quota isolation, lyric timing, restricted tracks, cancellation and stale-song responses.
+- All Android Java sources compiled with existing Android35/JDK17; ten native URL allowlist cases passed in a JVM check. No APK/version change. Real bridge behavior, authorization return and OS background playback require phone testing.
+- Single `RPphone-IF` CLI window, isolated `if-music-preview.test`: `.tmp/verify-music-ui.js` passed 22 assertions covering two providers, actual silent-WAV playback/pause/seek, CD rotation, 390/320, playlist/reload/sharing. `.tmp/verify-music-chat.js` passed seven more for intercepted private/group generations, JSON download/file import and missing lyrics. No page exceptions; intentional lyrics 404 is a browser network console entry.
+- Inspected `.tmp/music-390.png`, `music-320.png`, `music-home-390.png`. Initial fixture attempts encountered unavailable Buffer/URL globals, stale routes and a WAV response without byte-range support; fixture corrections resolved them. Existing 4181 service is healthy, no restart.
+- Fixture tab closed. Actual source preview is open on Music at `http://127.0.0.1:4181/` in the same window. Mock routes and Audio instrumentation were scoped to the closed fixture page, not this actual preview. Existing real-origin contacts/data were not edited.
+
+Real APIs and phone remain for Yueyue's tests. Audius lyrics depend on LRCLIB coverage; official NetEase credentials, device settings and rights must be valid. Browser CORS may require the native transport in the next APK. Provider playlist sync is deferred; IF-11-25needs items 2–8 are untouched.
+
+## Primary protocol references
+
+- Audius: https://api.audius.co/v1/swagger.yaml ; https://docs.audius.co/sdk/
+- LRCLIB: https://lrclib.net/docs
+- NetEase official entry: https://developer.music.163.com/st/developer/ ; https://github.com/NetEase/skills
+- RSA signing: https://developer.music.163.com/st/developer/document?docId=62d2c09579c241fa966de6fbd739d574
+- Device parameters: https://developer.music.163.com/st/developer/document?docId=0f7801d7d6d24180b8fc9058d1ffe593
+- Anonymous login: https://developer.music.163.com/st/developer/document?docId=1a5fb2c7b30b44609fa81129a8e1908d
+- Authorization link/status: https://developer.music.163.com/st/developer/document?docId=2bb12a93e71a4be0842243b930c2f33c ; https://developer.music.163.com/st/developer/document?docId=4d0301c68c5d45d8811d7787ee37d2f6
+- Token renewal: https://developer.music.163.com/st/developer/document?docId=2066d57bbed2445baeb18429e44b8689
+- Search: https://developer.music.163.com/st/developer/document?docId=b175e0d52550427cbb7cd4735a9de765
+- Lyrics: https://developer.music.163.com/st/developer/document?docId=803202bd65bc469587d05b507dcd31e7
+- Playback: https://developer.music.163.com/st/developer/document?docId=3d2c9f695ff24f4ea37611614b7f7856

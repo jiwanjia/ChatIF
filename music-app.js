@@ -1,0 +1,150 @@
+/* Music browsing and local playlists; playback remains alive outside this page. */
+(() => {
+  const esc = value => window.IFMessagesView.escapeText(value);
+  const store = () => window.IFMusicStore;
+  const player = () => window.IFMusicPlayer;
+  let root, binding, request, results = [], listId = '', offset = 0, lyricIndex = -2;
+  function status(text) { if (root) root.querySelector('.music-page-status').textContent = text; }
+  function time(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`; }
+  function now() {
+    if (!root) return;
+    const state = player().snapshot();
+    const box = root.querySelector('.music-now');
+    box.classList.toggle('is-playing',state.playing);
+    box.querySelector('h3').textContent = state.current?.title || 'A little music.';
+    box.querySelector('.music-now-artist').textContent = state.current ? `${state.current.artist} · ${state.current.provider}` : 'Choose a song below.';
+    const image = box.querySelector('img');
+    const cover = state.current?.cover || '';
+    if (image.getAttribute('src') !== cover) { image.hidden = !cover; if (cover) image.src = cover; else image.removeAttribute('src'); }
+    box.querySelector('[data-music-toggle]').textContent = state.loading ? 'Stop loading' : state.playing ? 'Pause' : 'Play';
+    box.querySelector('[data-music-toggle]').disabled = !state.current;
+    box.querySelector('.music-play-status').textContent = state.message;
+    const lyrics = root.querySelector('.music-lyrics');
+    const source = state.lyrics.source ? ` · ${state.lyrics.source}` : '';
+    lyrics.dataset.kind = state.lyrics.kind;
+    lyrics.innerHTML = state.lyrics.kind === 'synced' ? `<small>Synced lyrics${esc(source)}</small>${state.lyrics.lines.map((line,index) => `<button type="button" data-lyric-line="${index}">${esc(line.text || '♪')}</button>`).join('')}`
+      : state.lyrics.kind === 'plain' ? `<small>Plain lyrics · timing unavailable${esc(source)}</small><p>${esc(state.lyrics.text)}</p>`
+      : `<p>${state.lyrics.kind === 'instrumental' ? 'Instrumental · no lyrics' : state.lyrics.notice || 'No lyrics available yet.'}</p>`;
+    lyricIndex = -2;
+    tick();
+  }
+  function tick() {
+    if (!root) return;
+    const state = player().snapshot();
+    const seek = root.querySelector('[data-music-seek]');
+    seek.max = String(Math.max(1,state.duration));
+    seek.disabled = !state.current || state.loading;
+    if (document.activeElement !== seek) seek.value = String(state.position);
+    root.querySelector('.music-time').textContent = `${time(state.position)} / ${time(state.duration)}`;
+    const index = window.IFMusicLyrics.indexAt(state.lyrics,state.position);
+    for (const line of root.querySelectorAll('[data-lyric-line]')) line.classList.toggle('is-current',Number(line.dataset.lyricLine) === index);
+    if (index !== lyricIndex) {
+      const line = root.querySelector(`[data-lyric-line="${index}"]`);
+      const lyrics = root.querySelector('.music-lyrics');
+      if (line) lyrics.scrollTop += line.getBoundingClientRect().top - lyrics.getBoundingClientRect().top - lyrics.clientHeight / 2 + line.clientHeight / 2;
+      lyricIndex = index;
+    }
+  }
+  function refreshLists() {
+    const select = root.querySelector('[name=musicPlaylist]');
+    const lists = store().read().playlists;
+    if (!lists.some(list => list.id === listId)) listId = lists[0]?.id || '';
+    select.innerHTML = lists.map(list => `<option value="${esc(list.id)}">${esc(list.name)} · ${list.tracks.length}</option>`).join('') || '<option value="">Create a playlist first</option>';
+    select.value = listId;
+    renderTracks('playlist',lists.find(list => list.id === listId)?.tracks || []);
+  }
+  function renderTracks(kind, songs) {
+    root.querySelector(`[data-music-${kind}]`).innerHTML = songs.map((song,index) => `<article class="music-track"><button type="button" data-music-play="${index}" data-track-kind="${kind}" ${song.playable ? '' : 'disabled'}><span class="music-track-art">${song.cover ? `<img src="${esc(song.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '♪'}</span><span><strong>${esc(song.title)}</strong><small>${esc(song.artist)} · ${song.provider}${song.playable ? '' : ' · unavailable'}</small></span></button><button type="button" data-music-${kind === 'playlist' ? 'remove' : 'add'}="${index}" aria-label="${kind === 'playlist' ? 'Remove song' : 'Add to playlist'}">${kind === 'playlist' ? '−' : '+'}</button></article>`).join('') || `<p class="music-empty">${kind === 'playlist' ? 'Your songs will stay here.' : 'Search for a song to begin.'}</p>`;
+  }
+  async function search(more = false) {
+    request?.abort();
+    const controller = new AbortController(); request = controller;
+    const page = root;
+    const query = page.querySelector('[name=musicQuery]').value.trim();
+    if (!query) { status('Enter a song or artist.'); return; }
+    const provider = page.querySelector('[name=musicProvider]').value;
+    if (!more) offset = 0;
+    const button = page.querySelector('[data-music-more]');
+    button.disabled = true;
+    status('Searching…');
+    try {
+      const songs = await window.IFMusicProviders.search(provider,query,controller.signal,offset);
+      if (controller.signal.aborted || root !== page) return;
+      results = more ? results.concat(songs) : songs;
+      offset += 20;
+      renderTracks('results',results);
+      button.hidden = songs.length < 20 || results.length >= 200;
+      status(`${results.length} results · ${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'}`);
+    } catch (error) { if (!controller.signal.aborted && root === page) status(error.message); }
+    finally { if (root === page && request === controller) button.disabled = false; }
+  }
+  function songsFor(kind) { return kind === 'results' ? results : store().read().playlists.find(list => list.id === listId)?.tracks || []; }
+  function exportList() {
+    const json = JSON.stringify(store().exportPlaylist(listId),null,2);
+    if (window.IFAndroidFiles?.exportMusicPlaylist) { window.IFAndroidFiles.exportMusicPlaylist(json); return; }
+    const url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'if-music-playlist.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  }
+  function click(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    try {
+      if (button.hasAttribute('data-music-toggle')) player().toggle();
+      if (button.hasAttribute('data-music-step')) player().step(Number(button.dataset.musicStep));
+      if (button.hasAttribute('data-music-more')) search(true);
+      if (button.hasAttribute('data-music-play')) {
+        const songs = songsFor(button.dataset.trackKind);
+        player().select(songs[Number(button.dataset.musicPlay)],songs);
+      }
+      if (button.hasAttribute('data-music-add')) { store().add(listId,[results[Number(button.dataset.musicAdd)]]); refreshLists(); status('Added to your playlist.'); }
+      if (button.hasAttribute('data-music-remove')) { store().remove(listId,songsFor('playlist')[Number(button.dataset.musicRemove)]); refreshLists(); status('Removed from this playlist.'); }
+      if (button.hasAttribute('data-music-export')) exportList();
+      if (button.hasAttribute('data-lyric-line')) player().seek(player().snapshot().lyrics.lines[Number(button.dataset.lyricLine)].time);
+    } catch (error) { status(error.message); }
+  }
+  function unmount() { request?.abort(); binding?.abort(); window.IFMusicConnections.unmount(); root = undefined; results = []; }
+  function mount(container) {
+    unmount(); root = container; binding = new AbortController();
+    const signal = binding.signal;
+    try {
+      const contacts = [...window.IFContactsStore.list(),...window.IFContactsStore.groups()];
+      root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle>Play</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
+      <details class="music-sharing"><summary>Listen together</summary><p>Selected chats receive the current song, progress and up to five elapsed lyric lines when you request a reply. No audio or keys are shared.</p>${contacts.map(contact => `<label>${esc(contact.name)}<input type="checkbox" data-music-share="${esc(contact.id)}" ${store().sharing(contact.id) ? 'checked':''}></label>`).join('') || '<p>Add a companion in Contacts first.</p>'}</details>
+      ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="audius">Audius</option><option value="netease">NetEase Cloud Music</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>
+      <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><div class="music-actions"><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
+      window.IFMusicConnections.bind(root);
+      root.addEventListener('click',click,{signal});
+      root.querySelector('.music-now img').addEventListener('error', event => { event.target.hidden = true; },{signal});
+      root.querySelector('.music-search').addEventListener('submit', event => { event.preventDefault(); search(); },{signal});
+      for (const input of root.querySelectorAll('[name=musicProvider],[name=musicQuery]')) input.addEventListener('input', () => { request?.abort(); offset=0; results=[]; root.querySelector('[data-music-more]').hidden=true; renderTracks('results',[]); },{signal});
+      root.querySelector('.music-create').addEventListener('submit', event => {
+        event.preventDefault();
+        try { listId = store().create(event.target.elements.playlistName.value); event.target.reset(); refreshLists(); status('Playlist created.'); }
+        catch (error) { status(error.message); }
+      },{signal});
+      root.querySelector('[name=musicPlaylist]').addEventListener('change', event => { listId=event.target.value; refreshLists(); },{signal});
+      root.querySelector('[data-music-seek]').addEventListener('input', event => player().seek(event.target.value),{signal});
+      root.querySelectorAll('[data-music-share]').forEach(input => input.addEventListener('change', () => {
+        try { store().sharing(input.dataset.musicShare,input.checked); status(input.checked ? 'Listening shared with this chat.' : 'Listening sharing turned off.'); }
+        catch (error) { input.checked=!input.checked; status(error.message); }
+      },{signal}));
+      root.querySelector('[name=playlistImport]').addEventListener('change', async event => {
+        const file=event.target.files[0];
+        if (!file) return;
+        const page=root;
+        try {
+          if (file.size > 2 * 1024 * 1024) throw Error('Choose a playlist JSON under 2 MB.');
+          const value=JSON.parse(await file.text());
+          if (signal.aborted || root !== page) return;
+          listId=store().importPlaylist(value); refreshLists(); status('Playlist imported.');
+        } catch (error) { if (!signal.aborted) status(error.message); }
+        finally { event.target.value=''; }
+      },{signal});
+      window.addEventListener('if-music-change',now,{signal});
+      window.addEventListener('if-music-time',tick,{signal});
+      refreshLists(); renderTracks('results',[]); now();
+    } catch (error) { root.innerHTML = `<p class="music-page-status" role="status">${esc(error.message)}</p>`; }
+  }
+  window.IFMusicApp = {mount, unmount};
+})();

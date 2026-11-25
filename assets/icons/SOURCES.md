@@ -1,5 +1,10 @@
 # IF app icon sources
 
+## Music
+
+- `apple-music.png`: Apple Music app icon from the official [Share music guide](https://support.apple.com/en-ca/guide/iphone/iphe5a418a82/ios), image source https://ipcdn-web.apple.com/assets/v2/web/99b0421e-0690-44a7-88db-5b3bab73112d . Same prototype artwork boundary as the existing Apple app icons; the icon does not identify IF's music providers as Apple Music.
+- `clear-music.svg`: IF translucent music-note glyph, not official Apple Clear artwork.
+
 Retrieved 2026-10-20 (Asia/Seoul). These assets are used in the local IF visual prototype. No runtime requests to Apple or GitHub are made.
 
 ## Classic

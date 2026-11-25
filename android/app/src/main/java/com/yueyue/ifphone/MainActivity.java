@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ConversationFiles files;
     private McpTransport mcp;
+    private MusicTransport music;
     private PermissionRequest microphoneRequest;
     private static final int MICROPHONE = 20;
 
@@ -50,6 +51,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new BreakReminder.Bridge(this), "IFAndroidReminder");
         mcp = new McpTransport(web);
         web.addJavascriptInterface(mcp, "IFAndroidMCP");
+        music = new MusicTransport(this, web);
+        web.addJavascriptInterface(music, "IFAndroidMusic");
         LocalAssets assets = new LocalAssets(getAssets());
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -128,6 +131,8 @@ public final class MainActivity extends Activity {
         microphoneRequest = null;
         files.close();
         mcp.close();
+        music.close();
+        web.removeJavascriptInterface("IFAndroidMusic");
         web.removeJavascriptInterface("IFAndroidCredentials");
         web.removeJavascriptInterface("IFAndroidReminder");
         web.removeJavascriptInterface("IFAndroidMCP");

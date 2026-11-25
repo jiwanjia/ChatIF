@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="chat-note-selection.css">
   <link rel="stylesheet" href="chat-appearance.css">
   <link rel="stylesheet" href="shared-glass.css">
+  <link rel="stylesheet" href="music.css">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js"}}</script>
   <script src="edition-config.js"></script>
   <script src="icon-theme.js" defer></script>
@@ -83,6 +84,14 @@
   <script src="calls.js" defer></script>
   <script src="album.js" defer></script>
   <script src="pomodoro.js" defer></script>
+  <script src="music-store.js" defer></script>
+  <script src="music-network.js" defer></script>
+  <script src="music-lyrics.js" defer></script>
+  <script src="music-netease.js" defer></script>
+  <script src="music-providers.js" defer></script>
+  <script src="music-player.js" defer></script>
+  <script src="music-connections.js" defer></script>
+  <script src="music-app.js" defer></script>
   <script src="phone.js" defer></script>
   <script src="quote-player.js" defer></script>
   <script src="app-layout-state.js" defer></script>
@@ -136,12 +145,13 @@
         <button class="app" type="button" data-app="tomatoclock"><span class="app-icon icon-tomato"><svg viewBox="0 0 64 64"><path class="tomato-leaf" d="m32 18-8-8 1 10-12-3 8 9h21l9-9-13 3 1-10z"/><circle cx="32" cy="36" r="21"/><path class="tomato-hand" d="M32 23v14l9 6"/><circle class="tomato-dot" cx="32" cy="36" r="2"/></svg></span><span>Tomato Clock</span></button>
         <button class="app" type="button" data-app="tools"><span class="app-icon icon-tools"><img class="classic-glyph" src="assets/icons/apple-tools.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-tools.svg" alt="" width="60" height="60"></span><span>Tools</span></button>
         <button class="app" type="button" data-app="notes"><span class="app-icon icon-notes"><img class="classic-glyph" src="assets/icons/apple-notes.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-notes.svg" alt="" width="60" height="60"></span><span>Notes</span></button>
+        <button class="app" type="button" data-app="music"><span class="app-icon icon-music"><img class="classic-glyph" src="assets/icons/apple-music.png" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-music.svg" alt="" width="60" height="60"></span><span>Music</span></button>
         <button class="app" type="button" data-app="playtogether"><span class="app-icon icon-playtogether"><img class="classic-glyph" src="assets/icons/classic-playtogether.svg" alt="" width="60" height="60"><img class="clear-glyph" src="assets/icons/clear-playtogether.svg" alt="" width="60" height="60"></span><span>PlayTogether</span></button>
       </div>
       <section class="music-area" aria-label="Favorite words">
       <div class="lyrics-space" aria-label="Favorite quotes"><span class="quote-previous"></span><span class="quote-current"></span></div>
       <section class="music-widget" aria-label="Music player preview">
-        <div class="cd-disc" aria-hidden="true"><span class="cd-hole"></span></div>
+        <button class="cd-disc" type="button" data-open-music aria-label="Open Music"><img data-music-cover alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></button>
         <div class="music-details"><span class="music-name">A quiet moment</span><span class="music-state" aria-live="polite">Favorite words</span><div class="music-progress" role="img" aria-label="Quote sequence progress"><i></i></div><div class="music-controls"><span>Words</span><span>—</span></div></div>
         <button class="music-toggle" type="button" aria-label="Play quotes" aria-pressed="false">▷</button>
       </section>

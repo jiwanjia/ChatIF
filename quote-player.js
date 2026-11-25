@@ -36,11 +36,13 @@
 
   function schedule() {
     clearTimeout(timer);
+    if (window.IFMusicPlayer?.snapshot().current) return;
     const visible = !document.hidden && room.dataset.phase === 'open' && !home.classList.contains('is-app-open');
     if (playing && visible) timer = setTimeout(() => { showNext(); schedule(); }, 4200);
   }
 
   button.addEventListener('click', () => {
+    if (window.IFMusicPlayer?.snapshot().current) { window.IFMusicPlayer.toggle(); return; }
     playing = !playing;
     if (playing && index < 0) showNext();
     button.setAttribute('aria-pressed', String(playing));
@@ -52,6 +54,29 @@
     schedule();
   });
   document.addEventListener('visibilitychange', schedule);
+  function showMusic() {
+    const state = window.IFMusicPlayer.snapshot();
+    if (!state.current) return;
+    clearTimeout(timer); playing = false;
+    player.classList.toggle('is-playing',state.playing);
+    button.setAttribute('aria-label',state.loading ? 'Stop loading song' : state.playing ? 'Pause music' : 'Play music');
+    button.setAttribute('aria-pressed',String(state.playing));
+    button.textContent = state.playing ? 'Ⅱ' : '▷';
+    player.querySelector('.music-name').textContent = state.current.title;
+    player.querySelector('.music-state').textContent = state.message || state.current.artist;
+    player.querySelector('.music-controls span:first-child').textContent = state.current.provider;
+    player.querySelector('.music-controls span:last-child').textContent = `${Math.floor(state.position / 60)}:${String(Math.floor(state.position % 60)).padStart(2,'0')}`;
+    player.querySelector('.music-progress i').style.width = `${state.duration ? Math.min(100,state.position / state.duration * 100) : 0}%`;
+    const image = player.querySelector('[data-music-cover]');
+    const cover = state.current.cover;
+    if (image.getAttribute('src') !== cover) { image.hidden = !cover; if (cover) image.src = cover; else image.removeAttribute('src'); }
+    const recent = window.IFMusicLyrics.recent(state.lyrics,state.position);
+    previous.textContent = recent.at(-2) || '';
+    current.textContent = recent.at(-1) || (state.lyrics.kind === 'plain' ? 'Lyrics available in Music' : state.lyrics.kind === 'instrumental' ? 'Instrumental' : '');
+  }
+  player.querySelector('[data-music-cover]').addEventListener('error', event => { event.target.hidden = true; });
+  window.addEventListener('if-music-change',showMusic);
+  window.addEventListener('if-music-time',showMusic);
   const observer = new MutationObserver(schedule);
   observer.observe(room, { attributes: true, attributeFilter: ['data-phase'] });
   observer.observe(home, { attributes: true, attributeFilter: ['class'] });

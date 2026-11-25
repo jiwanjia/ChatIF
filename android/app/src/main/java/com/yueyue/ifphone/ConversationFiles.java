@@ -46,13 +46,29 @@ final class ConversationFiles {
             if (!"if-conversations".equals(value.optString("format"))
                     || value.optInt("version") != 1 || value.optJSONArray("conversations") == null) return;
         } catch (org.json.JSONException error) { return; }
+        saveJson(bytes, "if-conversations.json");
+    }
+
+    @JavascriptInterface public void exportMusicPlaylist(String json) {
+        if (json == null || json.length() > 2 * 1024 * 1024) return;
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 2 * 1024 * 1024) return;
+        try {
+            JSONObject value = new JSONObject(json);
+            if (!"if-music-playlist".equals(value.optString("format")) || value.optInt("version") != 1
+                    || value.optJSONArray("tracks") == null || value.getJSONArray("tracks").length() > 1000) return;
+        } catch (org.json.JSONException error) { return; }
+        saveJson(bytes, "if-music-playlist.json");
+    }
+
+    private void saveJson(byte[] bytes, String filename) {
         activity.runOnUiThread(() -> {
             if (pendingExport != null) return;
             pendingExport = bytes;
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("application/json");
-            intent.putExtra(Intent.EXTRA_TITLE, "if-conversations.json");
+            intent.putExtra(Intent.EXTRA_TITLE, filename);
             try {
                 activity.startActivityForResult(intent, SAVE);
             } catch (ActivityNotFoundException error) {
@@ -74,9 +90,9 @@ final class ConversationFiles {
         try (OutputStream output = activity.getContentResolver().openOutputStream(data.getData(), "w")) {
             if (output == null) throw new java.io.IOException("No output stream");
             output.write(bytes);
-            notice("Conversation saved.");
+            notice("JSON file saved.");
         } catch (java.io.IOException | SecurityException error) {
-            notice("Could not save the conversation. Please choose another location.");
+            notice("Could not save the JSON file. Please choose another location.");
         }
     }
 

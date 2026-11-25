@@ -1,0 +1,192 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {webcrypto, generateKeyPairSync, verify} = require('node:crypto');
+
+function fixture(names = ['credential-store','music-store','music-lyrics','music-netease']) {
+  const values = new Map(), audios = [], events = new EventTarget();
+  let fail = false;
+  const window = {addEventListener:events.addEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events)};
+  class FakeAudio extends EventTarget {
+    constructor() { super(); this.paused=true; this.currentTime=0; this.duration=100; this._src=''; audios.push(this); }
+    set src(value) { this._src=value; }
+    get src() { return this._src; }
+    getAttribute() { return this._src; }
+    removeAttribute() { this._src=''; }
+    load() { this.currentTime=0; }
+    async play() { this.paused=false; this.dispatchEvent(new Event('playing')); }
+    pause() { this.paused=true; this.dispatchEvent(new Event('pause')); }
+  }
+  const context = vm.createContext({window, crypto:webcrypto, URL, URLSearchParams, AbortController, DOMException,
+    TextEncoder, TextDecoder, Uint8Array, atob, btoa, setTimeout, clearTimeout, CustomEvent, Audio:FakeAudio,
+    localStorage:{getItem:key=>values.get(key) || null, setItem(key,value) { if (fail && key === 'if.music.v1') throw Error('quota'); values.set(key,value); }, removeItem:key=>values.delete(key)}});
+  for (const name of names) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  return {w:window, values, audios, context, fail:()=>{fail=true;}};
+}
+const song = {provider:'audius', id:'abc123', title:'Fixture song', artist:'Fixture artist', duration:100, cover:'https://art.test/cover.png'};
+
+test('playlist persistence deduplicates by provider+ID and exports only metadata', () => {
+  const {w,values} = fixture();
+  w.IFMusicStore.saveConnection('audius',{}, {apiKey:'secret-key'});
+  const id = w.IFMusicStore.create('Together');
+  w.IFMusicStore.add(id,[{...song,url:'https://audio.test/expiring',apiKey:'never'},song,{...song,provider:'netease'}]);
+  const exported = w.IFMusicStore.exportPlaylist(id);
+  assert.equal(exported.tracks.length,2);
+  assert.doesNotMatch(JSON.stringify(exported),/secret-key|expiring|apiKey/);
+  const importedId=w.IFMusicStore.importPlaylist(exported);
+  assert.equal(w.IFMusicStore.read().playlists.find(list=>list.id===importedId).tracks.length,2);
+  w.IFMusicStore.remove(id,song);
+  assert.equal(w.IFMusicStore.exportPlaylist(id).tracks[0].provider,'netease');
+  assert.doesNotMatch(values.get('if.music.v1'),/secret-key/);
+  for (const invalid of [{...song,id:undefined},{...song,id:'../bad'},{...song,provider:'other'}]) assert.throws(()=>w.IFMusicStore.track(invalid));
+});
+
+test('failed metadata save restores credentials and playlist writes remain atomic', () => {
+  const {w,values,fail} = fixture();
+  w.IFMusicStore.saveConnection('audius',{}, {apiKey:'original'});
+  const id=w.IFMusicStore.create('Keep me');
+  const before=values.get('if.music.v1');
+  fail();
+  assert.throws(()=>w.IFMusicStore.saveConnection('audius',{}, {apiKey:'replacement'}),/Previous connection kept/);
+  assert.equal(w.IFMusicStore.secret('audius').apiKey,'original');
+  assert.throws(()=>w.IFMusicStore.add(id,[song]),/quota/);
+  assert.equal(values.get('if.music.v1'),before);
+});
+
+test('NetEase account changes invalidate tokens without touching the other provider', () => {
+  const {w} = fixture();
+  const meta={appId:'one',device:{channel:'fixture'}};
+  w.IFMusicStore.saveConnection('netease',meta,{privateKey:'key',accessToken:'old-user',anonymousToken:'old-anon'});
+  w.IFMusicStore.setSecret('netease',{accessToken:'user',anonymousToken:'anon',refreshToken:'refresh'});
+  w.IFMusicStore.saveConnection('audius',{}, {apiKey:'independent'});
+  w.IFMusicStore.saveConnection('netease',{...meta,appId:'two'},w.IFMusicStore.secret('netease'));
+  assert.equal(w.IFMusicStore.secret('netease').accessToken,undefined);
+  assert.equal(w.IFMusicStore.secret('netease').anonymousToken,undefined);
+  assert.equal(w.IFMusicStore.secret('audius').apiKey,'independent');
+});
+
+test('LRC supports offsets, repeated stamps and plain/instrumental lyrics without fake progress', () => {
+  const {w} = fixture();
+  const lrc=w.IFMusicLyrics.parse('[offset:-500]\n[00:01.00][00:02.250]First\n[00:03.50]Second\n[00:05]');
+  assert.equal(lrc.lines[0].time,.5);
+  assert.deepEqual(Array.from(w.IFMusicLyrics.recent(lrc,2.9)),['First','First']);
+  assert.deepEqual(Array.from(w.IFMusicLyrics.recent(lrc,3)),['First','First','Second']);
+  assert.equal(w.IFMusicLyrics.parse('','Untimed text').kind,'plain');
+  assert.equal(w.IFMusicLyrics.parse('','Not actually lyrics',true).kind,'instrumental');
+  assert.equal(w.IFMusicLyrics.parse().kind,'missing');
+});
+
+test('NetEase RSA canonicalization and signature match independent Node verification', async () => {
+  const {w}=fixture();
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const pem=keys.privateKey.export({format:'pem',type:'pkcs8'});
+  const params={timestamp:'123',sign:'ignore',appId:'fixture',empty:'',bizContent:JSON.stringify({keyword:'中文 & song'})};
+  const expected='appId=fixture&bizContent={"keyword":"中文 & song"}&timestamp=123';
+  assert.equal(w.IFMusicNetEase.canonical(params),expected);
+  const signature=await w.IFMusicNetEase.sign(params,pem);
+  assert.equal(verify('RSA-SHA256',Buffer.from(expected),keys.publicKey,Buffer.from(signature,'base64')),true);
+  await assert.rejects(w.IFMusicNetEase.sign(params,'invalid'),/private key/);
+});
+
+test('official NetEase protocol uses POST, encodes values once and handles renewal/preview/authorization', async () => {
+  const {w}=fixture();
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'fixture-app',device:{channel:'fixture',deviceId:'fixed'}},{privateKey,appSecret:'fixture-secret'});
+  const calls=[];
+  let searchCalls=0;
+  w.IFMusicNetwork={async request(url,options) {
+    const params=new URLSearchParams(options.body); calls.push({url,params});
+    assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
+    const biz=JSON.parse(params.get('bizContent'));
+    if (url.endsWith('/anonymous')) return {code:200,data:{accessToken:'anonymous'}};
+    if (url.includes('qrcodekey')) return {code:200,data:{qrCodeUrl:'https://163cn.tv/fixture',uniKey:'qr-key'}};
+    if (url.includes('qrcode/get')) return {code:200,data:{status:803,accessToken:{accessToken:'user',refreshToken:'refresh'}}};
+    if (url.includes('token/refresh')) { assert.equal(biz.clientSecret,'fixture-secret'); return {code:200,data:{accessToken:'renewed',refreshToken:'renewed-refresh'}}; }
+    if (url.includes('search/song')) {
+      if (++searchCalls===1) return {code:1406};
+      assert.equal(biz.keyword,'中文 & song'); assert.equal(params.get('accessToken'),'renewed');
+      return {code:200,data:{records:[{id:'encryptedID',name:'Result',duration:2500,artists:[{name:'Artist'}],coverImgUrl:'http://p1.music.126.net/cover.jpg',visible:true,playFlag:true}]}};
+    }
+    if (url.includes('playurl')) return {code:200,data:{url:'http://audio.music.126.net/clip.mp3',freeTrail:{start:0,end:30}}};
+    if (url.includes('lyric')) return {code:200,data:{lyric:'[00:01]Fixture',pureMusic:false}};
+    return {code:200,data:null};
+  }};
+  await w.IFMusicNetEase.beginLogin(); await w.IFMusicNetEase.pollLogin('qr-key');
+  const found=await w.IFMusicNetEase.search('中文 & song');
+  assert.equal(found[0].duration,2.5); assert.match(found[0].cover,/^https:/);
+  const stream=await w.IFMusicNetEase.stream(found[0]); assert.equal(stream.trial.end,30);
+  assert.equal((await w.IFMusicNetEase.lyrics(found[0])).kind,'synced');
+  assert.ok(calls.every(call=>!call.url.includes('accessToken=')));
+});
+
+test('Audius normalization and restricted playback, optional lyric fallback', async () => {
+  const {w,context}=fixture();
+  w.IFMusicStore.saveConnection('audius',{}, {apiKey:'fixture-key'});
+  const requests=[];
+  w.IFMusicNetwork={async request(url,options) {
+    requests.push({url,options});
+    if (url.includes('/search')) return {data:[{id:'one',title:'One',user:{name:'Artist'},artwork:{'480x480':'https://art.test/a.png'},is_stream_gated:true},{id:'two',title:'Two',is_streamable:true}]};
+    return {data:{id:'two',is_streamable:true}};
+  }};
+  vm.runInContext(fs.readFileSync('music-providers.js','utf8'),context);
+  const songs=await w.IFMusicProviders.search('audius','query');
+  assert.equal(songs[0].playable,false);
+  await assert.rejects(w.IFMusicProviders.stream(songs[0]),/not available/);
+  const stream=await w.IFMusicProviders.stream(songs[1]);
+  assert.match(stream.url,/api_key=fixture-key/);
+  assert.equal(requests[0].options.headers['x-api-key'],'fixture-key');
+});
+
+test('one player keeps latest song, survives view changes, and shares only opted-in metadata', async () => {
+  const {w,context,audios}=fixture();
+  let finishOld;
+  w.IFMusicProviders={stream:async value=> value.id==='old' ? new Promise(resolve=>{finishOld=resolve;}) : {url:'https://audio.test/'+value.id+'?key=secret'},
+    lyrics:async()=>w.IFMusicLyrics.parse('[00:01]First fixture\n[00:03]Second fixture')};
+  vm.runInContext(fs.readFileSync('music-player.js','utf8'),context);
+  const old=w.IFMusicPlayer.select({...song,id:'old'});
+  await w.IFMusicPlayer.select({...song,id:'new'});
+  finishOld({url:'https://audio.test/old'}); await old;
+  assert.equal(audios.length,1); assert.match(audios[0].src,/new/);
+  assert.equal(w.IFMusicPlayer.snapshot().current.id,'new');
+  assert.equal(w.IFMusicPlayer.context('private'),'');
+  w.IFMusicStore.sharing('private',true);
+  audios[0].currentTime=4;
+  const shared=w.IFMusicPlayer.context('private');
+  assert.match(shared,/Second fixture/); assert.doesNotMatch(shared,/audio\.test|secret|apiKey/);
+  assert.equal(w.IFMusicPlayer.context('other'),'');
+  await w.IFMusicPlayer.toggle(); assert.equal(w.IFMusicPlayer.snapshot().playing,false);
+  await w.IFMusicPlayer.toggle(); assert.equal(w.IFMusicPlayer.snapshot().playing,true);
+});
+
+test('fixed-host network rejects arbitrary URLs and cancels native requests', async () => {
+  const {w,context}=fixture(['music-network']);
+  let called=false, cancelled=false;
+  w.IFAndroidMusic={request(){called=true;},cancel(){cancelled=true;}};
+  await assert.rejects(w.IFMusicNetwork.request('https://evil.test/'),/official music/);
+  assert.equal(called,false);
+  const controller=new AbortController();
+  const pending=w.IFMusicNetwork.request('https://api.audius.co/v1/tracks/search',{signal:controller.signal});
+  controller.abort();
+  await assert.rejects(pending,/stopped/); assert.equal(cancelled,true);
+  context.fetch=async()=>({status:200,text:async()=>'<not JSON with private payload>'});
+  delete w.IFAndroidMusic;
+  await assert.rejects(w.IFMusicNetwork.request('https://lrclib.net/api/get'),/unreadable response/);
+});
+
+test('late NetEase responses cannot replace tokens after an account edit', async () => {
+  const {w}=fixture();
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'first',device:{channel:'one'}},{privateKey});
+  let release,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  w.IFMusicNetwork={request:()=>new Promise(resolve=>{release=resolve; started();})};
+  const pending=w.IFMusicNetEase.check();
+  await ready;
+  w.IFMusicStore.saveConnection('netease',{appId:'second',device:{channel:'two'}},{privateKey});
+  release({code:200,data:{accessToken:'old-account-token'}});
+  await assert.rejects(pending,/connection changed/);
+  assert.equal(w.IFMusicStore.secret('netease').anonymousToken,undefined);
+});

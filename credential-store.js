@@ -1,7 +1,7 @@
 /* Credentials stay outside profile exports and bundled defaults. */
 (() => {
   function storageKey(kind, id) {
-    if (!['chat', 'voice', 'mcp', 'model'].includes(kind) || !id) throw Error('Choose a saved profile first.');
+    if (!['chat', 'voice', 'mcp', 'model', 'music'].includes(kind) || !id) throw Error('Choose a saved profile first.');
     return `if.credentials.v1.${kind}.${id}`;
   }
   function get(kind, id) {
