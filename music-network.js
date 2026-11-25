@@ -44,7 +44,11 @@
     } catch (error) {
       if (error.name === 'AbortError') throw error;
       if (error instanceof SyntaxError) throw Error('The music service returned an unreadable response.');
-      if (error instanceof TypeError) throw Error('Music connection failed. Check network access; this browser may block cross-origin requests. The Android music transport supports the official hosts.');
+      if (error instanceof TypeError) {
+        const name = parsed.hostname === 'openapi.music.163.com' ? 'NetEase' : parsed.hostname === 'api.audius.co' ? 'Audius' : 'LRCLIB';
+        throw Error(window.IFAndroidMusic ? `${name} connection failed in Android. Check network access and try again.`
+          : `${name} could not be reached from this browser preview. Network or cross-origin restrictions may block the response; this does not confirm a key error. The native music transport is available only in an APK containing this music update.`);
+      }
       throw error;
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
   }

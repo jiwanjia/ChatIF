@@ -2,6 +2,20 @@
 (() => {
   const quotes = new Map();
   let dispose = () => {};
+  async function copy(text) {
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
+    } catch { /* Older WebViews and denied clipboard access use a local fallback. */ }
+    const active = document.activeElement;
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.style.cssText = 'position:fixed;left:-10000px;top:0;';
+    document.body.append(input);
+    try {
+      input.select();
+      if (!document.execCommand('copy')) throw Error('Copy unavailable. Allow clipboard access and try again.');
+    } finally { input.remove(); active?.focus({preventScroll:true}); }
+  }
   function selected(id, history) {
     const quote = quotes.get(id);
     if (quote && JSON.stringify(history[quote.index]) === quote.snapshot) return quote.index;
@@ -43,8 +57,16 @@
       menu.className = 'chat-message-menu';
       menu.setAttribute('role', 'dialog');
       menu.setAttribute('aria-label', 'Message actions');
-      menu.innerHTML = '<button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button>';
+      menu.innerHTML = '<button type="button" data-message-copy>Copy</button><button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button><span role="status"></span>';
       root.querySelector('.chat-thread').append(menu);
+      const copyButton = menu.querySelector('[data-message-copy]');
+      copyButton.disabled = !message.text;
+      copyButton.onclick = async () => {
+        const currentMenu = menu;
+        copyButton.disabled = true;
+        try { await copy(message.text); if (menu === currentMenu) close(true); }
+        catch (error) { if (menu === currentMenu) { menu.querySelector('[role=status]').textContent = error.message; copyButton.disabled = false; } }
+      };
       menu.querySelector('[data-message-quote]').onclick = () => {
         quotes.set(id, {index, snapshot: JSON.stringify(message)});
         close();
@@ -53,7 +75,7 @@
       menu.querySelector('[data-message-delete]').onclick = () => { close(); onDelete(index, message); };
       menu.querySelector('[data-message-save]')?.addEventListener('click', () => { close(); onSave(index); });
       menu.querySelector('[data-message-cancel]').onclick = () => close(true);
-      menu.querySelector('button').focus({preventScroll: true});
+      menu.querySelector('button:not(:disabled)').focus({preventScroll: true});
     }
     listen(root, 'pointerdown', event => {
       if (event.button !== 0 || menu || event.target.closest('button, a, input, textarea, details')) return;
@@ -86,7 +108,7 @@
         event.preventDefault(); open(bubble);
       }
       if (menu && event.key === 'Tab') {
-        const buttons = [...menu.querySelectorAll('button')];
+        const buttons = [...menu.querySelectorAll('button:not(:disabled)')];
         const index = buttons.indexOf(document.activeElement);
         event.preventDefault();
         buttons[(index + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
@@ -95,5 +117,5 @@
     root.querySelector('[data-quote-clear]')?.addEventListener('click', () => { quotes.delete(id); onQuote(); }, {signal: controller.signal});
     dispose = () => { cancelPress(); close(); controller.abort(); };
   }
-  window.IFMessageActions = {bind, selected, removed, clear: id => quotes.delete(id), close: () => dispose()};
+  window.IFMessageActions = {bind, selected, removed, copy, clear: id => quotes.delete(id), close: () => dispose()};
 })();

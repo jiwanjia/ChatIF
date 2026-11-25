@@ -2,6 +2,8 @@
 
 ## Current authorized amendment · 2026-11-25
 
+Later browser-error diagnosis and host-specific messaging are scoped in `2026-11-25-light-feedback-fixes.md`; no proxy, APK or live authenticated test is authorized by that work.
+
 This amendment supersedes the earlier mandatory device form and opt-in co-listening implementation below; earlier outcomes remain historical evidence, not current behavior.
 
 - Remove Device settings and its required local validation from the NetEase form. Save App ID/private key without supplying device JSON. Do not invent platform-assigned channel/type/OS/brand. New connections omit the device parameter completely (never stringify undefined); previously saved device metadata remains usable for the same App ID, without being exposed or overwritten by the form. Switching App ID does not reuse the old device metadata. Server errors remain explicit; accepting a device-less request is not confirmed by a mocked test.

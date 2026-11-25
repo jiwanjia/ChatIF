@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Latest feedback · 2026-11-25 source preview
+
+IF-11-25needs items **2, 3, 6, 7 and 8** now have source implementations: Messages keeps Settings theme ink rather than switching to white on dark room backgrounds; stickers use three equal columns with clear art/close-button surfaces and single-line title/description. The existing long-press menu adds Copy of original message text only. Saved API connections expand in place, collapse on a second row click/outside click, and retain save/delete protection.
+
+Thinking labels persist through streaming, completion, reload and conversation JSON; Chatty places thinking above/outside bubbles. Conversation Appearance adds **Avatar frame** above Background: upload a PNG/WebP with a transparent center, shown for both speakers and the fixed preview, or remove it without replacing avatars/backgrounds.
+
+Music's browser-preview notice and host-specific errors distinguish browser access from native APK transport; they do not establish a bad key or fix cross-origin restrictions. No proxy or authenticated API test was added. **No APK/version change.** Worldbook, keyboard/model-specific diagnosis, the future listening tool and native/live music validation remain deferred. [Scope and verification](docs/2026-11-25-light-feedback-fixes.md).
+
 ## Music · 2026-11-25 source preview
 
 Open **Music** or tap the home CD. Audius and NetEase Cloud Music share one online player: cover CD rotation while playing, pause/resume, seek, previous/next and timed lyrics. Navigating between IF apps keeps the player alive; OS background playback is not promised. With no song selected, the original favorite-words carousel remains.
@@ -14,7 +22,7 @@ NetEase provides its official lyrics; Audius uses optional LRCLIB matching. LRC 
 
 Responsibilities: `music-store.js` owns metadata/playlists; `music-network.js` fixed-host requests; `music-netease.js` official RSA/auth; `music-providers.js` response normalization; `music-lyrics.js` timing/lookup; `music-player.js` the surviving audio/queue/playback snapshot; `music-connections.js`, `music-app.js`, `music.css` the UI. Android `MusicTransport.java` avoids browser CORS using exact endpoints, and `ConversationFiles.java` reuses the system saver for music JSON. Credentials reuse encrypted Android storage or the existing browser localStorage fallback.
 
-Initial preview verification and the current correction's directed checks are recorded in the [scope and evidence](docs/2026-11-25-music-providers-and-listening.md). All provider/chat checks used synthetic keys and intercepted responses. **No APK/version change or live API test.** Real permissions, device-less NetEase access, browser CORS and phone behavior remain for Yueyue. Preview: <http://127.0.0.1:4181/>. IF-11-25needs item 1 is delivered as source preview; items 2–8 and the future listening tool remain queued.
+Initial preview verification and the current correction's directed checks are recorded in the [scope and evidence](docs/2026-11-25-music-providers-and-listening.md). All provider/chat checks used synthetic keys and intercepted responses. **No APK/version change or live API test.** Real permissions, device-less NetEase access, browser CORS and phone behavior remain for Yueyue. Preview: <http://127.0.0.1:4181/>. IF-11-25needs music is delivered as source preview; the latest feedback section above records subsequent items and remaining work.
 
 2026-11-24 authorized Personal and General test build: **0.7.19-test / code 29**, available at [.tmp/android/IF-0.7.19-personal-test.apk](.tmp/android/IF-0.7.19-personal-test.apk) and [.tmp/android/IF-0.7.19-general-test.apk](.tmp/android/IF-0.7.19-general-test.apk). It extends the opaque app background through the Android status-bar area when Shared background & glass is off, and stretches the Settings-selected room background across the full viewport. Existing package IDs and signing certificates are retained; device installation remains for Yueyue to test.
 

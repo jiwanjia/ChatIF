@@ -1,4 +1,5 @@
 .chat-thinking { margin: 0 0 8px; color: #969b99; font-size: 12px; }
+.chat-thread[data-mode=chatty] .chat-message-content > .chat-thinking { max-width:100%; margin:0 0 4px; }
 .chat-thinking summary { width: max-content; cursor: pointer; list-style: none; font-style: italic; letter-spacing: .025em; }
 .chat-thinking summary::-webkit-details-marker { display: none; }
 .chat-thinking summary:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; border-radius: 3px; }

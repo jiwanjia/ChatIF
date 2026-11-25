@@ -44,7 +44,7 @@
       const member = store.get(id);
       if (!member) { errors.push('A group member is unavailable.'); continue; }
       onStatus(`${member.name} is replying…`);
-      onUpdate?.({author: member.name, text: '', thinking: '', expanded: false});
+      onUpdate?.({author: member.name, text: '', thinking: '', expanded: false, start:true});
       try {
         if (!window.IFChatAPI.hasKey(id)) throw Error('Choose this companion’s API connection in Contacts; manage its key in Settings.');
         const toolTurn = await createTurn(member, group.id, signal);

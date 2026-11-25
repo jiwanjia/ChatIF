@@ -8,7 +8,7 @@
   function markup() {
     return '<section class="settings-api-entry"><button type="button" data-api-open><span class="api-entry-icon" aria-hidden="true">⌘</span><span><strong>API connections</strong><small>Save once. Choose in Contacts.</small></span><b aria-hidden="true">›</b></button></section><section class="api-settings-page" hidden aria-label="API connections"></section>';
   }
-  function status(text) { const node = page?.querySelector('.api-manager-status'); if (node) node.textContent = text; }
+  function status(text) { const node = page?.querySelector('.api-manager-form .api-manager-status') || page?.querySelector('.api-manager-status'); if (node) node.textContent = text; }
   function cancelRequest() { request?.abort(); request = undefined; }
   function capabilityLabel(connection) {
     if (connection.chatEnabled === false) return 'Voice';
@@ -20,6 +20,14 @@
       const migrationNotice = window.IFConnections?.migrate() || '';
       const connections = presets().list();
       page.innerHTML = `<header class="api-manager-heading"><button type="button" data-api-back>‹ Settings</button><span>YOUR CONNECTIONS</span></header><div class="api-manager-title"><h2>A little connection.</h2><p>Keep your APIs here. Pick one for each companion.</p></div><div class="api-connection-add-actions"><button type="button" class="api-manager-primary" data-api-add="mind">＋ Add mind connection</button><button type="button" class="api-manager-primary" data-api-add="voice">＋ Add voice connection</button><button type="button" class="api-manager-primary" data-api-add="image" disabled>＋ Add image connection · Coming soon</button></div><div class="api-manager-list">${connections.map(item => `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || item.model)}</strong><small>${capabilityLabel(item)}${item.model || item.voiceModel ? ' · ' + esc(item.chatEnabled === false ? item.voiceModel : item.model) : ''}</small><small>${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`).join('') || '<div class="api-manager-empty"><span aria-hidden="true">✧</span><h3>Make room for a connection.</h3><p>Add your URL and key, then choose a model from its list.</p></div>'}</div><p class="api-manager-footnote">Keys stay on this device and are excluded from conversation exports. Linked companions use this shared URL and key. Edits here apply to all of them; their personality, model choices and usage remain independent.</p><p class="api-manager-status" role="status"></p>`;
+      for (const row of page.querySelectorAll('[data-api-edit]')) {
+        const card = document.createElement('article');
+        card.className = 'api-connection-card';
+        const editor = document.createElement('div');
+        editor.className = 'api-inline-editor'; editor.hidden = true;
+        row.setAttribute('aria-expanded','false');
+        row.replaceWith(card); card.append(row,editor);
+      }
       status(message || migrationNotice);
     } catch (error) { page.innerHTML = '<button type="button" data-api-back>‹ Settings</button><p class="api-manager-status" role="status"></p>'; status(error.message); }
   }
@@ -32,7 +40,10 @@
       const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: '',
         chatEnabled: kind !== 'voice', voiceProvider: kind === 'voice' ? 'compatible' : ''};
       draft = {...connection}; models = connection.model ? [connection.model] : [];
-      page.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
+      const row = id ? [...page.querySelectorAll('[data-api-edit]')].find(node => node.dataset.apiEdit === id) : null;
+      const editor = row ? row.parentElement.querySelector('.api-inline-editor') : page;
+      if (row) { editor.hidden = false; row.setAttribute('aria-expanded','true'); }
+      editor.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
         <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
         <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API Key · stored on this device', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p><button type="button" class="api-manager-secondary" data-api-fetch>Fetch models <span>↓</span></button><p class="api-model-status" role="status">Retrieves this platform’s model list. No chat or test message is sent.</p></section>
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID · fallback', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
@@ -47,15 +58,15 @@
       page.querySelector('[name=connectionKey]').value = draft.key;
       page.querySelector('[name=connectionModel]').required = draft.chatEnabled !== false;
       configureForm();
-      populateModels(); panel.scrollTop = 0;
+      populateModels(); if (!id) panel.scrollTop = 0;
     } catch (error) { status(error.message); }
   }
   function configureForm() {
     const voiceOnly = draft.chatEnabled === false;
     const shared = !voiceOnly && !!draft.voiceProvider;
     const label = capabilityLabel(draft);
-    page.querySelector('.api-manager-title h2').textContent = `${label} connection.`;
-    page.querySelector('.api-manager-title p').textContent = voiceOnly ? 'A voice of their own. Save once, choose in Contacts.' : 'A mind to connect with. Save once, choose in Contacts.';
+    page.querySelector('.api-manager-form .api-manager-title h2').textContent = `${label} connection.`;
+    page.querySelector('.api-manager-form .api-manager-title p').textContent = voiceOnly ? 'A voice of their own. Save once, choose in Contacts.' : 'A mind to connect with. Save once, choose in Contacts.';
     page.querySelector('[name=connectionProvider]').closest('label').hidden = voiceOnly;
     page.querySelector('.api-platform-shortcuts').hidden = voiceOnly;
     page.querySelector('[data-api-fetch]').hidden = voiceOnly;
@@ -128,13 +139,19 @@
     if (event.target.name === 'connectionModel') populateModels();
   }
   function click(event) {
+    const expanded = page?.querySelector('.api-connection-row[aria-expanded=true]')?.parentElement;
+    if (draft?.id && expanded && !expanded.contains(event.target)) showList();
     const button = event.target.closest('button');
     if (!button) return;
     if (button.hasAttribute('data-api-open')) {
       settingsScroll = panel.scrollTop; panel.classList.add('api-page-open'); page.hidden = false; showList(); panel.scrollTop = 0;
     } else if (button.hasAttribute('data-api-back')) back();
     else if (button.hasAttribute('data-api-add')) edit(undefined, button.dataset.apiAdd);
-    else if (button.dataset.apiEdit) edit(button.dataset.apiEdit);
+    else if (button.dataset.apiEdit) {
+      const collapse = draft?.id === button.dataset.apiEdit;
+      showList();
+      if (!collapse) edit(button.dataset.apiEdit);
+    }
     else if (button.hasAttribute('data-api-cancel')) { showList(); panel.scrollTop = 0; }
     else if (button.hasAttribute('data-api-fetch')) fetchModels();
     else if (button.dataset.apiPlatform) {

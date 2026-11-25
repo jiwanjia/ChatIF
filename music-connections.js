@@ -6,7 +6,7 @@
   const store = () => window.IFMusicStore;
   function markup() {
     const connections = store().read().connections;
-    return `<details class="music-connections"><summary>Music connections</summary><p>Connect your own account. Keys stay on this device.</p>${['audius','netease'].map(provider => {
+    return `<details class="music-connections"><summary>Music connections</summary><p>Connect your own account. Keys stay on this device.</p>${!window.IFAndroidMusic ? '<p>Browser preview · NetEase may block cross-origin access. Native transport needs an APK containing this music update; an older installed APK does not include it.</p>' : ''}${['audius','netease'].map(provider => {
       const saved = connections[provider];
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected'}</small></summary><form data-music-connection="${provider}">
       ${provider === 'audius' ? '<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key"></label><p>Use an API key, not the backend-only bearer token.</p>'

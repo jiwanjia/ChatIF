@@ -20,6 +20,10 @@
 .api-manager-title > p { margin:0 0 27px; font-size:11px; line-height:1.9; opacity:.7; }
 .api-settings-page .api-manager-primary { display:block; width:100%; min-height:46px; padding:13px 16px; border:0; border-radius:16px; background:rgb(var(--if-accent-rgb,113 139 114)); color:#fffdf4; font-size:12px; cursor:pointer; }
 .api-manager-list { display:grid; gap:14px; margin:25px 0; }
+.api-connection-card { min-width:0; }
+.api-inline-editor { padding:18px 0 0; }
+.api-inline-editor .api-manager-heading { margin-bottom:18px; }
+.api-connection-row[aria-expanded=true] b { transform:rotate(90deg); }
 .api-connection-row { display:flex; width:100%; gap:13px; align-items:center; text-align:left; padding:18px 14px; border:1px solid #fff9; border-radius:19px; background:#ffffff80; cursor:pointer; }
 .api-connection-row > span:first-child { flex-shrink:0; display:grid; place-items:center; width:35px; height:35px; border-radius:50%; background:rgb(var(--if-soft-rgb,212 223 206) / .6); font:20px Georgia,serif; }
 .api-connection-row > span:nth-child(2) { display:grid; flex:1; min-width:0; gap:7px; }

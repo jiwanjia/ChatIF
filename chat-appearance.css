@@ -14,6 +14,9 @@
 .chat-message-face { display:none; flex-shrink:0; }
 [data-show-avatars=true] .chat-message-face { display:block; }
 .chat-message-face .chat-avatar { width:29px; height:29px; border-width:1px; }
+.chat-thread .chat-avatar { position:relative; overflow:visible; }
+.chat-thread .chat-avatar > img { border-radius:50%; }
+.chat-thread .chat-avatar::after { content:''; position:absolute; z-index:1; inset:-16%; background:var(--chat-avatar-frame,none) center / contain no-repeat; pointer-events:none; }
 [data-show-avatars=true] .chat-message-mine { flex-direction:row-reverse; }
 .chat-bubble { position:relative; min-width:35px; padding:11px 14px; border:1px solid #fffdf2e6; border-radius:5px 19px 19px; background:rgb(var(--bubble-color, 255 253 245) / var(--bubble-opacity,.74)); box-shadow:0 3px 14px rgb(49 71 60 / calc(var(--bubble-opacity,.65) * .024)); max-width:100%; }
 .chat-message-mine .chat-bubble { border-radius:19px 5px 19px 19px; }
@@ -69,6 +72,7 @@
 .chat-background-picker { display:block; position:relative; padding:23px; text-align:center; border:1px dashed #7d967d65; border-radius:18px; background:#ffffff40; font-size:12px; cursor:pointer; }
 .chat-background-picker input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
 .chat-appearance [data-background-reset] { font-size:10px; padding:15px 0; }
+.chat-appearance [data-frame-reset] { font-size:10px; padding:15px 0; }
 .chat-style-status { font-size:10px; line-height:1.7; }
 .companion-orbit { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px 7px; margin:15px 0; }
 .companion-orbit button { min-width:0; padding:3px; border:0; color:inherit; background:none; display:flex; align-items:center; flex-direction:column; gap:7px; font-size:9px; touch-action:none; }

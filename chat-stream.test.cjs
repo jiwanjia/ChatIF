@@ -143,11 +143,14 @@ test('streaming tool loop executes complete calls and accumulates body/thinking 
 test('thinking persists in portable messages and stays out of automatic context', () => {
   const w = fixture();
   const contact = w.IFContactsStore.save({name: 'Friend'});
-  w.IFContactsStore.append(contact.id, {from: 'them', text: 'Hello', thinking: '<safe thinking>', time: ''});
+  w.IFContactsStore.append(contact.id, {from: 'them', text: 'Hello', thinking: '<safe thinking>', thinkingLabel:'dreaming', time: ''});
   const conversations = w.IFContactsStore.exportConversations(contact.id);
   assert.equal(conversations[0].messages[0].thinking, '<safe thinking>');
   const imported = w.IFConversationFiles.validate({format: 'if-conversations', version: 1, conversations});
   assert.equal(imported[0].messages[0].thinking, '<safe thinking>');
+  assert.equal(imported[0].messages[0].thinkingLabel,'dreaming');
+  conversations[0].messages[0].thinkingLabel='<invalid>';
+  assert.throws(()=>w.IFConversationFiles.validate({format:'if-conversations',version:1,conversations}),/thinking label/);
 });
 
 test('token usage preserves terminal compatible chunks, cumulative Anthropic counters and Gemini metadata', async () => {
@@ -198,11 +201,12 @@ test('token usage survives conversation roundtrip, validates counts, and is abse
   let request;
   const w = fixture(async (_url, options) => {request = JSON.parse(options.body); return Response.json({choices: [{message: {content: 'Hi'}}]});});
   const contact = w.IFContactsStore.save({...profile('compatible'), name: 'Friend'});
-  w.IFContactsStore.append(contact.id, {from: 'them', text: 'Hello', time: '', usage: {input: 20, output: 5, total: 25}});
+  w.IFContactsStore.append(contact.id, {from: 'them', text: 'Hello', thinking:'Private thought',thinkingLabel:'swimming', time: '', usage: {input: 20, output: 5, total: 25}});
   const data = {format: 'if-conversations', version: 1, conversations: w.IFContactsStore.exportConversations(contact.id)};
   assert.equal(w.IFConversationFiles.validate(data)[0].messages[0].usage.total, 25);
   await w.IFChatAPI.send(contact, [...w.IFContactsStore.thread(contact.id), {from: 'me', text: 'Continue'}]);
   assert.ok(!JSON.stringify(request.messages).includes('usage'));
+  assert.doesNotMatch(JSON.stringify(request.messages),/Private thought|swimming|thinkingLabel/);
   data.conversations[0].messages[0].usage.total = -1;
   assert.throws(() => w.IFConversationFiles.validate(data), /token usage/);
 });

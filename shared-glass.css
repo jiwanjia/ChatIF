@@ -42,6 +42,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   text-shadow:0 1px 4px #10231970;
 }
 [data-shared-glass=true][data-custom-background=true] .room-art { filter:none; }
+/* Conversation text follows Settings, independently of home/background contrast. */
+.phone-home .app-panel[data-app=messages] {
+  --if-ink-rgb:var(--if-theme-ink-rgb,52 79 66);
+  --if-muted-rgb:var(--if-theme-muted-rgb,129 145 125);
+  text-shadow:none;
+}
 [data-shared-glass=true][data-custom-background=true] .room-picture::after { display:none; }
 [data-shared-glass=true] :is(.app-panel,.chat-message-scroll,.chat-page-scroll,.chat-appearance,.chat-style-preview,.chat-style-scroll,.call-screen,.album-stage,.tools-overlay,.mcp-editor,.chat-thread-footnote) {
   background:transparent!important;

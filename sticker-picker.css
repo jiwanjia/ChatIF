@@ -10,17 +10,21 @@
 .if-sticker-panel input[type=checkbox] { width:auto; }
 .if-sticker-tool-option { display:flex; gap:5px; align-items:center; margin:8px 0; }
 .if-sticker-panel form[data-sticker-search] input { flex:1; }
-.if-sticker-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:9px; margin:10px 0; }
+.if-sticker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:10px 0; }
 .if-sticker-grid article { min-width:0; overflow-wrap:anywhere; }
-.if-sticker-grid article>button { display:grid; justify-items:center; width:100%; }
-.if-sticker-grid small { display:block; font-size:9px; max-height:3em; overflow:auto; margin:5px 0; }
-.if-sticker-grid article>div { flex-wrap:wrap; }
+.if-sticker-grid article>button { display:grid; justify-items:center; width:100%; padding:0; background:none; border:0; box-shadow:none; }
+.if-sticker-grid article>button>span:last-child,.if-sticker-grid small { display:block; width:100%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.5; }
+.if-sticker-grid small { font-size:9px; height:1.5em; margin:5px 0; }
+.if-sticker-grid article>div { flex-wrap:nowrap; gap:3px; }
+.if-sticker-grid article>div button { flex:1; min-width:0; padding:6px 1px; font-size:9px; background:none; }
+.if-sticker-panel [data-sticker-close] { background:none; border:0; box-shadow:none; font-size:20px; }
 .if-sticker-editor { display:grid; gap:9px; margin:10px 0 0; }
 .if-sticker-editor label { display:grid; gap:4px; }
 .if-sticker-editor textarea { min-height:55px; resize:vertical; }
 .if-sticker-art { display:inline-grid; place-items:center; max-width:100%; }
 .if-sticker-art img { width:115px; height:115px; object-fit:contain; }
-.if-sticker-grid .if-sticker-art img { width:70px; height:70px; }
+.if-sticker-grid .if-sticker-art { width:100%; aspect-ratio:1; }
+.if-sticker-grid .if-sticker-art img { width:100%; height:100%; aspect-ratio:1; min-width:0; }
 .if-sticker-fallback { display:none; max-width:140px; font-size:10px; overflow-wrap:anywhere; }
 .if-sticker-missing>.if-sticker-fallback { display:block; }
 .if-sticker-draft { display:flex; align-items:center; gap:7px; padding:5px 14px; flex-shrink:0; font-size:10px; }
