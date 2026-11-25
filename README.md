@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Guest check and phone authorization · Personal 0.8.4
+## Music text colour · Personal 0.8.5
+
+Latest authorized **Personal** test APK: **0.8.5-test / code 37**, [download](.tmp/android/IF-0.8.5-personal-test.apk). The Music page now follows the font colour chosen in Settings — the same rule Messages uses — so its text stays readable on shared-glass backgrounds instead of vanishing into the backdrop. Also included: the verified device contract, guest `Check`, the phone authorization flow and the SVG playback controls from 0.8.2–0.8.4.
+
+19 directed Node tests pass; the offline build passed all 159 runtime assets; APK 16,056,526 bytes, SHA256 `b60ebdd6f5876c971eff2026aa096c9ee745ba745cb0f096a2292ed2007db161`, apksigner v2-verified, same certificate. Phone install and the live search step remain for Yueyue.
+
+## Guest check and phone authorization · Personal 0.8.4 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.4-test / code 36**, [download](.tmp/android/IF-0.8.4-personal-test.apk). Live probing confirmed that the guest token can only obtain the authorization QR code: search, profile and playback return `301 用户未授权当前接口` until the user signs in. `Check` now returns **Connected · Guest access** right after guest authorization and only queries the profile when a user token exists. The phone flow is: save App ID / private key → **Check** → **Authorize account** → scan with the NetEase Cloud Music app → Check shows the nickname → search and playback work.
 

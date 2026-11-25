@@ -45,6 +45,10 @@ A live flow probe with the same verified device contract showed the guest token'
 
 Packaged as Personal **0.8.4-test / code 36**: 16,056,530 bytes, SHA256 `1004e48163f248636a387e32c6e0001b092e47ca36efa8abe6b4d5267726493e`, `verify-apk.py` passed all 159 runtime assets, apksigner v2 verified, same certificate.
 
+### Music text colour · 2026-11-26
+
+Yueyue reported that Music page text was invisible against the shared-glass background. The Music panel now receives the Settings font colour (`--if-theme-ink-rgb` / `--if-theme-muted-rgb`), the same rule already used by Messages; packaged as Personal **0.8.5-test / code 37** (16,056,526 bytes, SHA256 `b60ebdd6f5876c971eff2026aa096c9ee745ba745cb0f096a2292ed2007db161`, all 159 runtime assets verified).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
