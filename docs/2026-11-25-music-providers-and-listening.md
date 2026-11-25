@@ -2,7 +2,25 @@
 
 ## Current authorized amendment · 2026-11-25
 
+### Live NetEase device correction · 2026-11-25
+
+Yueyue's real request returned `2510` with `缺少device参数`, so this correction supersedes only the device-omission parts of the amendment below.
+
+- Keep Device settings hidden. IF automatically builds and persists the signed top-level `device` JSON for every NetEase request; the user still enters only App ID and PKCS#8 private key, with optional App secret.
+- Match the official client structure: `deviceType`, `os`, `appVer`, `channel`, `model`, `brand`, `osVer` and a stable random `deviceId`. Android supplies truthful app/build/device values through the existing music bridge; browser preview uses explicit web/source-preview values. Do not read a hardware identifier, request new permissions, invent a public `clientIp`, or restore the obsolete `netStatus` field.
+- Preserve valid legacy device fields for the same App ID and fill missing fields from current automatic metadata. Switching App ID still invalidates old tokens. Sign the exact transmitted `device` value with all other top-level parameters.
+- Touch only the existing NetEase music adapter, connection save path, Android music bridge, focused tests, README and this evidence. No dependency, APK/version, signing, network, provider-account or installation change. Verify exact form fields, stable device ID, signature coverage, legacy completion and Java compilation; live provider acceptance remains Yueyue's phone test.
+
 Later browser-error diagnosis and host-specific messaging are scoped in `2026-11-25-light-feedback-fixes.md`; no proxy, APK or live authenticated test is authorized by that work.
+
+### Verification and package · 2026-11-26
+
+Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
+
+- `node --test music.test.cjs`: 19 passed, including native metadata, empty-bridge fallback, stable installation ID, exact transmitted-parameter signature coverage and legacy-field preservation.
+- Android Java compiled offline with the existing Android35/JDK17 toolchain (BUILD SUCCESSFUL in 39s); no dependency, network or permission change.
+- Yueyue explicitly authorized a new package (0.8.1) on 2026-11-26, superseding this correction's earlier no-APK limit; behavior scope is unchanged. Personal **0.8.1-test / code 33**: 16,055,966 bytes, SHA256 `4ccc5144e03db3598a5703f61dc51b45984fc18432e91e1e3d95f0e813e2786e`, `verify-apk.py personal` passed all 159 runtime assets byte-for-byte, apksigner v2 verified, same certificate as 0.7.22. Local artifact only; no General build.
+- Not verified: phone installation, a real NetEase account request accepting the automatic device (Yueyue's phone test), browser CORS. No live account or provider call was made; all checks used synthetic keys and intercepted responses.
 
 This amendment supersedes the earlier mandatory device form and opt-in co-listening implementation below; earlier outcomes remain historical evidence, not current behavior.
 

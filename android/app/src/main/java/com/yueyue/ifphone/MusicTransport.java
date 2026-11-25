@@ -3,6 +3,7 @@ package com.yueyue.ifphone;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -40,6 +41,24 @@ final class MusicTransport {
         cancelled.add(id);
         HttpsURLConnection connection = active.remove(id);
         if (connection != null) connection.disconnect();
+    }
+
+    @JavascriptInterface public String device() {
+        try {
+            String appVersion = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+            if (appVersion == null || appVersion.isBlank()) return "{}";
+            return new JSONObject()
+                .put("deviceType", "mobile")
+                .put("os", "android")
+                .put("appVer", appVersion)
+                .put("channel", "if")
+                .put("model", Build.MODEL)
+                .put("brand", Build.BRAND)
+                .put("osVer", Build.VERSION.RELEASE)
+                .toString();
+        } catch (Exception error) {
+            return "{}";
+        }
     }
 
     @JavascriptInterface public void openAuthorization(String value) {

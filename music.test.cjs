@@ -94,15 +94,42 @@ test('NetEase anonymous request signature matches every transmitted parameter in
   const keys = generateKeyPairSync('rsa',{modulusLength:2048});
   const privateKey = keys.privateKey.export({format:'pem',type:'pkcs8'});
   w.IFMusicStore.saveConnection('netease',{appId:'fixture-app'},{privateKey});
+  const devices = [];
   w.IFMusicNetwork = {async request(url,options) {
     const params = new URLSearchParams(options.body);
     const transmitted = [...params.entries()].filter(([key]) => key !== 'sign').sort(([first],[second]) => first < second ? -1 : first > second ? 1 : 0);
     const content = transmitted.map(([key,value]) => `${key}=${value}`).join('&');
     assert.equal(verify('RSA-SHA256',Buffer.from(content),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true,'signature must cover the exact transmitted parameters');
     assert.equal(params.has('accessToken'),false,'anonymous requests must not send an empty token');
+    const device = JSON.parse(params.get('device'));
+    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','channel','model','brand','osVer','deviceId']);
+    assert.match(device.deviceId,/^[a-f0-9]{32}$/);
+    assert.equal(device.clientIp,undefined);
+    assert.equal(device.netStatus,undefined);
+    devices.push(device);
     return {code:200,data:{accessToken:'fixture-anonymous'}};
   }};
   await w.IFMusicNetEase.request('anonymous',{clientId:'fixture-app'},undefined,'');
+  await w.IFMusicNetEase.request('anonymous',{clientId:'fixture-app'},undefined,'');
+  assert.equal(devices[0].deviceId,devices[1].deviceId,'the generated installation ID must remain stable');
+});
+
+test('NetEase uses accurate native device metadata and preserves assigned legacy fields', () => {
+  const {w}=fixture();
+  w.IFAndroidMusic={device:()=>JSON.stringify({deviceType:'mobile',os:'android',appVer:'0.7.22-test',channel:'if',model:'V Flip',brand:'HONOR',osVer:'15'})};
+  const value=w.IFMusicNetEase.device({channel:'assigned-channel',deviceId:'ExistingDevice123'});
+  assert.deepEqual(JSON.parse(JSON.stringify(value)),{deviceType:'mobile',os:'android',appVer:'0.7.22-test',channel:'assigned-channel',
+    model:'V Flip',brand:'HONOR',osVer:'15',deviceId:'ExistingDevice123'});
+});
+
+test('NetEase falls back to explicit browser metadata when the native bridge cannot describe the device', () => {
+  const {w}=fixture();
+  w.IFAndroidMusic={device:()=>'{}'};
+  const value=JSON.parse(JSON.stringify(w.IFMusicNetEase.device()));
+  assert.deepEqual(Object.keys(value),['deviceType','os','appVer','channel','model','brand','osVer','deviceId']);
+  assert.equal(value.deviceType,'web');
+  assert.equal(value.appVer,'source-preview');
+  assert.equal(value.clientIp,undefined);
 });
 
 test('official NetEase protocol uses POST, encodes values once and handles renewal/preview/authorization', async () => {
@@ -114,7 +141,8 @@ test('official NetEase protocol uses POST, encodes values once and handles renew
   let searchCalls=0;
   w.IFMusicNetwork={async request(url,options) {
     const params=new URLSearchParams(options.body); calls.push({url,params});
-    assert.deepEqual(JSON.parse(params.get('device')),{channel:'fixture',deviceId:'fixed'});
+    assert.deepEqual(JSON.parse(params.get('device')),{deviceType:'web',os:'browser',appVer:'source-preview',channel:'fixture',
+      model:'browser',brand:'browser',osVer:'browser',deviceId:'fixed'});
     assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
     const biz=JSON.parse(params.get('bizContent'));
     if (url.endsWith('/anonymous')) return {code:200,data:{accessToken:'anonymous'}};
@@ -178,7 +206,7 @@ test('one player keeps latest song and playback snapshots without chat sharing',
   await w.IFMusicPlayer.toggle(); assert.equal(w.IFMusicPlayer.snapshot().playing,true);
 });
 
-test('NetEase without device JSON signs and sends only supplied parameters, surfacing server rejection', async () => {
+test('NetEase automatically sends complete device JSON and surfaces provider rejection', async () => {
   const {w}=fixture();
   const keys=generateKeyPairSync('rsa',{modulusLength:2048});
   const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
@@ -186,8 +214,9 @@ test('NetEase without device JSON signs and sends only supplied parameters, surf
   let code=200;
   w.IFMusicNetwork={async request(url,options) {
     const params=new URLSearchParams(options.body);
-    assert.equal(params.has('device'),false);
-    assert.doesNotMatch(options.body,/undefined|channel|deviceType|brand/);
+    const device=JSON.parse(params.get('device'));
+    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','channel','model','brand','osVer','deviceId']);
+    assert.doesNotMatch(options.body,/undefined|clientIp|netStatus/);
     assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
     return {code,data:url.endsWith('/anonymous') ? {accessToken:'fixture-anon'} : null};
   }};
@@ -242,6 +271,8 @@ test('music forms hydrate saved inputs and never clear them on save', () => {
   assert.equal(fields.privateKey.value,'saved-private');
   assert.equal(fields.appSecret.value,'updated-secret');
   assert.equal(status.textContent,'Saved on this device.');
+  assert.deepEqual(Object.keys(w.IFMusicStore.read().connections.netease.device),
+    ['deviceType','os','appVer','channel','model','brand','osVer','deviceId']);
   fields.privateKey.value='';
   w.IFMusicConnections.bind(container);
   assert.equal(fields.privateKey.value,'saved-private');

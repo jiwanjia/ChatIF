@@ -44,16 +44,42 @@
       return btoa(String.fromCharCode(...new Uint8Array(signature)));
     } catch { throw Error('Could not sign. Check your NetEase PKCS#8 private key.'); }
   }
+  const deviceFields = ['deviceType','os','appVer','channel','model','brand','osVer'];
+  function automaticDevice() {
+    if (window.IFAndroidMusic?.device) {
+      try {
+        const native = JSON.parse(window.IFAndroidMusic.device());
+        if (native && typeof native === 'object' && !Array.isArray(native) && Object.keys(native).length) return native;
+      } catch { /* Fall back to explicit browser metadata when the bridge cannot describe the device. */ }
+    }
+    const navigatorInfo = window.navigator || {};
+    const platform = navigatorInfo.userAgentData?.platform || navigatorInfo.platform || 'browser';
+    return {deviceType:'web', os:String(platform).toLowerCase(), appVer:'source-preview', channel:'if',
+      model:String(platform), brand:navigatorInfo.vendor || 'browser', osVer:'browser'};
+  }
+  function device(saved) {
+    const automatic = automaticDevice();
+    const value = {};
+    for (const name of deviceFields) {
+      const field = String(saved?.[name] || automatic[name] || '').trim();
+      if (!field || field.length > 100) throw Error('IF could not create valid NetEase device information.');
+      value[name] = field;
+    }
+    value.deviceId = String(saved?.deviceId || store().deviceId());
+    if (!/^[a-z\d]{1,64}$/i.test(value.deviceId)) throw Error('IF could not create a valid NetEase device ID.');
+    if (saved?.clientIp) value.clientIp = String(saved.clientIp).trim().slice(0,100);
+    return value;
+  }
   async function request(method, biz, signal, token, retry = true) {
     const connection = store().read().connections.netease;
     const credentials = store().secret('netease');
     if (!connection?.appId || !credentials.privateKey) throw Error('Save your NetEase App ID and private key first.');
     if (signal?.aborted) throw new DOMException('Stopped.','AbortError');
-    const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()), bizContent:JSON.stringify(biz)};
+    const requestDevice = device(connection.device);
+    const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()),
+      device:JSON.stringify(requestDevice), bizContent:JSON.stringify(biz)};
     const accessToken = token ?? credentials.accessToken ?? credentials.anonymousToken;
     if (accessToken) params.accessToken = accessToken;
-    // Preserve an existing application configuration, but never invent device values.
-    if (connection.device) params.device = JSON.stringify(connection.device);
     params.sign = await sign(params, credentials.privateKey);
     const response = await window.IFMusicNetwork.request('https://openapi.music.163.com' + paths[method], {
       signal, body:new URLSearchParams(params).toString(), headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}
@@ -61,7 +87,7 @@
     const latest = store().read().connections.netease;
     const latestSecret = store().secret('netease');
     if (latest?.appId !== connection.appId || latestSecret.privateKey !== credentials.privateKey
-        || JSON.stringify(latest.device) !== JSON.stringify(connection.device)
+        || JSON.stringify(device(latest.device)) !== JSON.stringify(requestDevice)
         || method !== 'anonymous' && (latestSecret.accessToken !== credentials.accessToken || latestSecret.refreshToken !== credentials.refreshToken)) {
       throw Error('NetEase connection changed during the request. Try again.');
     }
@@ -128,5 +154,5 @@
     const result = await request('lyrics',{songId:song.id},signal);
     return {...window.IFMusicLyrics.parse(result?.lyric, result?.txtLyric, result?.pureMusic || result?.noLyric),source:'NetEase Cloud Music'};
   }
-  window.IFMusicNetEase = {canonical, sign, request, check, beginLogin, pollLogin, search, stream, lyrics};
+  window.IFMusicNetEase = {canonical, sign, device, request, check, beginLogin, pollLogin, search, stream, lyrics};
 })();

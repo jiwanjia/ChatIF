@@ -44,9 +44,12 @@
     }
     if (provider === 'audius' && !credentials.apiKey) throw Error('Enter your Audius API key.');
     if (provider === 'netease' && (!form.elements.appId.value.trim() || !credentials.privateKey)) throw Error('Enter your NetEase App ID and PKCS#8 private key.');
-    const metadata = provider === 'audius' ? {} : {appId:form.elements.appId.value.trim()};
     const previous = store().read().connections[provider];
-    if (provider === 'netease' && previous?.appId === metadata.appId && previous.device) metadata.device = previous.device;
+    const appId = provider === 'netease' ? form.elements.appId.value.trim() : '';
+    const metadata = provider === 'audius' ? {} : {
+      appId,
+      device:window.IFMusicNetEase.device(previous?.appId === appId ? previous.device : undefined)
+    };
     store().saveConnection(provider,metadata,credentials);
     refreshSavedFields(form, true);
     form.closest('.music-connection').querySelector('summary small').textContent = 'Saved · not checked';
