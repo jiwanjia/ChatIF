@@ -4,6 +4,9 @@
   const store = () => window.IFMusicStore;
   const player = () => window.IFMusicPlayer;
   let root, binding, request, results = [], listId = '', offset = 0, lyricIndex = -2;
+  const viewKey = 'if.music.view.v1';
+  function savedList() { try { return JSON.parse(localStorage.getItem(viewKey) || '{}').listId || ''; } catch { return ''; } }
+  function saveList(id) { try { localStorage.setItem(viewKey, JSON.stringify({listId:id})); } catch {} }
   const playbackIcons = {
     play: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 5.1c0-.9 1-1.4 1.7-1L20 11.1c.7.4.7 1.4 0 1.8L10.3 19.9c-.7.4-1.7-.1-1.7-1V5.1Z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.6" y="4.4" width="4" height="15.2" rx="1.8"/><rect x="13.4" y="4.4" width="4" height="15.2" rx="1.8"/></svg>',
@@ -61,6 +64,7 @@
     if (!lists.some(list => list.id === listId)) listId = lists[0]?.id || '';
     select.innerHTML = lists.map(list => `<option value="${esc(list.id)}">${esc(list.name)} · ${list.tracks.length}</option>`).join('') || '<option value="">Create a playlist first</option>';
     select.value = listId;
+    saveList(listId);
     renderTracks('playlist',lists.find(list => list.id === listId)?.tracks || []);
   }
   function renderTracks(kind, songs) {
@@ -133,6 +137,7 @@
   function mount(container) {
     unmount(); root = container; binding = new AbortController();
     const signal = binding.signal;
+    if (!listId) listId = savedList();
     try {
       root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle aria-label="Play" title="Play">${playbackIcons.play}</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
       ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="netease">NetEase Cloud Music</option><option value="audius">Audius</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>

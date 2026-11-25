@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Import icon centring · Personal 0.8.11
+## Playlist memory, auto-skip and companion music tools · Personal 0.8.12
+
+Latest authorized **Personal** test APK: **0.8.12-test / code 44**, [download](.tmp/android/IF-0.8.12-personal-test.apk). The Music page now remembers the last selected playlist across visits, automatically moves to the next playable song when a stream or the audio element fails, and the Import icon is absolutely centred. A new built-in **music** tool is enabled by default for every companion: `search` (NetEase), `play` from the latest search, `current` playback state, and `lyrics` for the current song. Each companion can turn it off in Contacts → Profile → Tools.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,058,946 bytes with SHA256 `7b1d8cd0a1fef70471425f6f1f3973a031e2bace47aaf4653c015ba3567d2b80`, apksigner v2-verified, same certificate.
+
+## Import icon centring · Personal 0.8.11 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.11-test / code 43**, [download](.tmp/android/IF-0.8.11-personal-test.apk). The Import tile's icon now centres reliably: the label keeps explicit flex centring and the SVG also gets `margin:auto`, which centres it even if a grid rule wins.
 

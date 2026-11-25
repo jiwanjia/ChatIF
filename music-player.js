@@ -7,7 +7,7 @@
   const emit = type => window.dispatchEvent(new CustomEvent(type || 'if-music-change'));
   const snapshot = () => ({current, queue:[...queue], lyrics, loading, message, trial,
     playing, position:audio.currentTime || 0, duration:Number.isFinite(audio.duration) ? audio.duration : current?.duration || 0});
-  async function select(song, songs = queue) {
+  async function select(song, songs = queue, skipUnavailable = true) {
     controller?.abort();
     const request = new AbortController();
     controller = request;
@@ -34,6 +34,11 @@
     } catch (error) {
       if (version !== revision || request.signal.aborted) return;
       loading = false;
+      if (skipUnavailable && error.name !== 'NotAllowedError') {
+        const index = queue.findIndex(item => window.IFMusicStore.identity(item) === window.IFMusicStore.identity(current || {}));
+        const next = queue.slice(index + 1).find(item => item.playable !== false);
+        if (next) { message = 'This song cannot be played here. Moving on…'; emit(); return select(next, queue, true); }
+      }
       message = error.name === 'NotAllowedError' ? 'Tap Play to start listening.' : error.message || 'This song could not be played.';
       emit();
     }
@@ -62,7 +67,16 @@
   audio.addEventListener('playing', () => { playing = true; message = trial ? 'Preview · platform access limit' : ''; emit(); });
   for (const type of ['pause','waiting','ended']) audio.addEventListener(type, () => { playing = false; emit(); });
   for (const type of ['timeupdate','durationchange']) audio.addEventListener(type, () => emit('if-music-time'));
-  audio.addEventListener('error', () => { playing = false; message = 'Audio unavailable. Select the song again, or check this platform’s permissions.'; emit(); });
+  audio.addEventListener('error', () => {
+    playing = false;
+    if (audio.getAttribute('src') && current) {
+      const index = queue.findIndex(item => window.IFMusicStore.identity(item) === window.IFMusicStore.identity(current || {}));
+      const next = queue.slice(index + 1).find(item => item.playable !== false);
+      if (next) { message = 'Audio unavailable. Moving to the next playable song…'; emit(); select(next, queue, true); return; }
+    }
+    message = 'Audio unavailable. Select the song again, or check this platform’s permissions.';
+    emit();
+  });
   audio.addEventListener('ended', () => { step(1); });
   window.IFMusicPlayer = {snapshot, select, toggle, step, seek};
 })();

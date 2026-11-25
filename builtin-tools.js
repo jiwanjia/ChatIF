@@ -44,10 +44,16 @@
     voice: tool('voice_message', 'Speak text using the configured Voice API and attach one audio message. This may use paid API credit.', {
       text: property('string', {minLength: 1, maxLength: 2000, description: 'The words to speak.'}),
     }, ['text']),
+    music: tool('music', 'Search public music, start a song, and read the current playback or its lyrics. Some songs may be unavailable by licence.', {
+      action: property('string', {enum: ['search', 'play', 'current', 'lyrics'], description: 'search: find songs by keyword; play: start a song from the latest search by song_id or index; current: read what is playing; lyrics: read the current song lyrics.'}),
+      query: property('string', {minLength: 1, maxLength: 120, description: 'For search: song or artist keywords.'}),
+      song_id: property('string', {maxLength: 128, description: 'For play: a song ID returned by search.'}),
+      index: property('integer', {minimum: 0, maximum: 19, description: 'For play: index from the latest search. Default: 0.'}),
+    }, ['action']),
   };
   const requiredByAction = {
     stickers: {read: ['sticker_id'], send: ['sticker_id'], remove: ['sticker_id'], add: ['file_id', 'name', 'description'], edit: ['sticker_id', 'name', 'description']},
-    files: {read: ['file_id']}, search: {search: ['query'], read: ['message_index']},
+    files: {read: ['file_id']}, search: {search: ['query'], read: ['message_index']}, music: {search: ['query']},
   };
   function validate(schema, args, kind) {
     if (!args || typeof args !== 'object' || Array.isArray(args) || JSON.stringify(args).length > 12000) throw Error('Use a bounded JSON object for tool arguments.');
@@ -62,7 +68,38 @@
       if (typeof value === 'string' && (value.length < (rule.minLength ?? 0) || value.length > (rule.maxLength ?? 2000))) throw Error(`Invalid ${name}.`);
     }
   }
+  let latestMusicSearch = {query: '', songs: []};
+  async function musicTool(args, turn) {
+    const player = window.IFMusicPlayer;
+    if (args.action === 'current') {
+      const state = player.snapshot();
+      if (!state.current) return {playing: false, message: 'No song is selected.'};
+      return {playing: state.playing, loading: state.loading, title: state.current.title, artist: state.current.artist,
+        provider: state.current.provider, position: Math.round(state.position), duration: Math.round(state.duration),
+        lyrics: state.lyrics.kind, message: state.message || ''};
+    }
+    if (args.action === 'lyrics') {
+      const state = player.snapshot();
+      if (!state.current) return {playing: false, message: 'No song is selected.'};
+      const recent = window.IFMusicLyrics.recent(state.lyrics, state.position);
+      return {title: state.current.title, kind: state.lyrics.kind, current: recent.at(-1) || '', previous: recent.at(-2) || '',
+        lines: (state.lyrics.lines || []).slice(0, 20).map(line => line.text)};
+    }
+    if (args.action === 'search') {
+      const songs = await window.IFMusicProviders.search('netease', args.query, turn.signal, 0);
+      latestMusicSearch = {query: args.query, songs};
+      return {query: args.query, songs: songs.slice(0, 10).map((song, index) => ({index, id: song.id, title: song.title,
+        artist: song.artist, playable: song.playable}))};
+    }
+    const pool = latestMusicSearch.songs;
+    if (!pool.length) throw Error('Search for a song first.');
+    const song = args.song_id ? pool.find(item => String(item.id) === String(args.song_id)) : pool[args.index ?? 0];
+    if (!song) throw Error('That song was not in the latest search.');
+    player.select(song, pool);
+    return {state: 'starting', title: song.title, artist: song.artist, provider: song.provider};
+  }
   async function execute(kind, args, turn) {
+    if (kind === 'music') return musicTool(args, turn);
     if (kind === 'time') {
       const now = new Date();
       const formatter = new Intl.DateTimeFormat('en-CA', {
