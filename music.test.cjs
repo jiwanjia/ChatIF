@@ -42,6 +42,19 @@ test('playlist persistence deduplicates by provider+ID and exports only metadata
   for (const invalid of [{...song,id:undefined},{...song,id:'../bad'},{...song,provider:'other'}]) assert.throws(()=>w.IFMusicStore.track(invalid));
 });
 
+test('playlists can be renamed and deleted', () => {
+  const {w}=fixture();
+  const id=w.IFMusicStore.create('Old name');
+  w.IFMusicStore.add(id,[song]);
+  w.IFMusicStore.rename(id,'New name');
+  assert.equal(w.IFMusicStore.read().playlists[0].name,'New name');
+  assert.equal(w.IFMusicStore.read().playlists[0].tracks.length,1);
+  assert.throws(()=>w.IFMusicStore.rename(id,'   '),/Name your playlist/);
+  w.IFMusicStore.destroy(id);
+  assert.equal(w.IFMusicStore.read().playlists.length,0);
+  assert.throws(()=>w.IFMusicStore.destroy(id),/Choose a playlist/);
+});
+
 test('failed metadata save restores credentials and playlist writes remain atomic', () => {
   const {w,values,fail} = fixture();
   w.IFMusicStore.saveConnection('audius',{}, {apiKey:'original'});

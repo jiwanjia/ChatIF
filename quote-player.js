@@ -4,8 +4,7 @@
     'Love is the only thing',
     'that we can carry with us when we go,',
     'and it makes the end so easy.',
-    '--L.M.A',
-    '自由就是活在有你的世界里--TLZY'
+    '--L.M.A'
   ];
   const button = document.querySelector('.music-toggle');
   const player = document.querySelector('.music-widget');
@@ -19,7 +18,7 @@
   let timer;
 
   function showNext() {
-    previous.textContent = current.textContent;
+    previous.textContent = '';
     index = (index + 1) % lines.length;
     current.textContent = lines[index];
     player.querySelector('.music-controls span:last-child').textContent = `${index + 1} / ${lines.length}`;

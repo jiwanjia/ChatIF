@@ -64,6 +64,22 @@
       return list.id;
     });
   }
+  function rename(id, name) {
+    name = String(name || '').trim().slice(0, 80);
+    if (!name) throw Error('Name your playlist.');
+    change(state => {
+      const list = state.playlists.find(list => list.id === id);
+      if (!list) throw Error('Choose a playlist first.');
+      list.name = name;
+    });
+  }
+  function destroy(id) {
+    change(state => {
+      const index = state.playlists.findIndex(list => list.id === id);
+      if (index < 0) throw Error('Choose a playlist first.');
+      state.playlists.splice(index, 1);
+    });
+  }
   function add(id, songs) {
     const safe = songs.map(track);
     change(state => {
@@ -97,7 +113,7 @@
       return id;
     });
   }
-  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, create, add, remove, exportPlaylist, importPlaylist,
+  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, create, rename, destroy, add, remove, exportPlaylist, importPlaylist,
     markConnected(provider, connected) { change(state => { if (state.connections[provider]) state.connections[provider].connected = connected; }); },
     deviceId() { return change(state => state.deviceId); }};
 })();

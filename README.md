@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Native allowlist for song detail · Personal 0.8.7
+## Playlist editing and home lyrics · Personal 0.8.8
+
+Latest authorized **Personal** test APK: **0.8.8-test / code 40**, [download](.tmp/android/IF-0.8.8-personal-test.apk). Local playlists can now be renamed and deleted from the Music page (inline rename field; delete asks for a second confirmation tap). The home "Favorite words" area no longer shows the TLZY line and previews only one quote line while no song is playing; with a song playing it keeps the existing two-line lyric preview.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,056,854 bytes with SHA256 `399098a83b81755d78051d8693c3ee5058decfd5eb3ae0990e8b4902a4291f30`, apksigner v2-verified, same certificate. Phone check of playlist editing and the home lyric preview remains for Yueyue.
+
+## Native allowlist for song detail · Personal 0.8.7 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.7-test / code 39**, [download](.tmp/android/IF-0.8.7-personal-test.apk). The Android native transport keeps a fixed allowlist of official music endpoints, and the new `song/detail/get/v2` path was missing from it — playback therefore failed with "Music transport failed" before the request even left the phone. The path is now allowlisted (POST-only, fixed host, no query). Playback has read its URL from the song-detail endpoint since 0.8.6.
 

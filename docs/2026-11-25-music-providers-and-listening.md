@@ -57,6 +57,10 @@ Yueyue reported that Music page text was invisible against the shared-glass back
 
 The Android native transport's fixed endpoint allowlist did not include the new `song/detail/get/v2` path, so playback surfaced the fixed "Music transport failed" message before any request left the device. The path is now allowlisted with the same constraints (POST only, `openapi.music.163.com`, no query); packaged as Personal **0.8.7-test / code 39** (16,056,630 bytes, SHA256 `c8645274b83f7f91af4d9ce759d1db7583e9c98e2c52f2dce06ab62e311db6af`, 159 runtime assets verified, Android sources compiled offline).
 
+### Playlist editing and home lyric preview · 2026-11-26
+
+`rename()` and `destroy()` were added to the local playlist store, with an inline rename field and a two-tap delete confirmation on the Music page. The home quote carousel no longer includes the TLZY line and shows only one line when no song is playing; while music plays it keeps the existing two-line lyric preview from `recent().at(-2)/at(-1)`. Packaged as Personal **0.8.8-test / code 40**; 20 directed tests pass; 16,056,854 bytes, SHA256 `399098a83b81755d78051d8693c3ee5058decfd5eb3ae0990e8b4902a4291f30`, 159 runtime assets verified.
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.

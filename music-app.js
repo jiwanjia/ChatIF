@@ -101,6 +101,11 @@
     if (!button) return;
     try {
       if (button.hasAttribute('data-music-toggle')) player().toggle();
+      if (button.hasAttribute('data-music-delete')) {
+        if (button.dataset.confirm !== 'yes') { button.dataset.confirm = 'yes'; button.textContent = 'Confirm delete?'; return; }
+        store().destroy(listId); button.dataset.confirm = ''; button.textContent = 'Delete playlist';
+        refreshLists(); status('Playlist deleted.');
+      }
       if (button.hasAttribute('data-music-step')) player().step(Number(button.dataset.musicStep));
       if (button.hasAttribute('data-music-more')) search(true);
       if (button.hasAttribute('data-music-play')) {
@@ -120,7 +125,7 @@
     try {
       root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle aria-label="Play" title="Play">${playbackIcons.play}</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
       ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="audius">Audius</option><option value="netease">NetEase Cloud Music</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>
-      <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><div class="music-actions"><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
+      <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><form class="music-rename"><input name="playlistRename" required maxlength="80" placeholder="New name for this playlist" aria-label="New playlist name"><button>Rename</button></form><div class="music-actions"><button type="button" data-music-delete>Delete playlist</button><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
       window.IFMusicConnections.bind(root);
       root.addEventListener('click',click,{signal});
       root.querySelector('.music-now img').addEventListener('error', event => { event.target.hidden = true; },{signal});
@@ -129,6 +134,11 @@
       root.querySelector('.music-create').addEventListener('submit', event => {
         event.preventDefault();
         try { listId = store().create(event.target.elements.playlistName.value); event.target.reset(); refreshLists(); status('Playlist created.'); }
+        catch (error) { status(error.message); }
+      },{signal});
+      root.querySelector('.music-rename').addEventListener('submit', event => {
+        event.preventDefault();
+        try { store().rename(listId, event.target.elements.playlistRename.value); event.target.reset(); refreshLists(); status('Playlist renamed.'); }
         catch (error) { status(error.message); }
       },{signal});
       root.querySelector('[name=musicPlaylist]').addEventListener('change', event => { listId=event.target.value; refreshLists(); },{signal});
