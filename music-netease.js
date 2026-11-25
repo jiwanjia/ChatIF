@@ -9,6 +9,7 @@
     profile:'/openapi/music/basic/user/profile/get/v2',
     search:'/openapi/music/basic/search/song/get/v3',
     lyrics:'/openapi/music/basic/song/lyric/get/v2',
+    detail:'/openapi/music/basic/song/detail/get/v2',
     stream:'/openapi/music/basic/song/playurl/get/v2'
   };
   const operations = {anonymous:'guest authorization', login:'account authorization', poll:'authorization check',
@@ -155,8 +156,9 @@
   }
   async function stream(song, signal) {
     await anonymous(signal);
-    const data = await request('stream',{songId:song.id, bitrate:128},signal);
-    const url = store().safeUrl(String(data?.url || '').replace(/^http:/,'https:'));
+    // The song-detail endpoint carries playUrl and is authorized for this app, unlike playurl (code 300).
+    const data = await request('detail',{songId:song.id, withUrl:true},signal);
+    const url = store().safeUrl(String(data?.playUrl || data?.url || '').replace(/^http:/,'https:'));
     if (!url) throw Error('This song cannot be played with the current NetEase account or app permissions.');
     return {url, trial:data.freeTrail || null};
   }

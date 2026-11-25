@@ -160,7 +160,7 @@ test('official NetEase protocol uses POST, encodes values once and handles renew
       assert.equal(biz.keyword,'中文 & song'); assert.equal(params.get('accessToken'),'renewed');
       return {code:200,data:{records:[{id:'encryptedID',name:'Result',duration:2500,artists:[{name:'Artist'}],coverImgUrl:'http://p1.music.126.net/cover.jpg',visible:true,playFlag:true}]}};
     }
-    if (url.includes('playurl')) return {code:200,data:{url:'http://audio.music.126.net/clip.mp3',freeTrail:{start:0,end:30}}};
+    if (url.includes('song/detail')) return {code:200,data:{playUrl:'http://audio.music.126.net/clip.mp3',freeTrail:{start:0,end:30}}};
     if (url.includes('lyric')) return {code:200,data:{lyric:'[00:01]Fixture',pureMusic:false}};
     return {code:200,data:null};
   }};

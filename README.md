@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Music text colour · Personal 0.8.5
+## Playback via song detail · Personal 0.8.6
+
+Latest authorized **Personal** test APK: **0.8.6-test / code 38**, [download](.tmp/android/IF-0.8.6-personal-test.apk). The provider rejects `song/playurl/get/v2` with `300 应用未授权当前接口` for this personal app, even with `appSecret`; its own docs say playback and full-trial must be configured by NetEase. But `song/detail/get/v2` with `withUrl:true` **is** authorized for the app — a guest probe returned only `301 用户未授权` — and the official trial guide documents that this call returns the complete `playUrl`. Playback now reads the URL from the song-detail endpoint. Songs without rights or trial configuration still return no URL and show an explicit message.
+
+19 directed Node tests passed. The offline Personal build passed all 159 runtime assets; the APK is 16,056,598 bytes with SHA256 `9423cd4b098a48e4ee8aac922f2e0ae89f725231e78815896b21b334e0726c21`, apksigner v2-verified, same certificate. Phone install and real playback remain for Yueyue.
+
+## Music text colour · Personal 0.8.5 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.5-test / code 37**, [download](.tmp/android/IF-0.8.5-personal-test.apk). The Music page now follows the font colour chosen in Settings — the same rule Messages uses — so its text stays readable on shared-glass backgrounds instead of vanishing into the backdrop. Also included: the verified device contract, guest `Check`, the phone authorization flow and the SVG playback controls from 0.8.2–0.8.4.
 
