@@ -39,6 +39,12 @@ After Yueyue approved probe requests, the NetEase device JSON was tested directl
 - Packaged as Personal **0.8.3-test / code 35** with the verified contract; 19 directed tests pass; `verify-apk.py` passed all 159 runtime assets; APK 16,056,502 bytes, SHA256 `740bf433391c14d33978eb1e72dae78822172e432190adf7243ca9e4d784e040`, apksigner v2-verified, same certificate.
 - Remaining: phone installation, the full account-authorization flow on the phone, and a visual check of the new SVG control on device.
 
+### Guest versus authorized scope · 2026-11-26
+
+A live flow probe with the same verified device contract showed the guest token's real scope: `anonymous` returns `200`, the authorization QR endpoint returns `200` with a QR link, but `search` and `profile` return `301 用户未授权当前接口`. This matches the personal-access FAQ ("CLI 必须登录才能使用"). `check()` now skips the profile lookup when only a guest token exists and reports `Connected · Guest access`; the profile is queried only after the user authorizes, and search/playback require that authorized token.
+
+Packaged as Personal **0.8.4-test / code 36**: 16,056,530 bytes, SHA256 `1004e48163f248636a387e32c6e0001b092e47ca36efa8abe6b4d5267726493e`, `verify-apk.py` passed all 159 runtime assets, apksigner v2 verified, same certificate.
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.

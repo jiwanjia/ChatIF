@@ -228,6 +228,7 @@ test('NetEase automatically sends complete device JSON and surfaces provider rej
     return {code,data:url.endsWith('/anonymous') ? {accessToken:'fixture-anon'} : null};
   }};
   assert.equal(await w.IFMusicNetEase.check(),'Connected · Guest access');
+  w.IFMusicStore.setSecret('netease',{...w.IFMusicStore.secret('netease'),accessToken:'user-token'});
   code=400;
   await assert.rejects(w.IFMusicNetEase.check(),/NetEase profile check failed \(code 400\)/);
 });

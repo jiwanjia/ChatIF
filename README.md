@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Verified NetEase device contract · Personal 0.8.3
+## Guest check and phone authorization · Personal 0.8.4
+
+Latest authorized **Personal** test APK: **0.8.4-test / code 36**, [download](.tmp/android/IF-0.8.4-personal-test.apk). Live probing confirmed that the guest token can only obtain the authorization QR code: search, profile and playback return `301 用户未授权当前接口` until the user signs in. `Check` now returns **Connected · Guest access** right after guest authorization and only queries the profile when a user token exists. The phone flow is: save App ID / private key → **Check** → **Authorize account** → scan with the NetEase Cloud Music app → Check shows the nickname → search and playback work.
+
+19 directed Node tests passed. The offline Personal build succeeded; `verify-apk.py` passed all 159 runtime assets byte-for-byte; the APK is 16,056,530 bytes with SHA256 `1004e48163f248636a387e32c6e0001b092e47ca36efa8abe6b4d5267726493e`, apksigner v2-verified, same certificate. Phone installation and the real QR authorization remain untested.
+
+## Verified NetEase device contract · Personal 0.8.3 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.3-test / code 35**, [download](.tmp/android/IF-0.8.3-personal-test.apk). The device contract is now **verified live**, not guessed: the same guest-authorization request that previously returned `400 公共参数校验失败` / `2511 缺少clientIp` now returns **code 200** with `deviceType:"openapi"`, `os`/`channel`/`brand` = `ncmcli`, `clientIp:"192.168.0.1"`, the real installation version as numeric segments, the real device model, the documented `osVer:"8.1.0"` and a stable installation `deviceId`. The `ncmcli` brand matches this account's CLI app type. Probe usage stayed inside the app's quota.
 

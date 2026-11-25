@@ -120,6 +120,7 @@
   }
   async function check(signal) {
     await anonymous(signal);
+    if (!store().secret('netease').accessToken) return 'Connected · Guest access';
     const profile = await request('profile',{},signal);
     return profile?.nickname ? `Connected · ${profile.nickname}` : 'Connected · Guest access';
   }
