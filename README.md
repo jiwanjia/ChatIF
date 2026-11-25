@@ -4,6 +4,8 @@
 
 ## Latest feedback · 2026-11-25 source preview
 
+Latest authorized **Personal** test APK: **0.7.20-test / code 30**, [download](.tmp/android/IF-0.7.20-personal-test.apk). Includes music and its native request transport plus the current lightweight feedback changes. General was not rebuilt. Original Personal package/certificate retained; 159 runtime assets verified against source and APK. This supersedes the source-only packaging status below, not the remaining live API/device limitations. [Package evidence](docs/2026-11-25-package-0.7.20.md).
+
 IF-11-25needs items **2, 3, 6, 7 and 8** now have source implementations: Messages keeps Settings theme ink rather than switching to white on dark room backgrounds; stickers use three equal columns with clear art/close-button surfaces and single-line title/description. The existing long-press menu adds Copy of original message text only. Saved API connections expand in place, collapse on a second row click/outside click, and retain save/delete protection.
 
 Thinking labels persist through streaming, completion, reload and conversation JSON; Chatty places thinking above/outside bubbles. Conversation Appearance adds **Avatar frame** above Background: upload a PNG/WebP with a transparent center, shown for both speakers and the fixed preview, or remove it without replacing avatars/backgrounds.

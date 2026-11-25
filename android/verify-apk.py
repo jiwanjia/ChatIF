@@ -9,8 +9,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-29'
-apk = root / f'.tmp/android/IF-0.7.19-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-30'
+apk = root / f'.tmp/android/IF-0.7.20-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -40,6 +40,12 @@ with zipfile.ZipFile(apk) as package:
         forbidden_hashes = {hashlib.sha256((root / name).read_bytes()).digest() for name in private}
         assert not any(hashlib.sha256(package.read('assets/' + name)).digest() in forbidden_hashes for name in actual), 'Renamed private visual leaked'
     html = package.read('assets/index.html').decode('utf-8')
+    for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-providers.js', 'music-lyrics.js',
+                 'music-player.js', 'music-connections.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
+        assert name in actual, f'Missing music asset: {name}'
+    dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
+    for marker in (b'Lcom/yueyue/ifphone/MusicTransport;', b'IFAndroidMusic', b'IFMusicNativeResult'):
+        assert any(marker in dex for dex in dex_files), f'Missing native music bridge: {marker.decode()}'
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert reference in actual, f'Missing entry-point dependency: {reference}'
 print(f'APK runtime assets verified: {len(expected)} files')
