@@ -2,9 +2,15 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Saved connections and NetEase check · Personal 0.7.21
+## Music saved fields · Personal 0.7.22
 
-**Phone-test correction:** Yueyue reports that 0.7.21 still loses saved credential availability and Check asks for input. Do not treat that APK's native persistence as validated. New source-only safeguards require readback before Save succeeds, preserve typed inputs on verification failure, and distinguish encrypted storage being unavailable from a missing key. The native bridge now verifies decryptability before replacing ciphertext. These safeguards are not included in 0.7.21 and do not establish the device-specific cause. No new APK has been built. [Readback scope and evidence](docs/2026-11-25-native-credential-readback.md).
+Latest authorized **Personal** test APK: **0.7.22-test / code 32**, [download](.tmp/android/IF-0.7.22-personal-test.apk). Save and Check retain the saved field values; reopening/reload restores them into the inputs. App ID and private key remain readable; API keys/App secret remain populated password controls. Failed verification retains typed edits and reports failure. This supersedes the previous blank-secret-field design. The prior readback/native decrypt-verification safeguards are included, but the actual phone's credential failure and live NetEase account remain unverified.
+
+37 directed Node tests and 15 isolated browser checks passed, with additional Audius/reloaded-private-key/reloaded-App-secret checks and 390/320 screenshots inspected. All 159 runtime assets match source and APK; original package/certificate retained. No API/Contacts data reconciliation, voice transport or URL validation changes. No General build or phone installation. [Current scope and package evidence](docs/2026-11-25-music-form-retention-and-package.md).
+
+## Earlier connection changes · Personal 0.7.21
+
+**Phone-test correction:** Yueyue reports that 0.7.21 still loses saved credential availability and Check asks for input. Do not treat that APK's native persistence as validated. Readback/decrypt-verification safeguards added afterward are now included in 0.7.22 above, but do not establish the device-specific cause. [Readback scope and evidence](docs/2026-11-25-native-credential-readback.md).
 
 Latest authorized **Personal** test APK: **0.7.21-test / code 31**, [download](.tmp/android/IF-0.7.21-personal-test.apk). Includes the three connection corrections below and the previous Personal features. Package/signature and all runtime assets are verified before delivery; install over the existing Personal app without uninstalling or clearing its data. General was not rebuilt. [Package evidence](docs/2026-11-25-package-0.7.21.md).
 

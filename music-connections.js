@@ -10,16 +10,17 @@
   }
   function credentialStatus(name, credentials) {
     if (credentials === null) return 'Storage unavailable · saved data was not cleared';
-    if (credentials[name]) return 'Saved on this device · leave blank to keep';
+    if (credentials[name]) return 'Saved on this device';
     return name === 'appSecret' ? 'Not saved · optional' : 'Not saved';
   }
   function savedField(name, credentials) {
     return `<small class="music-credential-state" data-music-saved="${name}">${credentialStatus(name, credentials)}</small>`;
   }
-  function refreshSavedFields(form) {
+  function refreshSavedFields(form, restoreValues = false) {
     const credentials = store().secret(form.dataset.musicConnection);
     for (const node of form.querySelectorAll('[data-music-saved]')) {
       node.textContent = credentialStatus(node.dataset.musicSaved, credentials);
+      if (restoreValues) form.elements[node.dataset.musicSaved].value = credentials[node.dataset.musicSaved] || '';
     }
   }
   function markup() {
@@ -30,8 +31,8 @@
       const credentials = snapshot.unavailable ? null : snapshot.credentials;
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${snapshot.unavailable ? 'Storage unavailable' : saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected'}</small></summary><form data-music-connection="${provider}">
       ${provider === 'audius' ? `<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key">${savedField('apiKey', credentials)}</label><p>Use an API key, not the backend-only bearer token.</p>`
-        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY · leave blank to keep saved key"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Leave blank to keep saved secret">${savedField('appSecret', credentials)}</label>`}
-      <p>Leave a credential blank to keep its saved value.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
+        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Optional App secret">${savedField('appSecret', credentials)}</label>`}
+      <p>Saved values stay in these fields and return when you reopen this page. Keys and secrets may appear as dots.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
     }).join('')}</details>`;
   }
   function save(form) {
@@ -47,8 +48,7 @@
     const previous = store().read().connections[provider];
     if (provider === 'netease' && previous?.appId === metadata.appId && previous.device) metadata.device = previous.device;
     store().saveConnection(provider,metadata,credentials);
-    refreshSavedFields(form);
-    form.querySelectorAll('input[type=password],textarea[name=privateKey]').forEach(input => { input.value = ''; });
+    refreshSavedFields(form, true);
     form.closest('.music-connection').querySelector('summary small').textContent = 'Saved · not checked';
     return provider;
   }
@@ -86,6 +86,10 @@
   function unmount() { request?.abort(); binding?.abort(); logins.clear(); root = undefined; }
   function bind(container) {
     unmount(); root = container; binding = new AbortController();
+    for (const form of root.querySelectorAll('[data-music-connection]')) {
+      try { refreshSavedFields(form, true); }
+      catch (error) { form.querySelector('.music-connection-status').textContent = error.message; }
+    }
     root.addEventListener('submit', event => {
       const form = event.target.closest('[data-music-connection]');
       if (!form) return;

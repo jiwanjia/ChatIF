@@ -221,6 +221,39 @@ test('music forms show persisted credential presence without exposing saved valu
   assert.doesNotMatch(markup,/native-private-fixture/);
 });
 
+test('music forms hydrate saved inputs and never clear them on save', () => {
+  const {w,context,fail} = fixture();
+  w.IFMessagesView = {escapeText:value => String(value)};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  w.IFMusicStore.saveConnection('netease',{appId:'fixture-app'},{privateKey:'saved-private',appSecret:'saved-secret'});
+  const fields = {appId:{value:'fixture-app'}, privateKey:{value:''}, appSecret:{value:''}};
+  const status = {}, summary = {}, listeners = {};
+  const nodes = ['privateKey','appSecret'].map(name => ({dataset:{musicSaved:name}}));
+  const form = {dataset:{musicConnection:'netease'}, elements:fields, isConnected:true,
+    querySelectorAll:selector => selector === '[data-music-saved]' ? nodes : [fields.privateKey,fields.appSecret],
+    querySelector:() => status, closest:() => ({querySelector:() => summary})};
+  const container = {querySelectorAll:() => [form], addEventListener:(name,listener) => {listeners[name]=listener;}};
+  const submit = () => listeners.submit({target:{closest:() => form},preventDefault(){}});
+  w.IFMusicConnections.bind(container);
+  assert.equal(fields.privateKey.value,'saved-private');
+  assert.equal(fields.appSecret.value,'saved-secret');
+  fields.appSecret.value='updated-secret';
+  submit();
+  assert.equal(fields.privateKey.value,'saved-private');
+  assert.equal(fields.appSecret.value,'updated-secret');
+  assert.equal(status.textContent,'Saved on this device.');
+  fields.privateKey.value='';
+  w.IFMusicConnections.bind(container);
+  assert.equal(fields.privateKey.value,'saved-private');
+  fail();
+  fields.privateKey.value='unsaved-replacement';
+  submit();
+  assert.equal(fields.privateKey.value,'unsaved-replacement');
+  assert.equal(w.IFMusicStore.secret('netease').privateKey,'saved-private');
+  assert.match(status.textContent,/Previous connection kept/);
+  w.IFMusicConnections.unmount();
+});
+
 test('native credential writes must be readable before music settings are saved', () => {
   for (const mode of ['empty','wrong','throws']) {
     const {w,values} = fixture();
