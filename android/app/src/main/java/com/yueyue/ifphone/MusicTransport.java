@@ -89,6 +89,7 @@ final class MusicTransport {
             "/openapi/music/basic/user/profile/get/v2",
             "/openapi/music/basic/search/song/get/v3",
             "/openapi/music/basic/song/lyric/get/v2",
+            "/openapi/music/basic/song/detail/get/v2",
             "/openapi/music/basic/song/playurl/get/v2").contains(path);
     }
 

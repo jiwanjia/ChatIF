@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Playback via song detail · Personal 0.8.6
+## Native allowlist for song detail · Personal 0.8.7
+
+Latest authorized **Personal** test APK: **0.8.7-test / code 39**, [download](.tmp/android/IF-0.8.7-personal-test.apk). The Android native transport keeps a fixed allowlist of official music endpoints, and the new `song/detail/get/v2` path was missing from it — playback therefore failed with "Music transport failed" before the request even left the phone. The path is now allowlisted (POST-only, fixed host, no query). Playback has read its URL from the song-detail endpoint since 0.8.6.
+
+19 directed Node tests passed; the Android sources compiled in the offline build; all 159 runtime assets verified; the APK is 16,056,630 bytes with SHA256 `c8645274b83f7f91af4d9ce759d1db7583e9c98e2c52f2dce06ab62e311db6af`, apksigner v2-verified, same certificate. Phone playback remains for Yueyue.
+
+## Playback via song detail · Personal 0.8.6 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.6-test / code 38**, [download](.tmp/android/IF-0.8.6-personal-test.apk). The provider rejects `song/playurl/get/v2` with `300 应用未授权当前接口` for this personal app, even with `appSecret`; its own docs say playback and full-trial must be configured by NetEase. But `song/detail/get/v2` with `withUrl:true` **is** authorized for the app — a guest probe returned only `301 用户未授权` — and the official trial guide documents that this call returns the complete `playUrl`. Playback now reads the URL from the song-detail endpoint. Songs without rights or trial configuration still return no URL and show an explicit message.
 

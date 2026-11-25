@@ -53,6 +53,10 @@ Yueyue reported that Music page text was invisible against the shared-glass back
 
 `song/playurl/get/v2` returns `300 应用未授权当前接口` for this personal CLI app even when `appSecret` is added to the signed parameters. The official playback and full-trial documents state that playback/trial must be configured by NetEase ("需联系云音乐同事进行配置"). A guest probe showed that `song/detail/get/v2` with `withUrl:true` **is** authorized for the app (guest returns `301 用户未授权`, i.e. only the user token is missing), and the official trial guide documents this call returning a complete `playUrl`. `stream()` now reads `playUrl` from the song-detail endpoint; songs without rights or trial configuration still return no URL and surface an explicit message. Packaged as Personal **0.8.6-test / code 38** (16,056,598 bytes, SHA256 `9423cd4b098a48e4ee8aac922f2e0ae89f725231e78815896b21b334e0726c21`, 159 runtime assets verified).
 
+### Native allowlist for song detail · 2026-11-26
+
+The Android native transport's fixed endpoint allowlist did not include the new `song/detail/get/v2` path, so playback surfaced the fixed "Music transport failed" message before any request left the device. The path is now allowlisted with the same constraints (POST only, `openapi.music.163.com`, no query); packaged as Personal **0.8.7-test / code 39** (16,056,630 bytes, SHA256 `c8645274b83f7f91af4d9ce759d1db7583e9c98e2c52f2dce06ab62e311db6af`, 159 runtime assets verified, Android sources compiled offline).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
