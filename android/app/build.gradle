@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 42
-        versionName '0.8.10-test'
+        versionCode 43
+        versionName '0.8.11-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,8 +20,8 @@ android {
         personal { dimension 'audience' }
         general { dimension 'audience'; applicationIdSuffix '.public' }
     }
-    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-42')]
-    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-42')]
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-43')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-43')]
 }
 
 ['personal', 'general'].each { audience ->
@@ -40,9 +40,9 @@ android {
                 exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
             }
         }
-        into("../../.tmp/android/${audience}/web-assets-42")
+        into("../../.tmp/android/${audience}/web-assets-43")
         doLast {
-            def config = file("../../.tmp/android/${audience}/web-assets-42/edition-config.js")
+            def config = file("../../.tmp/android/${audience}/web-assets-43/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
         }
     }

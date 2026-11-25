@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Playlist toolbar icons · Personal 0.8.10
+## Import icon centring · Personal 0.8.11
+
+Latest authorized **Personal** test APK: **0.8.11-test / code 43**, [download](.tmp/android/IF-0.8.11-personal-test.apk). The Import tile's icon now centres reliably: the label keeps explicit flex centring and the SVG also gets `margin:auto`, which centres it even if a grid rule wins.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,057,738 bytes with SHA256 `bb9c63d6b16e71e169f347d1609ec029dc60d8fbb7ffee54471f60193de2ffc8`, apksigner v2-verified, same certificate.
+
+## Playlist toolbar icons · Personal 0.8.10 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.10-test / code 42**, [download](.tmp/android/IF-0.8.10-personal-test.apk). The four playlist actions are now hand-drawn SVG icons — pencil, bin, download, upload — in one tidy four-column row. Rename opens an inline field pre-filled with the current name (Save / Cancel); Delete keeps its two-tap confirmation; Export and Import are icon buttons sharing the same tile style.
 

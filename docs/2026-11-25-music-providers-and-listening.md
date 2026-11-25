@@ -69,6 +69,10 @@ Yueyue reported that Music text was still hard to read on the glass backdrop. `a
 
 The playlist rename/delete/export/import controls are now one four-column row of hand-drawn SVG icons (pencil, bin, download, upload). Rename reveals an inline field pre-filled with the current name with Save/Cancel; delete keeps the two-tap confirmation; import uses a visually hidden file input inside its tile. Packaged as Personal **0.8.10-test / code 42** (16,057,718 bytes, SHA256 `9aa4c6db4ff21a4a7f1b21703bb7b217a1b62cd02f3e87b421291af129c57242`, 159 runtime assets verified).
 
+### Import icon centring · 2026-11-26
+
+The Import tile sits inside a `label`, which inherits the page's grid label rule; its icon appeared top-left. The tile now sets explicit flex centring and the SVG also receives `margin:auto`, so the icon centres whether flex or grid wins. Packaged as Personal **0.8.11-test / code 43** (16,057,738 bytes, SHA256 `bb9c63d6b16e71e169f347d1609ec029dc60d8fbb7ffee54471f60193de2ffc8`, 159 runtime assets verified).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
