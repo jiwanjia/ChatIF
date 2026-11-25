@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Companion playback via media gesture policy · Personal 0.8.13
+## Playback mode selector · Personal 0.8.14
+
+Latest authorized **Personal** test APK: **0.8.14-test / code 46**, [download](.tmp/android/IF-0.8.14-personal-test.apk). A **Playback mode** panel now sits directly under Music connections using the same collapsible card style: List loop (default), Repeat one and Shuffle as a plain radio list — no pop-ups. The choice is stored locally (`if.music.mode.v1`); list loop wraps at the end, repeat one restarts the same song, shuffle picks another song.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,059,746 bytes with SHA256 `c6f2a00337db10feae8b89011723680e3f516a3bd05b63132569380ac1783bac`, apksigner v2-verified, same certificate.
+
+## Companion playback via media gesture policy · Personal 0.8.13 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.13-test / code 45**, [download](.tmp/android/IF-0.8.13-personal-test.apk). Companions could select a song through the new `music` tool but the WebView blocked the automatic `play()` because it required a user gesture. The app now sets `setMediaPlaybackRequiresUserGesture(false)`, and the tool waits for the stream/play result and reports whether the song is really **playing** or merely **selected**, including its message.
 

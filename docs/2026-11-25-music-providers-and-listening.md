@@ -81,6 +81,10 @@ The Music page persists the selected playlist (`if.music.view.v1`) and restores 
 
 The `music` tool could select a song but the companion reported it could not play: WebView's default media gesture policy rejects `audio.play()` without a user gesture. The app now sets `setMediaPlaybackRequiresUserGesture(false)`, and the tool awaits `select()` and returns `playing` vs `selected` plus the player message, so the companion knows the real outcome. Packaged as Personal **0.8.13-test / code 45** (16,059,018 bytes, SHA256 `fe14eb8743f17b618ce25d86a8fa13f69558ca4982e3367183929956cfa5b59a`, 159 runtime assets verified).
 
+### Playback mode selector · 2026-11-26
+
+A Playback mode panel (same collapsible card as Music connections) offers List loop, Repeat one and Shuffle as a radio list, no pop-ups. The mode persists in `if.music.mode.v1`; list loop wraps at the queue end, repeat one restarts the current song, shuffle chooses another. Packaged as Personal **0.8.14-test / code 46** (16,059,746 bytes, SHA256 `c6f2a00337db10feae8b89011723680e3f516a3bd05b63132569380ac1783bac`, 159 runtime assets verified).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.

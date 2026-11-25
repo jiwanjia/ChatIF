@@ -4,9 +4,17 @@
   audio.preload = 'metadata';
   let current = null, queue = [], lyrics = window.IFMusicLyrics.parse();
   let controller, revision = 0, loading = false, message = '', trial = null, playing = false;
+  let mode = 'list';
+  try { const saved = localStorage.getItem('if.music.mode.v1'); if (['list', 'one', 'shuffle'].includes(saved)) mode = saved; } catch {}
   const emit = type => window.dispatchEvent(new CustomEvent(type || 'if-music-change'));
-  const snapshot = () => ({current, queue:[...queue], lyrics, loading, message, trial,
+  const snapshot = () => ({current, queue:[...queue], lyrics, loading, message, trial, mode,
     playing, position:audio.currentTime || 0, duration:Number.isFinite(audio.duration) ? audio.duration : current?.duration || 0});
+  function setMode(value) {
+    if (!['list', 'one', 'shuffle'].includes(value)) return;
+    mode = value;
+    try { localStorage.setItem('if.music.mode.v1', value); } catch {}
+    emit();
+  }
   async function select(song, songs = queue, skipUnavailable = true) {
     controller?.abort();
     const request = new AbortController();
@@ -55,9 +63,16 @@
     catch { message = 'Playback failed. Select the song again to refresh its stream.'; emit(); }
   }
   function step(direction) {
+    if (!queue.length) return;
     const index = queue.findIndex(song => window.IFMusicStore.identity(song) === window.IFMusicStore.identity(current || {}));
-    const next = index + direction;
-    if (next >= 0 && next < queue.length) return select(queue[next],queue);
+    if (mode === 'shuffle' && queue.length > 1) {
+      const next = (index + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length;
+      return select(queue[next],queue);
+    }
+    let next = index + direction;
+    if (next < 0) next = queue.length - 1;
+    if (next >= queue.length) next = 0;
+    return select(queue[next],queue);
   }
   function seek(seconds) {
     if (!audio.getAttribute('src') || !Number.isFinite(audio.duration)) return;
@@ -77,6 +92,13 @@
     message = 'Audio unavailable. Select the song again, or check this platform’s permissions.';
     emit();
   });
-  audio.addEventListener('ended', () => { step(1); });
-  window.IFMusicPlayer = {snapshot, select, toggle, step, seek};
+  audio.addEventListener('ended', () => {
+    if (mode === 'one' && current) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+      return;
+    }
+    step(1);
+  });
+  window.IFMusicPlayer = {snapshot, select, toggle, step, seek, setMode};
 })();
