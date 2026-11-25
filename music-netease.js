@@ -11,6 +11,25 @@
     lyrics:'/openapi/music/basic/song/lyric/get/v2',
     stream:'/openapi/music/basic/song/playurl/get/v2'
   };
+  const operations = {anonymous:'guest authorization', login:'account authorization', poll:'authorization check',
+    refresh:'token renewal', profile:'profile check', search:'song search', lyrics:'lyrics lookup', stream:'playback URL'};
+  function responseError(response, method, credentials, params) {
+    const code = Number.isFinite(Number(response.code)) ? Number(response.code) : 'unknown';
+    let detail = [response.message, response.msg, response.errorMsg, response.debugInfo].find(value => typeof value === 'string' && value.trim()) || '';
+    const secrets = [...Object.values(credentials), params.sign];
+    if (credentials.privateKey) secrets.push(credentials.privateKey.replace(/-----[^-]+-----/g, '').replace(/\s/g, ''));
+    for (const value of secrets.filter(value => typeof value === 'string' && value)) {
+      const variants = [value, encodeURIComponent(value), new URLSearchParams({value}).toString().slice(6), JSON.stringify(value).slice(1,-1)];
+      for (const variant of variants) detail = detail.split(variant).join('[redacted]');
+    }
+    detail = detail.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+    const expired = [1406,1407,1408].includes(Number(response.code));
+    const fallback = code === 1402 ? 'Confirm this App ID uses the public key matching your saved private key.'
+      : expired ? 'Authorization expired. Open the connection and authorize again.'
+      : 'The service supplied no error details. Saved credentials are kept.';
+    const reason = code === 1402 ? 'Request signature rejected. ' : '';
+    return Error(`NetEase ${operations[method]} failed (code ${code}). ${reason}${detail || fallback}`);
+  }
   function canonical(params) {
     return Object.keys(params).filter(key => key !== 'sign' && params[key] !== '').sort().map(key => `${key}=${params[key]}`).join('&');
   }
@@ -30,8 +49,9 @@
     const credentials = store().secret('netease');
     if (!connection?.appId || !credentials.privateKey) throw Error('Save your NetEase App ID and private key first.');
     if (signal?.aborted) throw new DOMException('Stopped.','AbortError');
-    const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()),
-      bizContent:JSON.stringify(biz), accessToken:token ?? credentials.accessToken ?? credentials.anonymousToken ?? ''};
+    const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()), bizContent:JSON.stringify(biz)};
+    const accessToken = token ?? credentials.accessToken ?? credentials.anonymousToken;
+    if (accessToken) params.accessToken = accessToken;
     // Preserve an existing application configuration, but never invent device values.
     if (connection.device) params.device = JSON.stringify(connection.device);
     params.sign = await sign(params, credentials.privateKey);
@@ -51,9 +71,7 @@
       return request(method,biz,signal,undefined,false);
     }
     if (Number(response.code) !== 200) {
-      if ([1406,1407,1408].includes(Number(response.code))) throw Error('NetEase authorization expired. Open the connection and authorize again.');
-      const code = Number.isFinite(Number(response.code)) ? Number(response.code) : 'unknown';
-      throw Error(`NetEase returned code ${code}. Check credentials, interface permissions and request quota.`);
+      throw responseError(response, method, credentials, params);
     }
     return response.data;
   }

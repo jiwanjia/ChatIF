@@ -4,13 +4,27 @@
   let root, binding, request;
   const logins = new Map();
   const store = () => window.IFMusicStore;
+  function credentialStatus(name, credentials) {
+    if (credentials[name]) return 'Saved on this device · leave blank to keep';
+    return name === 'appSecret' ? 'Not saved · optional' : 'Not saved';
+  }
+  function savedField(name, credentials) {
+    return `<small class="music-credential-state" data-music-saved="${name}">${credentialStatus(name, credentials)}</small>`;
+  }
+  function refreshSavedFields(form) {
+    const credentials = store().secret(form.dataset.musicConnection);
+    for (const node of form.querySelectorAll('[data-music-saved]')) {
+      node.textContent = credentialStatus(node.dataset.musicSaved, credentials);
+    }
+  }
   function markup() {
     const connections = store().read().connections;
     return `<details class="music-connections"><summary>Music connections</summary><p>Connect your own account. Keys stay on this device.</p>${!window.IFAndroidMusic ? '<p>Browser preview · NetEase may block cross-origin access. Native transport needs an APK containing this music update; an older installed APK does not include it.</p>' : ''}${['audius','netease'].map(provider => {
       const saved = connections[provider];
+      const credentials = store().secret(provider);
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected'}</small></summary><form data-music-connection="${provider}">
-      ${provider === 'audius' ? '<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key"></label><p>Use an API key, not the backend-only bearer token.</p>'
-        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY · leave blank to keep saved key"></textarea></label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Leave blank to keep saved secret"></label>`}
+      ${provider === 'audius' ? `<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key">${savedField('apiKey', credentials)}</label><p>Use an API key, not the backend-only bearer token.</p>`
+        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY · leave blank to keep saved key"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Leave blank to keep saved secret">${savedField('appSecret', credentials)}</label>`}
       <p>Leave a credential blank to keep its saved value.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
     }).join('')}</details>`;
   }
@@ -28,6 +42,7 @@
     if (provider === 'netease' && previous?.appId === metadata.appId && previous.device) metadata.device = previous.device;
     store().saveConnection(provider,metadata,credentials);
     form.querySelectorAll('input[type=password],textarea[name=privateKey]').forEach(input => { input.value = ''; });
+    refreshSavedFields(form);
     form.closest('.music-connection').querySelector('summary small').textContent = 'Saved · not checked';
     return provider;
   }

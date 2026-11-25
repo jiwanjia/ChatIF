@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Saved connections and NetEase check · newer source preview
+
+Music credential fields now explicitly show **Saved on this device** or **Not saved** (App secret remains optional), including after reopening/reload. Saved secrets are never filled into the music form; blank inputs retain them. Failed saves preserve the previous credentials and keep the replacement input available for correction.
+
+NetEase anonymous/refresh requests no longer transmit an empty accessToken that was excluded from their signature. An independent check using the official Java verifier's complete transmitted parameter set reproduced the old mismatch and passes with the correction. Error 1402 is identified as a rejected request signature, with the failed operation and bounded, credential-redacted service details instead of a generic quota/permissions guess. Real-account/device acceptance is still unverified; device metadata is not invented or restored as a required form.
+
+API connections has a labelled **Saved connections** section and count, with connection name, URL and default Model / Speech model. Existing inline editing, outside-click collapse and protected deletion are retained and independently rechecked. **Source only: these corrections are not included in the already delivered 0.7.20 APK.** No new package or phone installation. See [scope and evidence](docs/2026-11-25-connection-save-and-netease-check.md).
+
 ## Latest feedback · 2026-11-25 source preview
 
 Latest authorized **Personal** test APK: **0.7.20-test / code 30**, [download](.tmp/android/IF-0.7.20-personal-test.apk). Includes music and its native request transport plus the current lightweight feedback changes. General was not rebuilt. Original Personal package/certificate retained; 159 runtime assets verified against source and APK. This supersedes the source-only packaging status below, not the remaining live API/device limitations. [Package evidence](docs/2026-11-25-package-0.7.20.md).

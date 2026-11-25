@@ -27,6 +27,7 @@
 .music-lyrics p { white-space:pre-wrap; }
 .music-connections { border-block:1px solid #8a9f8925; margin:12px 0; }
 .music-connection { padding:0 5px 10px; }
+.music-credential-state { display:block; font-size:10px; line-height:1.6; opacity:.75; overflow-wrap:anywhere; }
 .music-connection summary small { display:inline-block; opacity:.6; font-size:9px; margin-left:8px; }
 .music-search { display:grid; grid-template-columns:1fr auto; gap:0 8px; align-items:end; margin:24px 0 15px; }
 .music-search h3,.music-search label:first-of-type { grid-column:1 / -1; }

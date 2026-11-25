@@ -20,6 +20,9 @@
 .api-manager-title > p { margin:0 0 27px; font-size:11px; line-height:1.9; opacity:.7; }
 .api-settings-page .api-manager-primary { display:block; width:100%; min-height:46px; padding:13px 16px; border:0; border-radius:16px; background:rgb(var(--if-accent-rgb,113 139 114)); color:#fffdf4; font-size:12px; cursor:pointer; }
 .api-manager-list { display:grid; gap:14px; margin:25px 0; }
+.api-saved-heading { display:flex; align-items:center; justify-content:space-between; margin:26px 0 0; font-size:12px; font-weight:500; }
+.api-saved-heading small { font-size:10px; opacity:.65; }
+.api-saved-heading + .api-manager-list { margin-top:12px; }
 .api-connection-card { min-width:0; }
 .api-inline-editor { padding:18px 0 0; }
 .api-inline-editor .api-manager-heading { margin-bottom:18px; }

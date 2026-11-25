@@ -89,6 +89,22 @@ test('NetEase RSA canonicalization and signature match independent Node verifica
   await assert.rejects(w.IFMusicNetEase.sign(params,'invalid'),/private key/);
 });
 
+test('NetEase anonymous request signature matches every transmitted parameter in the official Java verifier', async () => {
+  const {w} = fixture();
+  const keys = generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey = keys.privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'fixture-app'},{privateKey});
+  w.IFMusicNetwork = {async request(url,options) {
+    const params = new URLSearchParams(options.body);
+    const transmitted = [...params.entries()].filter(([key]) => key !== 'sign').sort(([first],[second]) => first < second ? -1 : first > second ? 1 : 0);
+    const content = transmitted.map(([key,value]) => `${key}=${value}`).join('&');
+    assert.equal(verify('RSA-SHA256',Buffer.from(content),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true,'signature must cover the exact transmitted parameters');
+    assert.equal(params.has('accessToken'),false,'anonymous requests must not send an empty token');
+    return {code:200,data:{accessToken:'fixture-anonymous'}};
+  }};
+  await w.IFMusicNetEase.request('anonymous',{clientId:'fixture-app'},undefined,'');
+});
+
 test('official NetEase protocol uses POST, encodes values once and handles renewal/preview/authorization', async () => {
   const {w}=fixture();
   const keys=generateKeyPairSync('rsa',{modulusLength:2048});
@@ -177,7 +193,61 @@ test('NetEase without device JSON signs and sends only supplied parameters, surf
   }};
   assert.equal(await w.IFMusicNetEase.check(),'Connected · Guest access');
   code=400;
-  await assert.rejects(w.IFMusicNetEase.check(),/NetEase returned code 400/);
+  await assert.rejects(w.IFMusicNetEase.check(),/NetEase profile check failed \(code 400\)/);
+});
+
+test('music forms show persisted credential presence without exposing saved values', () => {
+  const {w,context} = fixture();
+  w.IFMessagesView = {escapeText:value => String(value)};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  let markup = w.IFMusicConnections.markup();
+  assert.match(markup,/data-music-saved="privateKey">Not saved</);
+  assert.match(markup,/data-music-saved="appSecret">Not saved · optional</);
+  w.IFMusicStore.saveConnection('netease',{appId:'visible-app'},{privateKey:'private-fixture-only',appSecret:'secret-fixture-only'});
+  w.IFMusicStore.saveConnection('audius',{}, {apiKey:'audius-fixture-only'});
+  markup = w.IFMusicConnections.markup();
+  for (const name of ['privateKey','appSecret','apiKey']) {
+    assert.ok(markup.includes(`data-music-saved="${name}">Saved on this device`));
+  }
+  assert.match(markup,/value="visible-app"/);
+  assert.doesNotMatch(markup,/private-fixture-only|secret-fixture-only|audius-fixture-only/);
+  assert.equal(w.IFMusicStore.secret('netease').privateKey,'private-fixture-only');
+  const native = new Map();
+  w.IFAndroidCredentials = {get:key => native.get(key) || '', set(key,value) { native.set(key,value); return true; }};
+  w.IFMusicStore.saveConnection('netease',{appId:'native-fixture'},{privateKey:'native-private-fixture'});
+  markup = w.IFMusicConnections.markup();
+  assert.match(markup,/data-music-saved="privateKey">Saved on this device/);
+  assert.match(markup,/data-music-saved="appSecret">Not saved · optional/);
+  assert.doesNotMatch(markup,/native-private-fixture/);
+});
+
+test('NetEase failures identify the operation, retain service details and redact secrets', async () => {
+  const {w} = fixture();
+  const keys = generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey = keys.privateKey.export({format:'pem',type:'pkcs8'});
+  const credentials = {privateKey,appSecret:'fixture secret/+',accessToken:'fixture-user-token',refreshToken:'fixture-refresh-token'};
+  w.IFMusicStore.saveConnection('netease',{appId:'fixture-app'},credentials);
+  w.IFMusicStore.setSecret('netease',{accessToken:credentials.accessToken,refreshToken:credentials.refreshToken});
+  w.IFMusicNetwork = {async request(url,options) {
+    const params = new URLSearchParams(options.body);
+    return {code:1402,message:'Original service reason '+Object.values(credentials).join(' ')+' '+encodeURIComponent(credentials.appSecret)+' '+params.get('sign')};
+  }};
+  await assert.rejects(w.IFMusicNetEase.request('anonymous',{}),error => {
+    assert.match(error.message,/NetEase guest authorization failed \(code 1402\). Request signature rejected. Original service reason/);
+    assert.match(error.message,/\[redacted\]/);
+    for (const value of Object.values(credentials)) assert.ok(!error.message.includes(value));
+    assert.ok(!error.message.includes(encodeURIComponent(credentials.appSecret)));
+    assert.ok(error.message.length < 350);
+    assert.doesNotMatch(error.message,/permissions and request quota/);
+    return true;
+  });
+  assert.equal(w.IFMusicStore.secret('netease').refreshToken,credentials.refreshToken);
+  w.IFMusicNetwork = {async request() { return {code:400}; }};
+  await assert.rejects(w.IFMusicNetEase.request('search',{}),/song search failed.*no error details.*credentials are kept/);
+  w.IFMusicNetwork = {async request() { return {code:1402}; }};
+  await assert.rejects(w.IFMusicNetEase.request('search',{}),/Request signature rejected.*public key matching your saved private key/);
+  w.IFMusicNetwork = {async request() { return {code:1402,debugInfo:'Required parameter is missing'}; }};
+  await assert.rejects(w.IFMusicNetEase.request('search',{}),/Required parameter is missing/);
 });
 
 test('fixed-host network rejects arbitrary URLs and cancels native requests', async () => {
