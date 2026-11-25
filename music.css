@@ -18,6 +18,8 @@
 .music-now .music-now-artist { margin:6px 0 15px; }
 .music-now .music-actions { justify-content:center; }
 .music-now .music-actions button { min-width:48px; }
+.music-now .music-actions [data-music-toggle] { display:inline-flex; align-items:center; justify-content:center; padding:9px 13px; }
+[data-music-toggle] svg { width:21px; height:21px; fill:currentColor; display:block; }
 .music-time { margin:0; font-variant-numeric:tabular-nums; }
 .music-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .music-lyrics { max-height:230px; overflow:auto; margin:20px 0; text-align:center; padding:12px 5px; }

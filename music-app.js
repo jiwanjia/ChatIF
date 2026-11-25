@@ -4,6 +4,12 @@
   const store = () => window.IFMusicStore;
   const player = () => window.IFMusicPlayer;
   let root, binding, request, results = [], listId = '', offset = 0, lyricIndex = -2;
+  const playbackIcons = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 5.1c0-.9 1-1.4 1.7-1L20 11.1c.7.4.7 1.4 0 1.8L10.3 19.9c-.7.4-1.7-.1-1.7-1V5.1Z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.6" y="4.4" width="4" height="15.2" rx="1.8"/><rect x="13.4" y="4.4" width="4" height="15.2" rx="1.8"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="6.5" width="11" height="11" rx="2.6"/></svg>'
+  };
+  function playbackLabel(state) { return state.loading ? 'Stop loading' : state.playing ? 'Pause' : 'Play'; }
   function status(text) { if (root) root.querySelector('.music-page-status').textContent = text; }
   function time(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`; }
   function now() {
@@ -16,8 +22,12 @@
     const image = box.querySelector('img');
     const cover = state.current?.cover || '';
     if (image.getAttribute('src') !== cover) { image.hidden = !cover; if (cover) image.src = cover; else image.removeAttribute('src'); }
-    box.querySelector('[data-music-toggle]').textContent = state.loading ? 'Stop loading' : state.playing ? 'Pause' : 'Play';
-    box.querySelector('[data-music-toggle]').disabled = !state.current;
+    const toggle = box.querySelector('[data-music-toggle]');
+    const label = playbackLabel(state);
+    toggle.innerHTML = playbackIcons[state.loading ? 'stop' : state.playing ? 'pause' : 'play'];
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    toggle.disabled = !state.current;
     box.querySelector('.music-play-status').textContent = state.message;
     const lyrics = root.querySelector('.music-lyrics');
     const source = state.lyrics.source ? ` · ${state.lyrics.source}` : '';
@@ -108,7 +118,7 @@
     unmount(); root = container; binding = new AbortController();
     const signal = binding.signal;
     try {
-      root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle>Play</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
+      root.innerHTML = `<section class="music-page"><header><small>KEEP A LITTLE SONG</small><h2>Music<span>.</span></h2></header><section class="music-now"><div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div><h3></h3><p class="music-now-artist"></p><div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle aria-label="Play" title="Play">${playbackIcons.play}</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div><input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p></section><section class="music-lyrics" aria-label="Song lyrics"></section>
       ${window.IFMusicConnections.markup()}<form class="music-search"><h3>Find a song</h3><label>Source<select name="musicProvider"><option value="audius">Audius</option><option value="netease">NetEase Cloud Music</option></select></label><label>Song or artist<input name="musicQuery" type="search" maxlength="200" required placeholder="What shall we listen to?"></label><button type="submit">Search</button></form><div data-music-results></div><button type="button" data-music-more hidden>More songs</button>
       <section class="music-library"><h3>Your playlists</h3><form class="music-create"><input name="playlistName" required maxlength="80" placeholder="Name a new playlist" aria-label="New playlist name"><button>Create</button></form><label>Playlist<select name="musicPlaylist"></select></label><div class="music-actions"><button type="button" data-music-export>Export JSON</button><label class="music-import">Import JSON<input name="playlistImport" type="file" accept="application/json,.json"></label></div><div data-music-playlist></div><p>Playlists stay on this device. JSON contains song information, without keys or audio. Platform playlist synchronization is not included yet.</p></section><p class="music-page-status" role="status"></p></section>`;
       window.IFMusicConnections.bind(root);

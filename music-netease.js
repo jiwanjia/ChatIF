@@ -44,24 +44,34 @@
       return btoa(String.fromCharCode(...new Uint8Array(signature)));
     } catch { throw Error('Could not sign. Check your NetEase PKCS#8 private key.'); }
   }
-  const deviceFields = ['deviceType','os','appVer','channel','model','brand','osVer'];
+  const deviceFields = ['deviceType','os','appVer','netStatus','channel','model','brand','osVer'];
+  // Documented OpenAPI public device values; appVer and model come from the real build/device.
+  const publicDevice = {deviceType:'openapi', os:'openapi', appVer:'0.0.0', netStatus:'4g',
+    channel:'iotapitest', model:'browser', brand:'iotapitest', osVer:'8.1.0'};
+  function versionNumber(value) {
+    const parts = String(value || '').split('.').slice(0, 4).map(part => {
+      const number = parseInt(part, 10);
+      return String(Number.isFinite(number) ? number : 0);
+    });
+    while (parts.length < 3) parts.push('0');
+    return parts.join('.');
+  }
   function automaticDevice() {
+    let native = {};
     if (window.IFAndroidMusic?.device) {
       try {
-        const native = JSON.parse(window.IFAndroidMusic.device());
-        if (native && typeof native === 'object' && !Array.isArray(native) && Object.keys(native).length) return native;
-      } catch { /* Fall back to explicit browser metadata when the bridge cannot describe the device. */ }
+        const value = JSON.parse(window.IFAndroidMusic.device());
+        if (value && typeof value === 'object' && !Array.isArray(value)) native = value;
+      } catch { /* The documented public values below do not depend on the bridge. */ }
     }
-    const navigatorInfo = window.navigator || {};
-    const platform = navigatorInfo.userAgentData?.platform || navigatorInfo.platform || 'browser';
-    return {deviceType:'web', os:String(platform).toLowerCase(), appVer:'source-preview', channel:'if',
-      model:String(platform), brand:navigatorInfo.vendor || 'browser', osVer:'browser'};
+    return {...publicDevice, appVer:versionNumber(native.appVer),
+      model:String(native.model || 'browser').trim().slice(0, 100) || 'browser'};
   }
   function device(saved) {
     const automatic = automaticDevice();
     const value = {};
     for (const name of deviceFields) {
-      const field = String(saved?.[name] || automatic[name] || '').trim();
+      const field = String(automatic[name] || '').trim();
       if (!field || field.length > 100) throw Error('IF could not create valid NetEase device information.');
       value[name] = field;
     }

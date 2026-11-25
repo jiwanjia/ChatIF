@@ -13,6 +13,21 @@ Yueyue's real request returned `2510` with `缺少device参数`, so this correct
 
 Later browser-error diagnosis and host-specific messaging are scoped in `2026-11-25-light-feedback-fixes.md`; no proxy, APK or live authenticated test is authorized by that work.
 
+### Public device contract correction · 2026-11-26
+
+The live 0.8.1 APK returned `400 · 公共参数校验失败，请检查os/channel/brand等是否符合约定`, proving that self-described device values are rejected. Official sources checked:
+
+- 《IOT端公共参数》: `channel`, `os`, `brand` and `deviceType` are assigned by NetEase; `appVer` must be dot-separated numeric segments; `clientIp` and `netStatus` are listed as required.
+- 《新版IOT端公共参数》request example (docId `6d76f387e72e43818fd716c93eb521b8`): `{"deviceType":"openapi","os":"openapi","appVer":"0.1","netStatus":"4g","channel":"iotapitest","model":"kys","deviceId":"357","brand":"iotapitest","osVer":"8.1.0","clientIp":"192.168.0.1"}`.
+- Client-type API `/api/growth/external/stateless/openplatform/app/client/type/get` returns the app categories (`MOBILE`, `ANDRCAR`, …).
+
+Adopted the documented example values verbatim for the assigned fields (`deviceType`/`os` = `openapi`, `channel`/`brand` = `iotapitest`, `netStatus` = `4g`, `osVer` = `8.1.0`), kept the real installation `appVer` as three numeric segments (e.g. `0.8.2`), kept the real device model and the stable installation `deviceId`. No public `clientIp` is invented. Device metadata saved by older builds no longer overrides the contract values; only `deviceId` (and an already-saved `clientIp`) survive.
+
+- `node --test music.test.cjs`: 19 passed with the documented-device assertions.
+- The Music page main control now uses hand-drawn SVG icons (play/pause/stop) with dynamic accessibility labels; no text toggling.
+- Authorized Personal package **0.8.2-test / code 34**: 16,056,510 bytes, SHA256 `81c85922dc5a90041b05df76ccf80221d10a0cfbcc7f9bd82297509d613f150f`, `verify-apk.py personal` passed all 159 runtime assets, apksigner v2 verified, same certificate as 0.7.22; local artifact only.
+- Not verified: whether the provider now accepts the request on Yueyue's phone; real account authorization; browser visual check of the icon change (syntax and directed tests only).
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.
