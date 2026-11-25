@@ -9,8 +9,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-30'
-apk = root / f'.tmp/android/IF-0.7.20-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-31'
+apk = root / f'.tmp/android/IF-0.7.21-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:

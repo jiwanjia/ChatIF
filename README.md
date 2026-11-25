@@ -2,17 +2,19 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Saved connections and NetEase check · newer source preview
+## Saved connections and NetEase check · Personal 0.7.21
+
+Latest authorized **Personal** test APK: **0.7.21-test / code 31**, [download](.tmp/android/IF-0.7.21-personal-test.apk). Includes the three connection corrections below and the previous Personal features. Package/signature and all runtime assets are verified before delivery; install over the existing Personal app without uninstalling or clearing its data. General was not rebuilt. [Package evidence](docs/2026-11-25-package-0.7.21.md).
 
 Music credential fields now explicitly show **Saved on this device** or **Not saved** (App secret remains optional), including after reopening/reload. Saved secrets are never filled into the music form; blank inputs retain them. Failed saves preserve the previous credentials and keep the replacement input available for correction.
 
 NetEase anonymous/refresh requests no longer transmit an empty accessToken that was excluded from their signature. An independent check using the official Java verifier's complete transmitted parameter set reproduced the old mismatch and passes with the correction. Error 1402 is identified as a rejected request signature, with the failed operation and bounded, credential-redacted service details instead of a generic quota/permissions guess. Real-account/device acceptance is still unverified; device metadata is not invented or restored as a required form.
 
-API connections has a labelled **Saved connections** section and count, with connection name, URL and default Model / Speech model. Existing inline editing, outside-click collapse and protected deletion are retained and independently rechecked. **Source only: these corrections are not included in the already delivered 0.7.20 APK.** No new package or phone installation. See [scope and evidence](docs/2026-11-25-connection-save-and-netease-check.md).
+API connections has a labelled **Saved connections** section and count, with connection name, URL and default Model / Speech model. Existing inline editing, outside-click collapse and protected deletion are retained and independently rechecked. These corrections are included in Personal 0.7.21, not the earlier 0.7.20 APK. No phone installation or real-account connection validation was performed. See [scope and evidence](docs/2026-11-25-connection-save-and-netease-check.md).
 
 ## Latest feedback · 2026-11-25 source preview
 
-Latest authorized **Personal** test APK: **0.7.20-test / code 30**, [download](.tmp/android/IF-0.7.20-personal-test.apk). Includes music and its native request transport plus the current lightweight feedback changes. General was not rebuilt. Original Personal package/certificate retained; 159 runtime assets verified against source and APK. This supersedes the source-only packaging status below, not the remaining live API/device limitations. [Package evidence](docs/2026-11-25-package-0.7.20.md).
+Previous **Personal** test APK: **0.7.20-test / code 30**, [download](.tmp/android/IF-0.7.20-personal-test.apk). Includes music and its native request transport plus the lightweight feedback changes. General was not rebuilt. Original Personal package/certificate retained; 159 runtime assets verified against source and APK. Superseded by 0.7.21 above; remaining live API/device limitations still apply. [Package evidence](docs/2026-11-25-package-0.7.20.md).
 
 IF-11-25needs items **2, 3, 6, 7 and 8** now have source implementations: Messages keeps Settings theme ink rather than switching to white on dark room backgrounds; stickers use three equal columns with clear art/close-button surfaces and single-line title/description. The existing long-press menu adds Copy of original message text only. Saved API connections expand in place, collapse on a second row click/outside click, and retain save/delete protection.
 
