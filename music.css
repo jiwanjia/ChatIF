@@ -1,4 +1,9 @@
 /* A quiet music library, using IF's existing theme colors. */
+/* Keep every Music label legible: dark ink gets a light halo, light ink a dark one. */
+.phone-home .app-panel[data-app=music] {
+  text-shadow:0 1px 3px rgb(var(--if-theme-ink-shadow-rgb,255 255 255) / .55),
+    0 0 12px rgb(var(--if-theme-ink-shadow-rgb,255 255 255) / .25);
+}
 .music-page { color:rgb(var(--if-ink-rgb,62 86 75)); padding:6px 8px 24px; font-size:12px; }
 .music-page > header small { letter-spacing:2px; font-size:8px; opacity:.65; }
 .panel-content .music-page h2 { font:italic 36px Georgia,serif; margin:8px 0 22px; }

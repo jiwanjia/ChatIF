@@ -63,7 +63,10 @@
       else room.style.setProperty(property, tone(hue, saturation, lightness));
     }
     // Chat keeps the selected theme even when home contrast switches to light ink.
-    room.style.setProperty('--if-theme-ink-rgb', state.color === defaultColor ? '52 79 66' : tone(hue,saturation,.26));
+    const themeInk = state.color === defaultColor ? '52 79 66' : tone(hue,saturation,.26);
+    room.style.setProperty('--if-theme-ink-rgb', themeInk);
+    room.style.setProperty('--if-theme-ink-shadow-rgb',
+      themeInk.split(' ').map(Number).reduce((sum, value, index) => sum + value * [0.299,0.587,0.114][index], 0) < 140 ? '255 255 255' : '16 26 20');
     room.style.setProperty('--if-theme-muted-rgb', state.color === defaultColor ? '129 145 125' : tone(hue,saturation,.43));
     const card = room.querySelector('.companion-card');
     card.dataset.coverLayout = state.layout;

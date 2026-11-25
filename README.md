@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## Playlist editing and home lyrics · Personal 0.8.8
+## Music text halo · Personal 0.8.9
+
+Latest authorized **Personal** test APK: **0.8.9-test / code 41**, [download](.tmp/android/IF-0.8.9-personal-test.apk). Every label on the Music page now carries an automatic halo: when the chosen ink is dark it gets a light shadow, when the ink is light it gets a dark shadow (luminance is computed in `appearance.js` and exposed as `--if-theme-ink-shadow-rgb`). This keeps the page readable on any shared-glass background. Search now defaults to **NetEase Cloud Music** instead of Audius.
+
+20 directed Node tests passed; all 159 runtime assets verified; the APK is 16,057,086 bytes with SHA256 `eb1701958e82f5f81496fce2a54fb1aa31ff283dfeea454c5e3df369d90a40ef`, apksigner v2-verified, same certificate.
+
+## Playlist editing and home lyrics · Personal 0.8.8 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.8-test / code 40**, [download](.tmp/android/IF-0.8.8-personal-test.apk). Local playlists can now be renamed and deleted from the Music page (inline rename field; delete asks for a second confirmation tap). The home "Favorite words" area no longer shows the TLZY line and previews only one quote line while no song is playing; with a song playing it keeps the existing two-line lyric preview.
 
