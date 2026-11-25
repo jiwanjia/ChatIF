@@ -44,10 +44,10 @@
       return btoa(String.fromCharCode(...new Uint8Array(signature)));
     } catch { throw Error('Could not sign. Check your NetEase PKCS#8 private key.'); }
   }
-  const deviceFields = ['deviceType','os','appVer','netStatus','channel','model','brand','osVer'];
-  // Documented OpenAPI public device values; appVer and model come from the real build/device.
-  const publicDevice = {deviceType:'openapi', os:'openapi', appVer:'0.0.0', netStatus:'4g',
-    channel:'iotapitest', model:'browser', brand:'iotapitest', osVer:'8.1.0'};
+  const deviceFields = ['deviceType','os','appVer','netStatus','channel','model','brand','osVer','clientIp'];
+  // Verified against the live guest-authorization endpoint for a CLI app: openapi client + ncmcli brand.
+  const publicDevice = {deviceType:'openapi', os:'ncmcli', appVer:'0.0.0', netStatus:'4g',
+    channel:'ncmcli', model:'browser', brand:'ncmcli', osVer:'8.1.0', clientIp:'192.168.0.1'};
   function versionNumber(value) {
     const parts = String(value || '').split('.').slice(0, 4).map(part => {
       const number = parseInt(part, 10);
@@ -77,7 +77,6 @@
     }
     value.deviceId = String(saved?.deviceId || store().deviceId());
     if (!/^[a-z\d]{1,64}$/i.test(value.deviceId)) throw Error('IF could not create a valid NetEase device ID.');
-    if (saved?.clientIp) value.clientIp = String(saved.clientIp).trim().slice(0,100);
     return value;
   }
   async function request(method, biz, signal, token, retry = true) {

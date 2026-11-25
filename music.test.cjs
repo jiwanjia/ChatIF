@@ -102,14 +102,14 @@ test('NetEase anonymous request signature matches every transmitted parameter in
     assert.equal(verify('RSA-SHA256',Buffer.from(content),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true,'signature must cover the exact transmitted parameters');
     assert.equal(params.has('accessToken'),false,'anonymous requests must not send an empty token');
     const device = JSON.parse(params.get('device'));
-    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','deviceId']);
+    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','clientIp','deviceId']);
     assert.match(device.deviceId,/^[a-f0-9]{32}$/);
-    assert.equal(device.clientIp,undefined);
     assert.equal(device.deviceType,'openapi');
-    assert.equal(device.os,'openapi');
-    assert.equal(device.channel,'iotapitest');
-    assert.equal(device.brand,'iotapitest');
+    assert.equal(device.os,'ncmcli');
+    assert.equal(device.channel,'ncmcli');
+    assert.equal(device.brand,'ncmcli');
     assert.equal(device.netStatus,'4g');
+    assert.equal(device.clientIp,'192.168.0.1');
     devices.push(device);
     return {code:200,data:{accessToken:'fixture-anonymous'}};
   }};
@@ -118,23 +118,24 @@ test('NetEase anonymous request signature matches every transmitted parameter in
   assert.equal(devices[0].deviceId,devices[1].deviceId,'the generated installation ID must remain stable');
 });
 
-test('NetEase uses documented public device values with the real app version, model and stable ID', () => {
+test('NetEase uses the verified public device contract with the real app version, model and stable ID', () => {
   const {w}=fixture();
   w.IFAndroidMusic={device:()=>JSON.stringify({deviceType:'mobile',os:'android',appVer:'0.8.2-test',channel:'if',model:'V Flip',brand:'HONOR',osVer:'15'})};
   const value=JSON.parse(JSON.stringify(w.IFMusicNetEase.device({channel:'stale-channel',deviceId:'ExistingDevice123'})));
-  assert.deepEqual(value,{deviceType:'openapi',os:'openapi',appVer:'0.8.2',netStatus:'4g',channel:'iotapitest',
-    model:'V Flip',brand:'iotapitest',osVer:'8.1.0',deviceId:'ExistingDevice123'});
+  assert.deepEqual(value,{deviceType:'openapi',os:'ncmcli',appVer:'0.8.2',netStatus:'4g',channel:'ncmcli',
+    model:'V Flip',brand:'ncmcli',osVer:'8.1.0',clientIp:'192.168.0.1',deviceId:'ExistingDevice123'});
 });
 
 test('NetEase falls back to explicit browser metadata when the native bridge cannot describe the device', () => {
   const {w}=fixture();
   w.IFAndroidMusic={device:()=>'{}'};
   const value=JSON.parse(JSON.stringify(w.IFMusicNetEase.device()));
-  assert.deepEqual(Object.keys(value),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','deviceId']);
+  assert.deepEqual(Object.keys(value),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','clientIp','deviceId']);
   assert.equal(value.deviceType,'openapi');
+  assert.equal(value.os,'ncmcli');
   assert.equal(value.appVer,'0.0.0');
   assert.equal(value.model,'browser');
-  assert.equal(value.clientIp,undefined);
+  assert.equal(value.clientIp,'192.168.0.1');
 });
 
 test('official NetEase protocol uses POST, encodes values once and handles renewal/preview/authorization', async () => {
@@ -146,8 +147,8 @@ test('official NetEase protocol uses POST, encodes values once and handles renew
   let searchCalls=0;
   w.IFMusicNetwork={async request(url,options) {
     const params=new URLSearchParams(options.body); calls.push({url,params});
-    assert.deepEqual(JSON.parse(params.get('device')),{deviceType:'openapi',os:'openapi',appVer:'0.0.0',netStatus:'4g',
-      channel:'iotapitest',model:'browser',brand:'iotapitest',osVer:'8.1.0',deviceId:'fixed'});
+    assert.deepEqual(JSON.parse(params.get('device')),{deviceType:'openapi',os:'ncmcli',appVer:'0.0.0',netStatus:'4g',
+      channel:'ncmcli',model:'browser',brand:'ncmcli',osVer:'8.1.0',clientIp:'192.168.0.1',deviceId:'fixed'});
     assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
     const biz=JSON.parse(params.get('bizContent'));
     if (url.endsWith('/anonymous')) return {code:200,data:{accessToken:'anonymous'}};
@@ -220,8 +221,9 @@ test('NetEase automatically sends complete device JSON and surfaces provider rej
   w.IFMusicNetwork={async request(url,options) {
     const params=new URLSearchParams(options.body);
     const device=JSON.parse(params.get('device'));
-    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','deviceId']);
-    assert.doesNotMatch(options.body,/undefined|clientIp/);
+    assert.deepEqual(Object.keys(device),['deviceType','os','appVer','netStatus','channel','model','brand','osVer','clientIp','deviceId']);
+    assert.equal(device.os,'ncmcli');
+    assert.doesNotMatch(options.body,/undefined/);
     assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
     return {code,data:url.endsWith('/anonymous') ? {accessToken:'fixture-anon'} : null};
   }};
@@ -277,7 +279,7 @@ test('music forms hydrate saved inputs and never clear them on save', () => {
   assert.equal(fields.appSecret.value,'updated-secret');
   assert.equal(status.textContent,'Saved on this device.');
   assert.deepEqual(Object.keys(w.IFMusicStore.read().connections.netease.device),
-    ['deviceType','os','appVer','netStatus','channel','model','brand','osVer','deviceId']);
+    ['deviceType','os','appVer','netStatus','channel','model','brand','osVer','clientIp','deviceId']);
   fields.privateKey.value='';
   w.IFMusicConnections.bind(container);
   assert.equal(fields.privateKey.value,'saved-private');

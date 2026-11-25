@@ -28,6 +28,17 @@ Adopted the documented example values verbatim for the assigned fields (`deviceT
 - Authorized Personal package **0.8.2-test / code 34**: 16,056,510 bytes, SHA256 `81c85922dc5a90041b05df76ccf80221d10a0cfbcc7f9bd82297509d613f150f`, `verify-apk.py personal` passed all 159 runtime assets, apksigner v2 verified, same certificate as 0.7.22; local artifact only.
 - Not verified: whether the provider now accepts the request on Yueyue's phone; real account authorization; browser visual check of the icon change (syntax and directed tests only).
 
+### Verified device contract · 2026-11-26
+
+After Yueyue approved probe requests, the NetEase device JSON was tested directly against the live guest-authorization endpoint using the account's own AppID and private key (credentials stayed in the process environment; never written to disk, files or logs).
+
+- Errors narrowed the contract: generic `400 公共参数校验失败，请检查os/channel/brand等` (wrong os/channel/brand), `2511 缺少clientIp` (device accepted, clientIp missing), `400 not supported brand type or client` (brand value unsupported).
+- Successful **code 200** guest authorization was obtained with: `deviceType:"openapi"`, `os:"ncmcli"`, `channel:"ncmcli"`, `brand:"ncmcli"`, `clientIp:"192.168.0.1"`, `appVer` as numeric segments, `netStatus:"4g"`, `osVer:"8.1.0"`, the real model and a stable installation `deviceId`.
+- The account's app is type `CLI` / platform `ncmcli`; the control centre exposes no assignable device values, and the official personal-access FAQ states that personal applications are expected to use ncm-cli.
+- Probe usage stayed within the app quota (16 → about 40 of 5000). No tokens, keys or AppSecret were logged.
+- Packaged as Personal **0.8.3-test / code 35** with the verified contract; 19 directed tests pass; `verify-apk.py` passed all 159 runtime assets; APK 16,056,502 bytes, SHA256 `740bf433391c14d33978eb1e72dae78822172e432190adf7243ca9e4d784e040`, apksigner v2-verified, same certificate.
+- Remaining: phone installation, the full account-authorization flow on the phone, and a visual check of the new SVG control on device.
+
 ### Verification and package · 2026-11-26
 
 Automatic device delivery is complete. `MusicTransport.device()` reports the installed version plus Android build model/brand/OS release; the web adapter uses explicit web/source-preview metadata when the bridge is absent, throws, or returns no usable fields (empty objects fall back rather than failing the save). Every request signs the exact transmitted `device` value, and the installation `deviceId` is generated once and persisted.

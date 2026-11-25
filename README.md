@@ -2,7 +2,13 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## NetEase public device contract · Personal 0.8.2
+## Verified NetEase device contract · Personal 0.8.3
+
+Latest authorized **Personal** test APK: **0.8.3-test / code 35**, [download](.tmp/android/IF-0.8.3-personal-test.apk). The device contract is now **verified live**, not guessed: the same guest-authorization request that previously returned `400 公共参数校验失败` / `2511 缺少clientIp` now returns **code 200** with `deviceType:"openapi"`, `os`/`channel`/`brand` = `ncmcli`, `clientIp:"192.168.0.1"`, the real installation version as numeric segments, the real device model, the documented `osVer:"8.1.0"` and a stable installation `deviceId`. The `ncmcli` brand matches this account's CLI app type. Probe usage stayed inside the app's quota.
+
+19 directed Node tests passed. The offline Personal build succeeded; `verify-apk.py` passed all 159 runtime assets byte-for-byte against source; the APK is 16,056,502 bytes with SHA256 `740bf433391c14d33978eb1e72dae78822172e432190adf7243ca9e4d784e040`, apksigner v2-verified, same certificate as earlier packages. Phone installation and the full account-authorization flow remain untested.
+
+## NetEase public device contract · Personal 0.8.2 (superseded)
 
 Latest authorized **Personal** test APK: **0.8.2-test / code 34**, [download](.tmp/android/IF-0.8.2-personal-test.apk). The phone's live request returned `400 · 公共参数校验失败，请检查os/channel/brand等是否符合约定`, so the previous invented values (`os:"android"`, `channel:"if"`, `brand:"honor"`, `appVer:"0.8.1-test"`) were replaced with the documented public device values from the official 《新版IOT端公共参数》request example: `deviceType`/`os` = `openapi`, `channel`/`brand` = `iotapitest`, `netStatus` = `4g`, `osVer` = `8.1.0`. IF keeps the real installation version as three numeric segments (e.g. `0.8.2`), keeps the real device model, preserves the stable installation `deviceId`, and does not invent a public `clientIp`. Stale device values saved by older builds are ignored.
 
