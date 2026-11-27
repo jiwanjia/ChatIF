@@ -1,4 +1,4 @@
-为無相内部的世界设定入口试画细线绕共同中点旋转的 SVG 图标，并交付独立视觉预览。
+为無相内部试画图标并交付独立预览：保留已认可的旋线圆环给人设区，新增从中心向外发散的直线图标给世界设定区。
 
 ## Scope
 
@@ -9,6 +9,12 @@
 - 仅精确提交本轮素材与计划；现有 docs/chatdiscribtion.txt 保留。
 
 ## Verification
+
+## Authorized revision
+
+月月认可原旋线圆环并指定给人设区；世界设定区改为类似放射花形的直线，从共同中心向外发散。新增 assets/icons/world-setting-rays.svg，不改原圆环几何；更新来源说明与 .tmp 独立预览，检查小尺寸和明暗底色。仅图标素材，不接功能或打包。
+
+修订验证：复用 RPphone-IF 浏览器窗口，.tmp/world-setting-rays-preview.html 并排展示两个图标；已查看 860×660 截图 .tmp/world-setting-rays-preview.png，24/32/48px 明暗底均可见。直线版24道射线共用中心，原圆环几何保持。预览仍待月月反馈。
 
 SVG 已在现有 Playwright CLI 的 RPphone-IF 单窗口渲染，并检查 .tmp/world-setting-preview.png：18 道椭圆形成留空圆环，24/32/48px 明暗底均显示正常；24px 呈密集纹样。仅 favicon.ico 缺失 404，无图标加载错误。
 
