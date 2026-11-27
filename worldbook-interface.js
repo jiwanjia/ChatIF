@@ -70,7 +70,7 @@
     if (!container) return;
     const store = window.IFWorldbooks;
     const dispatch = (method,data) => {
-      if (method === 'read') return {version:1,books:store.list(),legacy:store.legacy(),companions:window.IFContactsStore.list().map(profile => ({id:profile.id,name:profile.name,avatar:profile.avatar?.startsWith('data:image/') ? profile.avatar : ''}))};
+      if (method === 'read') return {version:1,books:store.list(),legacy:store.legacy().filter(book => book.id !== 'legacy-global'),companions:window.IFContactsStore.list().map(profile => ({id:profile.id,name:profile.name,avatar:profile.avatar?.startsWith('data:image/') ? profile.avatar : ''}))};
       if (method === 'saveBook') { const book = store.save(data); onChange(book.id); return book; }
       if (method === 'saveLegacy') {
         if (typeof data?.id !== 'string' || typeof data.text !== 'string' || data.text.length > 20000) throw Error('Invalid existing prompt.');

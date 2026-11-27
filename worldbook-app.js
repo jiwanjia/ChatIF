@@ -10,7 +10,7 @@
   function status(text) { const node = root?.querySelector('.worldbook-status'); if (node) node.textContent = text; }
   function newEntry() { return {id:crypto.randomUUID(),title:'New setting',content:'',enabled:true,mode:'always',keys:[],secondary:[],logic:0,order:100,scanDepth:2,issues:[]}; }
   function books() {
-    const values = new Map([...store().list(),...store().legacy()].map(book => [book.id,book]));
+    const values = new Map([...store().list(),...store().legacy().filter(book => book.id !== 'legacy-global')].map(book => [book.id,book]));
     for (const [id,value] of drafts) values.set(id,value.book);
     return [...values.values()].filter(book => book.kind === kind);
   }
@@ -28,7 +28,7 @@
     if (draft.legacy) draft.text = data.get('legacyText');
     else {
       Object.assign(draft,{name:data.get('bookName'),enabled:data.has('bookEnabled'),scope:data.get('bookScope')});
-      const lines = name => String(data.get(name) || '').split('\n').map(key => key.trim()).filter(Boolean);
+      const lines = name => [...new Set([String(data.get(name) || ''),String(data.get(name+'Draft') || '')].join('\n').split('\n').map(key => key.trim()).filter(Boolean))];
       Object.assign(draft.entries[entryIndex],{title:data.get('entryTitle'),content:data.get('entryContent'),mode:data.get('entryMode'),enabled:data.has('entryEnabled'),
         keys:lines('entryKeys'),secondary:lines('entrySecondary'),logic:Number(data.get('entryLogic')),order:Number(data.get('entryOrder')),scanDepth:Number(data.get('entryDepth')),
         caseSensitive:data.has('entryCase'),wholeWords:data.has('entryWhole')});
@@ -37,17 +37,20 @@
     drafts.set(draft.id,{book:draft,entryIndex});
   }
   function actions() {
-    return `<div class="worldbook-actions"><button type="button" data-world-new>＋ ${kind === 'world' ? 'New world' : 'New prompt'}</button><label class="worldbook-upload">Import settings<input type="file" name="worldImport" accept="application/json,.json" aria-label="Import settings JSON"></label><button type="button" data-world-export-library>Export library</button></div>`;
+    const icon = window.IFActionIcons.render;
+    return `<div class="worldbook-actions" role="toolbar" aria-label="Prompt library actions"><button type="button" data-world-new aria-label="${kind === 'world' ? 'New world' : 'New prompt'}" title="${kind === 'world' ? 'New world' : 'New prompt'}">${icon('pencil')}</button><label class="worldbook-upload" title="Import settings">${icon('import')}<input type="file" name="worldImport" accept="application/json,.json" aria-label="Import settings JSON"></label><details class="worldbook-export-menu"><summary aria-label="Export settings" title="Export settings">${icon('export')}</summary><div><button type="button" data-world-export-library>Export library</button>${draft && !draft.legacy ? '<button type="button" data-world-export>Export this book</button>' : ''}</div></details></div>`;
   }
   function render() {
     if (!root) return;
     const scrollTop = root.querySelector('.contacts-scroll')?.scrollTop || 0;
+    const openPanels = new Set([...root.querySelectorAll('.worldbook-advanced[open]')].map(panel => panel.querySelector('summary').textContent));
     window.IFWorldbookInterface.unmount();
     const custom = window.IFWorldbookInterface.active();
     if (!custom && !draft) open(selected[kind] || books()[0]?.id);
     const library = books();
-    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${actions()}${kind === 'world' ? view().wheel(library,draft?.id) : view().bookList(library,draft?.id)}${draft ? view().editor(draft,entryIndex) : '<p class="worldbook-empty">Create a prompt or import settings to begin.</p>'}`;
-    root.innerHTML = `<section class="worldbook-shell contacts-shell"><header class="worldbook-heading"><span>無相</span><div>${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
+    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) : view().bookList(library,draft?.id)}${draft ? view().editor(draft,entryIndex) : '<p class="worldbook-empty">Create a prompt or import settings to begin.</p>'}`;
+    root.innerHTML = `<section class="worldbook-shell contacts-shell"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
+    root.querySelectorAll('.worldbook-advanced').forEach(panel => {panel.open = openPanels.has(panel.querySelector('summary').textContent);});
     root.querySelector('.contacts-scroll').scrollTop = scrollTop;
     window.IFWorldbookInterface.mount(root,status,id => {
       drafts.delete(id); if (draft?.id === id) draft = undefined;
@@ -66,6 +69,14 @@
   function click(event) {
     const button = event.target.closest('button,[data-world-id]');
     if (!button || button.type === 'submit') return;
+    if (button.dataset.worldChoice) {
+      const select = button.closest('.worldbook-select'), input = select.querySelector('input');
+      input.value = button.dataset.value; input.dispatchEvent(new Event('change',{bubbles:true}));
+      root.querySelector(`[name="${button.dataset.worldChoice}"]`)?.closest('.worldbook-select')?.querySelector('summary').focus();
+      return;
+    }
+    const exportMenu = button.closest('.worldbook-export-menu');
+    if (exportMenu) exportMenu.open = false;
     try {
       capture();
       if (button.hasAttribute('data-interface-toggle')) {
@@ -78,7 +89,10 @@
         if (window.IFWorldbookInterface.action(button.dataset.interfaceAction,root)) render();
         return;
       }
-      if (button.dataset.worldKind) { kind = button.dataset.worldKind; open(selected[kind] || books()[0]?.id); }
+      if (button.dataset.keyName) {
+        draft.entries[entryIndex][button.dataset.keyName === 'entryKeys' ? 'keys' : 'secondary'].splice(Number(button.dataset.keyIndex),1);
+      } else if (button.dataset.keyAdd) { /* capture includes the last editable keyword bubble. */ }
+      else if (button.dataset.worldKind) { kind = button.dataset.worldKind; open(selected[kind] || books()[0]?.id); }
       else if (button.hasAttribute('data-world-new')) {
         draft = {id:crypto.randomUUID(),name:kind === 'world' ? 'New world' : 'New prompt',kind,scope:'selected',contactIds:[],enabled:true,entries:[newEntry()]};
         entryIndex = 0; selected[kind] = draft.id; drafts.set(draft.id,{book:draft,entryIndex});
@@ -94,6 +108,7 @@
       else return;
       if (draft) drafts.set(draft.id,{book:draft,entryIndex});
       render();
+      if (button.dataset.keyAdd) root.querySelector(`[name="${button.dataset.keyAdd}Draft"]`)?.focus();
     } catch (error) { status(error.message); }
   }
   async function change(event) {
@@ -143,7 +158,11 @@
     unmount(); root = container; binding = new AbortController(); render();
     for (const [name,handler] of [['click',click],['change',change],['submit',submit]]) root.addEventListener(name,handler,{signal:binding.signal});
     root.addEventListener('wuxiang-default',render,{signal:binding.signal});
+    document.addEventListener('click',event => {
+      root?.querySelectorAll('.worldbook-select[open],.worldbook-export-menu[open]').forEach(menu => {if (!menu.contains(event.target)) menu.open = false;});
+    },{signal:binding.signal});
     root.addEventListener('keydown',event => {
+      window.IFWorldbookControls.keydown(event);
       if (event.target.matches('.worldbook-ray') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.dispatchEvent(new MouseEvent('click',{bubbles:true})); }
     },{signal:binding.signal});
   }

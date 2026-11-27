@@ -12,7 +12,7 @@
     return `<span class="contacts-avatar ${className}" aria-hidden="true">${contact.avatar ? `<img src="${escape(contact.avatar)}" alt="">` : contact.name ? escape(Array.from(contact.name)[0]) : glyph('person')}</span>`;
   }
   function list(contacts) {
-    return `<section class="contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">YOUR LITTLE CIRCLE</p><h2>Contacts<span>.</span></h2></div><div class="contacts-tools">${button('new', 'New contact', 'plus')}</div></header>
+    return `<section class="contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">YOUR LITTLE CIRCLE</p><h2>Contacts<span>.</span></h2></div><div class="contacts-tools">${button('global', 'Global prompt', 'tune')}${button('new', 'New contact', 'plus')}</div></header>
       <div class="contacts-scroll"><p class="contacts-intro">A familiar name.<br><i>A world of their own.</i></p>
       <label class="contacts-search">${glyph('search')}<input type="search" placeholder="Find someone" aria-label="Search your contacts"></label>
       ${window.IFConversationFiles.markup()}

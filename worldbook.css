@@ -81,3 +81,55 @@
 [data-shared-glass=true][data-glass-ink=light] .worldbook-shell,
 [data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .worldbook-shell { text-shadow:0 1px 4px #10231980; }
 @media (max-width:350px) { .worldbook-shell .contacts-scroll { padding-inline:16px; } .worldbook-actions { gap:5px 12px; } .worldbook-shell .worldbook-wheel svg { max-height:230px; } }
+
+/* Shared file/pencil glyphs sit in one quiet, reachable top-right toolbar. */
+.worldbook-heading > div { align-items:center; gap:12px; }
+.worldbook-heading .worldbook-actions { gap:9px; margin:0; }
+.worldbook-actions > :last-child { margin-left:0; }
+.worldbook-heading .worldbook-actions :is(button,summary,.worldbook-upload) { display:grid; place-items:center; width:30px; height:32px; padding:5px; opacity:.9; box-sizing:border-box; cursor:pointer; }
+.worldbook-actions svg,.worldbook-wheel-empty svg { width:18px; height:18px; }
+.worldbook-export-menu { position:relative; }
+.worldbook-export-menu > summary { list-style:none; }
+.worldbook-export-menu > summary::-webkit-details-marker,.worldbook-select > summary::-webkit-details-marker { display:none; }
+.worldbook-export-menu > div { position:absolute; top:100%; right:0; min-width:160px; padding:6px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .15); border-radius:12px; background:rgb(var(--if-panel-rgb,246 246 239)); box-shadow:0 12px 24px #10231916; z-index:20; }
+.worldbook-heading .worldbook-export-menu > div button { display:block; width:100%; height:auto; text-align:left; padding:10px 12px; border-radius:8px; }
+.worldbook-export-menu button:hover { background:rgb(var(--if-soft-rgb,212 223 206) / .5); }
+.worldbook-wheel-empty button { display:flex; align-items:center; gap:8px; }
+/* The same paper grid as Notes, retained under shared glass. */
+.worldbook-shell .worldbook-content,.worldbook-shell .worldbook-chip-field { background-image:var(--notes-grid)!important; background-size:18px 18px!important; }
+.worldbook-chip-field { min-height:106px; padding:13px 11px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .12); border-radius:8px; }
+.worldbook-chips { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px 10px; }
+.worldbook-chip { display:inline-flex; position:relative; align-items:center; max-width:100%; padding:6px 16px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .13); border-radius:18px; background:rgb(var(--if-panel-rgb,246 246 239) / .9); font-size:11px; line-height:1.6; }
+.worldbook-chip > span { overflow-wrap:anywhere; min-width:0; }
+.worldbook-chip > button { position:absolute; top:-5px; right:-4px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .2); border-radius:50%; width:16px; height:16px; padding:0; background:rgb(var(--if-panel-rgb,246 246 239)); color:inherit; font:12px/1 system-ui,sans-serif; }
+.worldbook-chip-new { display:flex; align-items:center; border:1px dashed rgb(var(--if-ink-rgb,64 92 80) / .3); border-radius:18px; padding:2px 6px 2px 11px; max-width:100%; background:rgb(var(--if-panel-rgb,246 246 239) / .6); }
+.worldbook-shell .worldbook-chip-new input { width:98px; min-width:30px; border:0; padding:5px 0; background:none!important; font-size:11px; }
+.worldbook-chip-new > button { display:grid; place-items:center; border:0; padding:4px; background:none; color:inherit; }
+.worldbook-chip-new svg { width:15px; height:15px; }
+/* Native select values stay as hidden named inputs; visible menus are app-styled. */
+.worldbook-select { position:relative; width:100%; margin-top:4px; }
+.worldbook-select > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; padding:11px 12px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .17); border-radius:10px; background:rgb(var(--if-panel-rgb,246 246 239) / .55); cursor:pointer; font-size:12px; }
+.worldbook-select > summary > span { min-width:0; overflow-wrap:anywhere; }
+.worldbook-select > summary svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.2; transition:transform .15s; }
+.worldbook-select[open] > summary svg { transform:rotate(180deg); }
+.worldbook-select > [role=listbox] { position:absolute; top:calc(100% + 5px); left:0; right:0; max-height:210px; overflow:auto; padding:5px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .15); border-radius:11px; background:rgb(var(--if-panel-rgb,246 246 239)); box-shadow:0 10px 25px #10231918; z-index:15; }
+.worldbook-select [role=option] { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:10px 9px; border:0; border-radius:7px; background:none; color:inherit; text-align:left; font-size:11px; overflow-wrap:anywhere; }
+.worldbook-select [role=option][aria-selected=true],.worldbook-select [role=option]:is(:hover,:focus-visible) { background:rgb(var(--if-soft-rgb,212 223 206) / .55); }
+.worldbook-select > summary:focus-visible,.worldbook-export-menu > summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+
+/* Paper-filled controls keep theme ink even when room glass switches to light text. */
+.worldbook-select,.worldbook-chip,.worldbook-chip-new,.worldbook-export-menu > div { --if-ink-rgb:var(--if-theme-ink-rgb,64 92 80); color:rgb(var(--if-ink-rgb)); text-shadow:none; }
+
+/* A filled save action must not inherit the room's light-on-glass text. */
+.worldbook-shell .worldbook-save { background:rgb(var(--if-panel-rgb,246 246 239)); color:rgb(var(--if-theme-ink-rgb,52 79 66)); text-shadow:none; }
+/* Theme-colored grid is visible on both light paper and a dark glass backdrop. */
+.worldbook-shell { --worldbook-grid:linear-gradient(rgb(var(--if-ink-rgb,64 92 80) / .22) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--if-ink-rgb,64 92 80) / .22) 1px,transparent 1px); }
+.phone-home .worldbook-shell :is(.worldbook-content,.worldbook-chip-field) { background-image:var(--worldbook-grid)!important; background-size:18px 18px!important; box-shadow:none; }
+/* Keep the keyword bubble, not a second rectangular input inside it. */
+.little-room .phone-home .worldbook-shell .worldbook-chip-new input { border:0; border-radius:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; background:none!important; color:inherit; }
+.worldbook-chip-new input::placeholder { color:inherit; opacity:.65; }
+.worldbook-chip-new input:focus-visible { outline:0; }
+.worldbook-chip-new:focus-within { outline:1px solid currentColor; outline-offset:2px; }
+/* Numeric settings stay directly editable without native stepper chrome. */
+.little-room .phone-home .worldbook-shell input[type=number] { border:0; box-shadow:none; background:none!important; backdrop-filter:none; -webkit-backdrop-filter:none; appearance:textfield; -moz-appearance:textfield; }
+.worldbook-shell input[type=number]::-webkit-inner-spin-button,.worldbook-shell input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }

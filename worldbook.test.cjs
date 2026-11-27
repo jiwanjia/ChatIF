@@ -38,6 +38,31 @@ test('scopes isolate contacts and single-companion books reject a second contact
 });
 
 
+test('default Wuxiang controls escape content, keep named values and share action glyphs', () => {
+  const {w} = fixture();
+  const context = vm.createContext({window:w});
+  for (const name of ['contacts-view','action-icons','worldbook-controls','worldbook-view']) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  const controls = w.IFWorldbookControls;
+  const menu = controls.dropdown('bookScope','Who can use this?',[['global','Global'],['selected','Local <selected>']],'selected');
+  assert.doesNotMatch(menu,/<select[ >]/);
+  assert.match(menu,/type="hidden" name="bookScope" value="selected"/);
+  assert.match(menu,/role="option" aria-selected="true"/);
+  assert.match(menu,/Local &lt;selected&gt;/);
+  const chips = controls.keywords('entryKeys','Keywords',['moon','forest & rain']);
+  assert.equal((chips.match(/class="worldbook-chip"/g) || []).length,2);
+  assert.match(chips,/Remove keyword forest &amp; rain/);
+  assert.match(chips,/name="entryKeysDraft"/);
+  assert.ok(chips.includes(w.IFActionIcons.render('pencil')));
+  const empty = w.IFWorldbookView.wheel([],null);
+  assert.ok(empty.includes(w.IFActionIcons.render('pencil')));
+  assert.doesNotMatch(empty,/\$\{/);
+  w.IFConversationFiles = {markup:() => ''};
+  assert.equal((w.IFContactsView.list([]).match(/data-contact-action="global"/g) || []).length,1);
+  w.IFContactsStore.saveGlobal('Original global');
+  assert.match(w.IFContactsView.global(w.IFContactsStore.global()),/>Original global<\/textarea>/);
+});
+
+
 test('custom interface validates packages, preserves failed source and exposes only prompt data', () => {
   const {w,values,block} = fixture();
   w.IFContactsView = {escape:value => String(value)};
@@ -59,6 +84,8 @@ test('custom interface validates packages, preserves failed source and exposes o
   w.IFContactsStore.save({name:'A',prompt:'identity',avatar:'https://example.invalid/avatar',secret:'not exposed'});
   api.mount({querySelector:() => ({})},() => {},() => {},() => 'export');
   const snapshot = dispatch('read');
+  assert.ok(!snapshot.legacy.some(book => book.id === 'legacy-global'));
+  assert.ok(w.IFWorldbooks.legacy().some(book => book.id === 'legacy-global'));
   assert.deepEqual(Object.keys(snapshot.companions[0]).sort(),['avatar','id','name']);
   assert.equal(snapshot.companions[0].avatar,'');
   assert.throws(() => dispatch('credentials'),/not available/);

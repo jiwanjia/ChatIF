@@ -9,8 +9,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-46'
-apk = root / f'.tmp/android/IF-0.8.14-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-47'
+apk = root / f'.tmp/android/IF-0.8.15-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -44,6 +44,13 @@ with zipfile.ZipFile(apk) as package:
                  'music-player.js', 'music-connections.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
         assert name in actual, f'Missing music asset: {name}'
     dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
+    for name in ('action-icons.js', 'worldbook-controls.js', 'worldbook-app.js', 'worldbook-view.js',
+                 'worldbook-interface.js', 'worldbook-interface-frame.js', 'worldbook.css',
+                 'assets/icons/wuxiang.svg', 'assets/icons/world-setting-rays.svg',
+                 'examples/wuxiang-interface.html'):
+        assert name in actual, f'Missing Wuxiang runtime asset: {name}'
+    for marker in (b'Lcom/yueyue/ifphone/WuxiangInterface;', b'IFAndroidWuxiang', b'IFWuxiangPage'):
+        assert any(marker in dex for dex in dex_files), f'Missing native Wuxiang bridge: {marker.decode()}'
     for marker in (b'Lcom/yueyue/ifphone/MusicTransport;', b'IFAndroidMusic', b'IFMusicNativeResult'):
         assert any(marker in dex for dex in dex_files), f'Missing native music bridge: {marker.decode()}'
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
