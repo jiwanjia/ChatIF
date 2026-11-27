@@ -1,5 +1,9 @@
 # IF app icon sources
 
+## World setting
+
+- `world-setting.svg`: IF-original world-setting module icon study, based on Yueyue's rotating-lines concept. Eighteen elliptical outlines share a center. Transparent background; distinct from the 無相 app icon. Not yet connected to runtime UI.
+
 ## Music
 
 - `apple-music.png`: Apple Music app icon from the official [Share music guide](https://support.apple.com/en-ca/guide/iphone/iphe5a418a82/ios), image source https://ipcdn-web.apple.com/assets/v2/web/99b0421e-0690-44a7-88db-5b3bab73112d . Same prototype artwork boundary as the existing Apple app icons; the icon does not identify IF's music providers as Apple Music.
