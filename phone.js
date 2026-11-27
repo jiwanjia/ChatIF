@@ -82,10 +82,12 @@ const previews = {
   tools: '',
   notes: '',
   music: '',
+  worldbook: '',
   tomatoclock: ''
 };
 
 function openApp(button) {
+  window.IFWorldbookApp.unmount();
   window.IFMusicApp.unmount();
   window.IFAPISettings.unmount();
   window.IFOurProfiles.leave();
@@ -103,7 +105,7 @@ function openApp(button) {
   panelContent.innerHTML = previews[button.dataset.app];
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
-  const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether', files: 'Files', tomatoclock: 'Tomato Clock', tools: 'Tools', notes: 'Notes', music:'Music' };
+  const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether', files: 'Files', tomatoclock: 'Tomato Clock', tools: 'Tools', notes: 'Notes', music:'Music', worldbook:'無相' };
   backButton.textContent = titles[button.dataset.app] ? '‹ Home' : '‹ 主屏';
   appPanel.querySelector('.panel-header > span').textContent = titles[button.dataset.app] || '界面预览';
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
@@ -112,6 +114,7 @@ function openApp(button) {
   if (button.dataset.app === 'files') window.IFFiles.mount(panelContent);
   if (button.dataset.app === 'tools') window.IFToolsApp.mount(panelContent);
   if (button.dataset.app === 'music') window.IFMusicApp.mount(panelContent);
+  if (button.dataset.app === 'worldbook') window.IFWorldbookApp.mount(panelContent);
   if (button.dataset.app === 'notes') window.IFNotebook.mount(panelContent, source => {
     openApp(document.querySelector('[data-app=messages]'));
     window.IFMessages.mount(panelContent, source.conversationId, {messageId: source.messageId, openContacts: () => openApp(document.querySelector('[data-app=contacts]'))});
@@ -127,6 +130,7 @@ function openApp(button) {
 }
 
 function closeApp() {
+  window.IFWorldbookApp.unmount();
   window.IFMusicApp.unmount();
   window.IFAPISettings.unmount();
   window.IFNotebook.unmount();

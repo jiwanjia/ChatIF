@@ -128,6 +128,7 @@
             : turn ? 'Check tool-calling support, or turn off Companion stickers in the sticker panel.' : 'Check the API type, base URL and model.';
           throw Error(`API request failed (HTTP ${response.status}). ${reason}`);
         }
+        if (options.currentMessageId) window.IFWorldbookRuntime?.sent(profile.id);
         let data;
         data = window.IFChatStream ? await window.IFChatStream.read(response, profile.provider, update => {
           guardText(update.text);

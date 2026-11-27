@@ -284,7 +284,8 @@
       const showStatus = text => { if (controller.signal.aborted) return; outcomes.set(contact.id, {text}); if (root && activeContact === contact.id) updateRequestState(contact); };
       const toolTurn = await window.IFChatTools.createTurn(contact.id, {profile: contact, signal: controller.signal, stickersEnabled: contact.stickerTools !== false});
       const notes = window.IFToolSettings.settings(contact).notebook && window.IFNotebookStore ? await window.IFNotebookStore.overview(contact.id) : '';
-      const prompt = [store.combined(contact), notes].filter(Boolean).join('\n\n');
+      const instructions = window.IFWorldbookRuntime?.build(contact, store.thread(contact.id)).text ?? store.combined(contact);
+      const prompt = [instructions, notes].filter(Boolean).join('\n\n');
       const context = await window.IFSessionMemory.prepare(contact, store.thread(contact.id), prompt, {signal: controller.signal, onStatus: showStatus, overheadTokens: window.IFSessionMemory.estimate(toolTurn.tools) + 2048});
       if (controller.signal.aborted) throw Error('Stopped. You can retry when ready.');
       const currentMessageId = store.thread(contact.id).findLast(message => message.from === 'me')?.id;

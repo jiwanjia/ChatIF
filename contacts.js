@@ -19,6 +19,7 @@
     draft.voiceConnectionId = form.get('voiceConnectionId') || '';
     for (const name of ['name', 'caption', 'prompt', 'provider', 'baseUrl', 'model', 'voiceProvider', 'voiceBaseUrl', 'voiceId', 'voiceModel', 'voiceAsrModel']) draft[name] = form.get(name);
     draft.useGlobal = form.has('useGlobal');
+    draft.lorebookIds = form.getAll('lorebookIds');
     try { draft.toolSettings = window.IFProfileTools.capture(form, draft.id); } catch { /* Submit reports invalid settings. */ }
     sessions.set(draft.id || 'new', root.querySelector('[name="apiKey"]').value);
     voiceSessions.set(draft.id || 'new', root.querySelector('[name="voiceApiKey"]').value);

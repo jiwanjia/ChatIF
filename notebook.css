@@ -76,3 +76,8 @@
 .notes-search { display:flex; align-items:center; gap:10px; margin:14px 0 20px; padding:12px 14px; border:1px solid #7d967d25; border-radius:15px; background:#ffffff60; }
 .notes-search svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.4; opacity:.6; }
 .notes-search input { width:100%; min-width:0; border:0; outline:0; background:none; font-family:inherit; font-size:12px; color:inherit; }
+.phone-home .notes-shell :is(input:not([type=checkbox]),textarea),
+[data-shared-glass=true].little-room .phone-home .notes-shell :is(input:not([type=checkbox]),textarea) {
+  background-image:var(--notes-grid)!important;
+  background-size:18px 18px!important;
+}

@@ -2,6 +2,18 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 無相 and November 27 feedback · source preview
+
+Open **無相** from Home. Its pastel droplet icon opens **World settings** (radial lines) and **Character settings** (orbit ring). Create or import prompt books, select **All companions / Selected companions / One companion**, and edit enabled entries with **Always / Keywords**, scan depth, secondary conditions and stable ordering. Contacts selects additional books while text is managed in 無相. Existing global/contact prompts stay at their original storage source and appear under Character settings. Contacts → Preview instructions shows current matching without sending a request.
+
+Import accepts **SillyTavern worldbook JSON**, **character-card JSON with embedded worldbooks**, and IF prompt-book exports. Preview confirms new books without overwriting existing books; imports begin unassigned. Original fields remain in IF exports. Regex, vector/probability/timed/automation rules and SillyTavern-specific insertion positions require review; affected entries are not sent until explicitly converted to the displayed IF rules. PNG cards and complete SillyTavern engine equivalence are not supported. Fixed instructions precede keyword-triggered entries and dynamic notes. Latest-use details distinguish Prepared from Sent and explain skipped entries for the current session; no cache-hit guarantee is made.
+
+Music connections/Playback mode and Home Done are aligned. New standalone private Notes no longer attach to the first contact, work without contacts, and retain grid backgrounds for all Notes inputs in both glass modes. The keyboard fallback handles visual-viewport-only resizing and scrolls focused inputs inside their actual container; Android already uses adjustResize. Unknown-model phone behavior remains for real-device verification.
+
+Source responsibilities: `worldbook-store.js` owns persistence, assignments and original-prompt projections; `worldbook-import.js` owns JSON compatibility; `worldbook-runtime.js` assembles instructions and usage; `worldbook-app.js`/`worldbook.css` own the UI. `keyboard-viewport.js` handles input visibility. Native prompt export reuses the user-selected JSON save flow in `ConversationFiles.java`.
+
+Verified with 65 directed Node checks, 390/320 browser interactions, three mocked chat/group requests, keyboard viewport simulations and standalone Java compilation. **Source preview only; no APK/version change.** [Scope and evidence](docs/2026-11-27-needs.md).
+
 ## Playback mode selector · Personal 0.8.14
 
 Latest authorized **Personal** test APK: **0.8.14-test / code 46**, [download](.tmp/android/IF-0.8.14-personal-test.apk). A **Playback mode** panel now sits directly under Music connections using the same collapsible card style: List loop (default), Repeat one and Shuffle as a plain radio list — no pop-ups. The choice is stored locally (`if.music.mode.v1`); list loop wraps at the end, repeat one restarts the same song, shuffle picks another song.

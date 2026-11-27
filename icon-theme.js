@@ -13,9 +13,9 @@
   }
 
   function previewIcons(theme) {
-    return ['phone', 'messages', 'photos', 'settings', 'contacts', 'playtogether', 'files', 'tools', 'notes', 'music'].map(name => {
+    return ['phone', 'messages', 'photos', 'settings', 'contacts', 'playtogether', 'files', 'tools', 'notes', 'music', 'worldbook'].map(name => {
       const source = theme === 'classic' ? `apple-${name}.png` : `clear-${name}.svg`;
-      const artwork = theme === 'classic' && name === 'playtogether' ? 'classic-playtogether.svg' : source;
+      const artwork = name === 'worldbook' ? 'wuxiang.svg' : theme === 'classic' && name === 'playtogether' ? 'classic-playtogether.svg' : source;
       return `<span class="theme-preview-icon"><img src="assets/icons/${artwork}" alt="" width="32" height="32"></span>`;
     }).join('');
   }

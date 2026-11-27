@@ -20,12 +20,15 @@
     return !notice;
   }
   function save(profile) {
+    window.IFWorldbooks?.validateSelection(profile);
+    const before = clone(state);
     const id = profile.id || crypto.randomUUID();
     const previous = state.contacts.find(item => item.id === id);
     const contact = {
       id, name: String(profile.name).trim().slice(0, 60), caption: String(profile.caption || '').slice(0, 180),
       avatar: /^data:image\/(png|jpeg|webp);base64,/.test(profile.avatar || '') ? profile.avatar : '',
       prompt: String(profile.prompt || '').slice(0, 20000), useGlobal: profile.useGlobal !== false,
+      lorebookIds: [...new Set(profile.lorebookIds ?? previous?.lorebookIds ?? [])].filter(id => typeof id === 'string'),
       provider: String(profile.provider || 'compatible'), baseUrl: String(profile.baseUrl || '').slice(0, 500),
       chatConnectionId: String(profile.chatConnectionId ?? previous?.chatConnectionId ?? ''),
       voiceConnectionId: String(profile.voiceConnectionId ?? previous?.voiceConnectionId ?? ''),
@@ -42,7 +45,10 @@
     if (index < 0) state.contacts.push(contact);
     else state.contacts[index] = contact;
     if (!Object.hasOwn(state.threads, id)) state.threads[id] = [];
-    persist();
+    if (!persist()) {
+      state = before;
+      throw Error(notice);
+    }
     return clone(contact);
   }
   function thread(id) { return clone(state.threads[id] || []); }
@@ -204,7 +210,13 @@
     },
     importConversations,
     global: () => state.globalPrompt,
-    saveGlobal(text) { state.globalPrompt = text.slice(0, 20000); return persist(); },
+    saveGlobal(text) {
+      const previous = state.globalPrompt;
+      state.globalPrompt = text.slice(0, 20000);
+      if (persist()) return true;
+      state.globalPrompt = previous;
+      return false;
+    },
     draft: id => state.drafts[id] || '',
     saveDraft(id, text) { state.drafts[id] = text; persist(); },
     combined(profile) { return [profile.useGlobal !== false ? state.globalPrompt : '', profile.prompt].filter(Boolean).join('\n\n'); }

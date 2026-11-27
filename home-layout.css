@@ -70,7 +70,8 @@
 .dock .app-icon { width: min(var(--app-size),12cqw); height: min(var(--app-size),12cqw); }
 .app { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .app img { -webkit-user-drag: none; }
-.app-layout-done { margin-left: auto; border: 1px solid #fff8; border-radius: 13px; background: rgb(var(--if-panel-rgb, 246 246 231) / 0.70196); color: rgb(var(--if-ink-rgb, 83 111 89) / 1); padding: 5px 12px; font-size: 10px; }
+.app-layout-done { margin-left: auto; align-self:baseline; border: 1px solid #fff8; border-radius: 13px; background: rgb(var(--if-panel-rgb, 246 246 231) / 0.70196); color: rgb(var(--if-ink-rgb, 83 111 89) / 1); padding: 5px 12px; font-size: 10px; }
+.status-bar:has(.app-layout-done:not([hidden])) { align-items:baseline; }
 .app-layout-done[hidden] { display: none; }
 .app-layout-status.home-layout-notice { position: absolute; left: 12px; right: 12px; top: 37px; width: auto; height: auto; overflow: visible; clip-path: none; padding: 10px 13px; border: 1px solid #fff9; border-radius: 12px; background: rgb(var(--if-panel-rgb, 246 246 232) / 0.96078); color: rgb(var(--if-ink-rgb, 104 120 95) / 1); font-size: 10px; line-height: 1.6; z-index: 5; }
 .is-editing-apps .app-icon { animation: app-wiggle .25s ease-in-out infinite alternate; }

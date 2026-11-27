@@ -1,0 +1,121 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+
+function fixture() {
+  const values = new Map();
+  const notes = new Map();
+  let blocked = false;
+  const window = {IFOurProfiles:{get:() => ({name:'Yueyue'})}, IFFileStore:{
+    read:async (table,id) => id === undefined ? [...notes.values()] : notes.get(id),
+    put:async (table,note) => { if (blocked) throw Error('Not saved'); notes.set(note.id,note); return note; }
+  }};
+  const context = vm.createContext({window, crypto:webcrypto, TextEncoder, localStorage:{getItem:key => values.get(key) || null,
+    setItem:(key,value) => { if (blocked) throw Error('full'); values.set(key,value); }}});
+  for (const name of ['contacts-store','worldbook-store','worldbook-import','worldbook-runtime','notebook-store']) {
+    vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  }
+  return {w:window, values, block:() => {blocked = true;}};
+}
+const entry = (title,content,extra = {}) => ({id:webcrypto.randomUUID(),title,content,enabled:true,mode:'always',keys:[],secondary:[],order:100,scanDepth:2,issues:[],...extra});
+function book(w,name,entries,extra = {}) {
+  return w.IFWorldbooks.save({name,kind:'world',scope:'global',contactIds:[],enabled:true,entries,...extra});
+}
+
+test('scopes isolate contacts and single-companion books reject a second contact selection', () => {
+  const {w} = fixture();
+  const a = w.IFContactsStore.save({name:'A',prompt:'A core'});
+  const b = w.IFContactsStore.save({name:'B',prompt:'B core'});
+  const shared = book(w,'Shared',[entry('s','Selected only')],{scope:'selected',contactIds:[a.id]});
+  const single = book(w,'Single',[entry('p','A private')],{scope:'single',contactIds:[a.id]});
+  assert.match(w.IFWorldbookRuntime.build(a,[]).text,/A private/);
+  assert.doesNotMatch(w.IFWorldbookRuntime.build(b,[]).text,/Selected only|A private/);
+  assert.throws(() => w.IFContactsStore.save({...b,lorebookIds:[single.id]}),/limited to one/);
+  const selected = w.IFContactsStore.save({...b,lorebookIds:[shared.id]});
+  assert.match(w.IFWorldbookRuntime.build(selected,[]).text,/Selected only/);
+});
+
+test('fixed prefix stays stable as keywords change; disabled and unmatched entries are explained', () => {
+  const {w} = fixture();
+  const profile = w.IFContactsStore.save({name:'Mia',prompt:'Identity'});
+  book(w,'World',[entry('Location','Moon garden',{mode:'keywords',keys:['moon'],order:1}),entry('Fixed','Always {{char}}',{order:2}),entry('Off','Never',{enabled:false})]);
+  const ordinary = w.IFWorldbookRuntime.build(profile,[{text:'Hello'}]);
+  const triggered = w.IFWorldbookRuntime.build(profile,[{text:'MOON'}]);
+  assert.equal(ordinary.text,'Identity\n\nAlways Mia');
+  assert.ok(triggered.text.startsWith(ordinary.text));
+  assert.ok(triggered.text.endsWith('Moon garden'));
+  assert.ok(ordinary.entries.some(item => item.state === 'No keyword match'));
+  w.IFWorldbookRuntime.sent(profile.id);
+  assert.equal(w.IFWorldbookRuntime.latest(profile.id).status,'Sent');
+});
+
+test('secondary conditions, whole words, case and scan depth affect matching', () => {
+  const {w} = fixture();
+  const profile = w.IFContactsStore.save({name:'A'});
+  book(w,'Match',[entry('Rule','MATCH',{mode:'keywords',keys:['cat'],secondary:['blue'],logic:3,wholeWords:true,caseSensitive:true,scanDepth:1})]);
+  for (const text of ['blue cats','blue CAT','cat red']) assert.doesNotMatch(w.IFWorldbookRuntime.build(profile,[{text}]).text,/MATCH/);
+  assert.match(w.IFWorldbookRuntime.build(profile,[{text:'a blue cat'}]).text,/MATCH/);
+  assert.doesNotMatch(w.IFWorldbookRuntime.build(profile,[{text:'blue cat'},{text:'other'}]).text,/MATCH/);
+});
+
+test('SillyTavern JSON preserves original fields, imports without overwriting, and blocks unsupported rules', () => {
+  const {w} = fixture();
+  const original = {name:'Moon',entries:{7:{uid:7,comment:'Place',content:'Moon',key:['moon'],constant:false,order:3,sticky:2,extensionData:{keep:true}}}};
+  const parsed = w.IFWorldbookImport.parse(original);
+  assert.deepEqual(JSON.parse(JSON.stringify(parsed[0].entries[0].source)),original.entries[7]);
+  const first = w.IFWorldbooks.importBooks(parsed)[0];
+  const second = w.IFWorldbooks.importBooks(parsed)[0];
+  assert.notEqual(first.id,second.id);
+  assert.equal(w.IFWorldbooks.list().length,2);
+  const profile = w.IFContactsStore.save({name:'A',lorebookIds:[first.id]});
+  assert.equal(w.IFWorldbookRuntime.build(profile,[{text:'moon'}]).text,'');
+  assert.equal(w.IFWorldbookRuntime.latest(profile.id).entries[0].state,'Unsupported rules');
+  const exported = JSON.parse(w.IFWorldbookImport.exportBook(first));
+  assert.deepEqual(exported.books[0].source,original);
+  const roundtrip = w.IFWorldbookImport.parse(exported);
+  assert.equal(roundtrip[0].scope,'selected');
+  assert.deepEqual(JSON.parse(JSON.stringify(roundtrip[0].entries[0].source)),original.entries[7]);
+});
+
+test('character-card JSON separates personality and embedded worldbook', () => {
+  const {w} = fixture();
+  const result = w.IFWorldbookImport.parse({spec:'chara_card_v2',data:{name:'Nia',description:'An astronomer',personality:'Patient',character_book:{entries:[{keys:['stars'],content:'Silver sky',enabled:true}]}}});
+  assert.equal(result.length,2);
+  assert.equal(result[0].kind,'character');
+  assert.equal(result[0].entries[0].mode,'always');
+  assert.equal(result[1].kind,'world');
+  assert.equal(result[1].entries[0].keys[0],'stars');
+  assert.throws(() => w.IFWorldbookImport.parse({entries:{0:{content:'x',key:'bad'}}}),/keywords/);
+  const inactiveFilter = w.IFWorldbookImport.parse({entries:{0:{content:'x',key:['star'],keysecondary:['unused'],selective:false}}});
+  assert.equal(inactiveFilter[0].entries[0].secondary.length,0);
+});
+
+test('failed writes keep previous library and legacy prompt data intact', () => {
+  const {w,block,values} = fixture();
+  const profile = w.IFContactsStore.save({name:'A',prompt:'Original'});
+  w.IFContactsStore.saveGlobal('Original global');
+  const saved = book(w,'World',[entry('e','Old')]);
+  const previous = values.get('if.worldbooks.v1');
+  block();
+  assert.throws(() => w.IFWorldbooks.save({...saved,name:'Replacement'}),/not saved/);
+  assert.equal(w.IFWorldbooks.get(saved.id).name,'World');
+  assert.equal(values.get('if.worldbooks.v1'),previous);
+  assert.throws(() => w.IFWorldbooks.saveLegacy('legacy-contact:'+profile.id,'Changed'),/Not saved/);
+  assert.equal(w.IFContactsStore.get(profile.id).prompt,'Original');
+  assert.throws(() => w.IFWorldbooks.saveLegacy('legacy-global','Changed global'),/Not saved/);
+  assert.equal(w.IFContactsStore.global(),'Original global');
+});
+
+test('standalone private notes need no companion and never enter companion notebooks', async () => {
+  const {w} = fixture();
+  const note = await w.IFNotebookStore.add('',{title:'Mine',text:'Private',author:'user'});
+  assert.equal(note.profileId,'');
+  assert.equal(note.profileName,'');
+  const contact = w.IFContactsStore.save({name:'A'});
+  assert.equal((await w.IFNotebookStore.userNotes()).length,1);
+  assert.equal((await w.IFNotebookStore.list(contact.id)).notes.length,0);
+  await assert.rejects(w.IFNotebookStore.add('',{title:'Bad',text:'Bad'}),/unavailable/);
+  await assert.rejects(w.IFNotebookStore.read(contact.id,note.id),/outside/);
+});

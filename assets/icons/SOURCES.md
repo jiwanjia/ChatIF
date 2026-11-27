@@ -1,5 +1,9 @@
 # IF app icon sources
 
+## Wuxiang
+
+- `wuxiang.svg`: IF-original pastel multicolor droplet merging with water ripples, selected by Yueyue for the 無相 home-screen app. The radial World settings and orbit Character settings glyphs remain separate internal section icons.
+
 ## World setting
 
 - `world-setting.svg`: IF-original world-setting module icon study, based on Yueyue's rotating-lines concept. Eighteen elliptical outlines share a center. Transparent background; distinct from the 無相 app icon. Not yet connected to runtime UI.

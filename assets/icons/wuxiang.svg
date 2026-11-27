@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>無相</title>
+  <defs>
+    <linearGradient id="water" x1="14" y1="44" x2="81" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#93c4c6"/><stop offset=".45" stop-color="#bcadd5"/><stop offset="1" stop-color="#e4baa9"/></linearGradient>
+    <linearGradient id="drop" x1="33" y1="18" x2="60" y2="59" gradientUnits="userSpaceOnUse"><stop stop-color="#eac8b1"/><stop offset=".35" stop-color="#d7a6c2"/><stop offset=".7" stop-color="#b4acd5"/><stop offset="1" stop-color="#83bebe"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#fffdf5" stop-opacity=".8"/><stop offset="1" stop-color="#fffdf5" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="96" height="96" rx="25" fill="#f0f0e8"/>
+  <ellipse cx="48" cy="65" rx="34" ry="14" fill="url(#water)" opacity=".2"/>
+  <ellipse cx="48" cy="65" rx="32" ry="11" stroke="url(#water)" stroke-width="1.2"/>
+  <ellipse cx="48" cy="64" rx="23" ry="7" stroke="url(#water)" stroke-width="1.6" opacity=".8"/>
+  <ellipse cx="48" cy="62" rx="13" ry="4" fill="url(#water)" opacity=".55"/>
+  <path d="M48 17C47 28 33 36 33 46a15 15 0 0 0 30 0c0-10-13-18-15-29Z" fill="url(#drop)"/>
+  <ellipse cx="43" cy="42" rx="8" ry="13" fill="url(#light)" transform="rotate(28 43 42)"/>
+  <path d="M40 48c1 5 4 7 8 7" stroke="#fff8ed" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+  <path d="M48 59v5" stroke="url(#drop)" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -15,7 +15,7 @@
     return clone(note);
   }
   async function add(profileId, {title, text, author = 'companion', source = null, dedupeKey = ''}, signal) {
-    if (!window.IFContactsStore.get(profileId)) throw Error('This companion is unavailable.');
+    if (!(author === 'user' && !profileId && !source) && !window.IFContactsStore.get(profileId)) throw Error('This companion is unavailable.');
     if (!['user', 'companion'].includes(author) || typeof title !== 'string' || !title.trim() || title.length > 120
       || typeof text !== 'string' || !text.trim() || text.length > 8000) throw Error('Use a title up to 120 and note up to 8,000 characters.');
     let verifiedSource = null;
@@ -31,7 +31,7 @@
       const previous = (await window.IFFileStore.read('notes')).find(note => note.profileId === profileId && note.dedupeKey === dedupeKey);
       if (previous) return clone(previous);
     }
-    const note = {id: crypto.randomUUID(), profileId, profileName: window.IFContactsStore.get(profileId).name, title: title.trim(), text: text.trim(), author,
+    const note = {id: crypto.randomUUID(), profileId, profileName: window.IFContactsStore.get(profileId)?.name || '', title: title.trim(), text: text.trim(), author,
       source: verifiedSource, at: new Date().toISOString(), revisions: [], dedupeKey};
     if (signal?.aborted) throw Error('Note stopped.');
     await window.IFFileStore.put('notes', note);

@@ -48,3 +48,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; 
 [data-custom-background=true] .room-art { object-fit:fill; }
 [data-custom-background=true][data-phase=open] .room-camera { transform:none; }
 [data-custom-background=true] .window-sky { display:none; }
+html[data-keyboard=true] body { align-items:start; padding-block:0; }
+html[data-keyboard=true] .little-room { height:var(--if-visible-height); max-height:var(--if-visible-height); top:var(--if-visible-top); }
+html[data-keyboard=true] .panel-content { min-height:0; }
+html[data-keyboard=true] textarea:not(.chat-message-input) { min-height:60px; max-height:max(60px,calc(var(--if-visible-height) - 270px)); }
