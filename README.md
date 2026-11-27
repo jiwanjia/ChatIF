@@ -2,7 +2,22 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
-## 無相 and November 27 feedback · source preview
+## 無相 · November 28 interface preview (current)
+
+World uses equal-length full-diameter lines, one per saved world. Selection lights the whole line with its name at both ends (long labels shortened; full title in editor/list). Edit below the diagram. Character uses a prompt-title list including original global/contact prompts and Notes-style companion avatars. Global/Local scope and Always/Keywords triggers are separate; keyword matching is programmatic. Tab switches retain drafts; failed saves retain inputs.
+
+**This supersedes the November 27 import description below.** Import settings accepts only our own `if-worldbooks-v1` JSON, appends unassigned books and opens them directly. Write/paste your own authorized text or upload TXT/Markdown, then Save changes. Export library includes saved books and nonempty original prompts; export this book preserves its current draft too. Earlier device data is retained, not deleted/migrated. Pasting or conversion does not replace author permission.
+
+Interface → Import interface accepts self-contained HTML/CSS/JS or `if-wuxiang-interface-v1` packages. Review permissions and press Use interface; import alone does not execute scripts. Get starter downloads the [working example](examples/wuxiang-interface.html). Interface exports and settings exports are separate. Default interface remains outside custom content and retains the custom source.
+
+Independent `window.IFWuxiang` v1 promise API: `read()` returns {version,books,legacy,companions}; `saveBook(book)`, `saveLegacy(id,text)`, `importSettings(value,filename)`, `exportSettings()`. Data includes prompt books plus basic companion IDs/names/data-image avatars, not credentials/chat/device tools. Use trusted interfaces: scripts can edit the prompt library. Bundle assets; external dependencies are blocked. Browser content uses an opaque-origin sandbox; Android uses a separate limited-bridge WebView. Old APKs without this adapter decline to execute custom HTML.
+
+Responsibilities: `worldbook-view.js` default markup; `worldbook-app.js` selections/drafts/actions; `worldbook-store.js` validation/persistence; `worldbook-import.js` IF data; `worldbook-interface.js` packages/bounded API; `worldbook-interface-frame.js` isolated transport; `WuxiangInterface.java` Android custom UI. MainActivity owns its lifecycle; ConversationFiles reuses the system save picker.
+
+Verified: 8 directed worldbook/interface Node tests, 24 browser checks including custom read/write/import/export/default recovery and host-storage isolation, 390/320 layouts, light/night-glass screenshots and standalone Java compilation. No ST code/dependency introduced in this scoped implementation; not a whole-repository license audit. **Source preview only: no APK/install/deployment; native custom UI needs packaged-device verification.** [Scope and evidence](docs/2026-11-27-wuxiang-interface.md).
+
+
+## 無相 and November 27 feedback · historical source preview
 
 Open **無相** from Home. Its pastel droplet icon opens **World settings** (radial lines) and **Character settings** (orbit ring). Create or import prompt books, select **All companions / Selected companions / One companion**, and edit enabled entries with **Always / Keywords**, scan depth, secondary conditions and stable ordering. Contacts selects additional books while text is managed in 無相. Existing global/contact prompts stay at their original storage source and appear under Character settings. Contacts → Preview instructions shows current matching without sending a request.
 

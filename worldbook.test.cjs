@@ -37,6 +37,37 @@ test('scopes isolate contacts and single-companion books reject a second contact
   assert.match(w.IFWorldbookRuntime.build(selected,[]).text,/Selected only/);
 });
 
+
+test('custom interface validates packages, preserves failed source and exposes only prompt data', () => {
+  const {w,values,block} = fixture();
+  w.IFContactsView = {escape:value => String(value)};
+  let dispatch;
+  w.IFWorldbookInterfaceFrame = {mount:(container,html,handler) => {dispatch = handler;},unmount:() => {}};
+  const context = vm.createContext({window:w,localStorage:{getItem:key => values.get(key) || null,setItem:(key,value) => {if (values.has('blocked')) throw Error('full');values.set(key,value);}},TextEncoder,crypto:webcrypto});
+  vm.runInContext(fs.readFileSync('worldbook-interface.js','utf8'),context);
+  const api = w.IFWorldbookInterface;
+  assert.throws(() => api.stage('{"format":"other"}','interface.json'),/not an IF interface/);
+  assert.throws(() => api.validate({name:'Too large',html:'x'.repeat(1048577)}),/under 1 MiB/);
+  api.stage('<h1>My own page</h1>','My page.html');
+  assert.equal(api.active(),false);
+  values.set('blocked','yes');
+  assert.throws(() => api.action('use',null),/not saved/);
+  assert.match(api.markup(true),/My own page/);
+  values.delete('blocked');
+  api.action('use',null);
+  assert.equal(api.active(),true);
+  w.IFContactsStore.save({name:'A',prompt:'identity',avatar:'https://example.invalid/avatar',secret:'not exposed'});
+  api.mount({querySelector:() => ({})},() => {},() => {},() => 'export');
+  const snapshot = dispatch('read');
+  assert.deepEqual(Object.keys(snapshot.companions[0]).sort(),['avatar','id','name']);
+  assert.equal(snapshot.companions[0].avatar,'');
+  assert.throws(() => dispatch('credentials'),/not available/);
+  assert.throws(() => dispatch('saveBook',{name:'Invalid'}),/category/);
+  api.action('default',null);
+  assert.equal(api.active(),false);
+  assert.match(api.markup(true),/My own page/);
+});
+
 test('fixed prefix stays stable as keywords change; disabled and unmatched entries are explained', () => {
   const {w} = fixture();
   const profile = w.IFContactsStore.save({name:'Mia',prompt:'Identity'});
@@ -60,36 +91,40 @@ test('secondary conditions, whole words, case and scan depth affect matching', (
   assert.doesNotMatch(w.IFWorldbookRuntime.build(profile,[{text:'blue cat'},{text:'other'}]).text,/MATCH/);
 });
 
-test('SillyTavern JSON preserves original fields, imports without overwriting, and blocks unsupported rules', () => {
+test('IF imports preserve metadata, create new books, and keep earlier review flags', () => {
   const {w} = fixture();
-  const original = {name:'Moon',entries:{7:{uid:7,comment:'Place',content:'Moon',key:['moon'],constant:false,order:3,sticky:2,extensionData:{keep:true}}}};
-  const parsed = w.IFWorldbookImport.parse(original);
-  assert.deepEqual(JSON.parse(JSON.stringify(parsed[0].entries[0].source)),original.entries[7]);
+  const original = {format:'if-worldbooks-v1',books:[{name:'Moon',kind:'world',entries:[entry('Place','Moon',{mode:'keywords',keys:['moon'],issues:['Earlier rule review'],source:{keep:true}})],source:{author:'Fixture'}}]};
+  const parsed = w.IFWorldbookImport.parse(original,'moon.json');
+  assert.deepEqual(JSON.parse(JSON.stringify(parsed[0].entries[0].source)),{keep:true});
+  assert.equal(parsed[0].origin.format,'if');
   const first = w.IFWorldbooks.importBooks(parsed)[0];
   const second = w.IFWorldbooks.importBooks(parsed)[0];
   assert.notEqual(first.id,second.id);
   assert.equal(w.IFWorldbooks.list().length,2);
+  w.IFWorldbooks.save({...first,enabled:true});
   const profile = w.IFContactsStore.save({name:'A',lorebookIds:[first.id]});
   assert.equal(w.IFWorldbookRuntime.build(profile,[{text:'moon'}]).text,'');
   assert.equal(w.IFWorldbookRuntime.latest(profile.id).entries[0].state,'Unsupported rules');
   const exported = JSON.parse(w.IFWorldbookImport.exportBook(first));
-  assert.deepEqual(exported.books[0].source,original);
+  assert.deepEqual(exported.books[0].source,{author:'Fixture'});
   const roundtrip = w.IFWorldbookImport.parse(exported);
   assert.equal(roundtrip[0].scope,'selected');
-  assert.deepEqual(JSON.parse(JSON.stringify(roundtrip[0].entries[0].source)),original.entries[7]);
+  assert.deepEqual(JSON.parse(JSON.stringify(roundtrip[0].entries[0].source)),{keep:true});
 });
 
-test('character-card JSON separates personality and embedded worldbook', () => {
+test('only IF format is imported; world/character and trigger categories remain available', () => {
   const {w} = fixture();
-  const result = w.IFWorldbookImport.parse({spec:'chara_card_v2',data:{name:'Nia',description:'An astronomer',personality:'Patient',character_book:{entries:[{keys:['stars'],content:'Silver sky',enabled:true}]}}});
+  const result = w.IFWorldbookImport.parse({format:'if-worldbooks-v1',books:[{name:'Nia',kind:'character',entries:[entry('Personality','Patient')]},
+    {name:'Sky',kind:'world',entries:[entry('Night','Silver sky',{mode:'keywords',keys:['stars']})]}]});
   assert.equal(result.length,2);
   assert.equal(result[0].kind,'character');
   assert.equal(result[0].entries[0].mode,'always');
   assert.equal(result[1].kind,'world');
   assert.equal(result[1].entries[0].keys[0],'stars');
-  assert.throws(() => w.IFWorldbookImport.parse({entries:{0:{content:'x',key:'bad'}}}),/keywords/);
-  const inactiveFilter = w.IFWorldbookImport.parse({entries:{0:{content:'x',key:['star'],keysecondary:['unused'],selective:false}}});
-  assert.equal(inactiveFilter[0].entries[0].secondary.length,0);
+  assert.throws(() => w.IFWorldbookImport.parse({entries:{0:{content:'x',key:['star']}}}),/Other app formats/);
+  assert.throws(() => w.IFWorldbookImport.parse({spec:'chara_card_v2',data:{name:'Nia',description:'Patient'}}),/Other app formats/);
+  assert.throws(() => w.IFWorldbookImport.parse({format:'if-worldbooks-v1',books:[{name:'Invalid',kind:'world',entries:[null]}]}),/Invalid IF/);
+  assert.equal(w.IFWorldbookImport.parse({format:'if-worldbooks-v1',books:[]}).length,0);
 });
 
 test('failed writes keep previous library and legacy prompt data intact', () => {

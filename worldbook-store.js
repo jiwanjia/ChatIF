@@ -25,9 +25,13 @@
     if (!Array.isArray(book.contactIds) || book.contactIds.some(id => typeof id !== 'string')) throw Error('Invalid companion selection.');
     const ids = [...new Set(book.contactIds || [])];
     if (book.scope === 'single' && ids.length > 1) throw Error('Choose only one companion for this scope.');
-    if (!Array.isArray(book.entries) || book.entries.length > 500) throw Error('Use up to 500 entries per book.');
-    if (book.entries.some(entry => typeof entry.content !== 'string' || entry.content.length > 60000 || !Array.isArray(entry.keys)
-      || entry.keys.some(key => typeof key !== 'string') || !['always','keywords'].includes(entry.mode))) throw Error('Invalid prompt entry.');
+    if (!Array.isArray(book.entries) || !book.entries.length || book.entries.length > 500) throw Error('Use 1–500 entries per book.');
+    if (book.entries.some(entry => !entry || typeof entry.id !== 'string' || typeof entry.title !== 'string'
+      || typeof entry.content !== 'string' || entry.content.length > 60000 || !Array.isArray(entry.keys)
+      || entry.keys.some(key => typeof key !== 'string') || !['always','keywords'].includes(entry.mode)
+      || (entry.secondary !== undefined && (!Array.isArray(entry.secondary) || entry.secondary.some(key => typeof key !== 'string')))
+      || (entry.issues !== undefined && (!Array.isArray(entry.issues) || entry.issues.some(issue => typeof issue !== 'string')))
+      || !Number.isFinite(Number(entry.order ?? 100)) || !Number.isFinite(Number(entry.scanDepth ?? 2)))) throw Error('Invalid prompt entry.');
     const linked = window.IFContactsStore.list().filter(profile => profile.lorebookIds?.includes(book.id)).map(profile => profile.id);
     if (book.scope === 'single' && new Set([...ids,...linked]).size > 1) throw Error('This book is linked to more than one contact. Use Selected companions or unselect the extra links in Contacts.');
     const saved = {...clone(book), id:book.id || crypto.randomUUID(), name:book.name.trim().slice(0,120), contactIds:ids};
@@ -47,11 +51,11 @@
   function legacy() {
     const store = window.IFContactsStore;
     const books = [];
-    if (store.global()) books.push({id:'legacy-global', name:'Global prompt', kind:'character', legacy:true, text:store.global(),
+    books.push({id:'legacy-global', name:'Global prompt', kind:'character', legacy:true, text:store.global(), scope:'global',
       users:store.list().filter(profile => profile.useGlobal !== false).map(profile => profile.name)});
     for (const profile of store.list()) {
       if (profile.prompt) books.push({id:'legacy-contact:' + profile.id, name:profile.name + ' · Personality', kind:'character',
-        legacy:true, text:profile.prompt, users:[profile.name], profileId:profile.id});
+        legacy:true, text:profile.prompt, scope:'single', users:[profile.name], profileId:profile.id});
     }
     return books;
   }

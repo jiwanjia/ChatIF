@@ -1,0 +1,155 @@
+package com.yueyue.ifphone;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.net.Uri;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import java.io.ByteArrayInputStream;
+import org.json.JSONObject;
+
+/** A separate WebView: imported scripts never share the privileged host's Java objects. */
+final class WuxiangInterface {
+    private final Activity activity;
+    private final WebView host;
+    private final ConversationFiles files;
+    private WebView page;
+    private Dialog dialog;
+    private String session;
+    private boolean notifyDismiss;
+
+    WuxiangInterface(Activity activity, WebView host, ConversationFiles files) {
+        this.activity = activity;
+        this.host = host;
+        this.files = files;
+    }
+
+    @JavascriptInterface public void open(String key, String html) {
+        if (key == null || key.length() > 80 || html == null || html.length() > 2 * 1024 * 1024) return;
+        activity.runOnUiThread(() -> {
+            dispose();
+            session = key;
+            notifyDismiss = true;
+            dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+            LinearLayout layout = new LinearLayout(activity);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            layout.setBackgroundColor(0xfff6f6ef);
+            LinearLayout toolbar = new LinearLayout(activity);
+            Button back = new Button(activity);
+            back.setText("Default interface");
+            back.setOnClickListener(view -> { if (dialog != null) dialog.dismiss(); });
+            toolbar.addView(back);
+            Button export = new Button(activity);
+            export.setText("Export settings");
+            export.setOnClickListener(view -> callback("nativeExport", key));
+            toolbar.addView(export);
+            layout.addView(toolbar);
+            page = new WebView(activity);
+            page.setBackgroundColor(Color.TRANSPARENT);
+            page.getSettings().setJavaScriptEnabled(true);
+            page.getSettings().setAllowFileAccess(false);
+            page.getSettings().setAllowContentAccess(true);
+            page.getSettings().setDomStorageEnabled(false);
+            page.getSettings().setBlockNetworkLoads(true);
+            page.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+            page.getSettings().setSupportMultipleWindows(false);
+            page.addJavascriptInterface(new PageBridge(key), "IFWuxiangPage");
+            page.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return true;
+                }
+                @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                }
+            });
+            page.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(PermissionRequest request) {
+                    activity.runOnUiThread(request::deny);
+                }
+                @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                        FileChooserParams params) {
+                    return files.choose(callback, params);
+                }
+            });
+            layout.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            dialog.setContentView(layout);
+            dialog.setOnDismissListener(value -> {
+                boolean notify = notifyDismiss;
+                releasePage();
+                if (notify) callback("nativeClosed", key);
+            });
+            dialog.show();
+            dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            page.loadDataWithBaseURL("https://wuxiang-interface.invalid/", html, "text/html", "UTF-8", null);
+        });
+    }
+
+    @JavascriptInterface public void reply(String key, String json) {
+        if (key == null || json == null || json.length() > 4 * 1024 * 1024) return;
+        activity.runOnUiThread(() -> {
+            if (page == null || !key.equals(session)) return;
+            // The payload is always a string literal, never executable source from the page.
+            page.evaluateJavascript("window.__ifWuxiangReply?.(JSON.parse(" + JSONObject.quote(json) + "))", null);
+        });
+    }
+
+    @JavascriptInterface public void close(String key) {
+        activity.runOnUiThread(() -> { if (key != null && key.equals(session)) dispose(); });
+    }
+
+    private void callback(String method, String key) {
+        host.evaluateJavascript("window.IFWorldbookInterface?." + method + "?.(" + JSONObject.quote(key) + ")", null);
+    }
+
+    private void releasePage() {
+        if (page != null) {
+            page.removeJavascriptInterface("IFWuxiangPage");
+            page.stopLoading();
+            if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
+            page.destroy();
+            page = null;
+        }
+        dialog = null;
+        session = null;
+    }
+
+    void dispose() {
+        notifyDismiss = false;
+        if (dialog != null) {
+            dialog.setOnDismissListener(null);
+            dialog.dismiss();
+        }
+        releasePage();
+    }
+
+    private final class PageBridge {
+        private final String key;
+        PageBridge(String key) { this.key = key; }
+
+        @JavascriptInterface public void request(String json) {
+            if (json == null || json.length() > 2200000) return;
+            try {
+                JSONObject value = new JSONObject(json);
+                String method = value.optString("method");
+                if (!method.equals("read") && !method.equals("saveBook") && !method.equals("saveLegacy")
+                        && !method.equals("importSettings") && !method.equals("exportSettings")) return;
+                if (value.optLong("id", -1) < 0) return;
+            } catch (org.json.JSONException error) { return; }
+            activity.runOnUiThread(() -> {
+                if (page == null || !key.equals(session)) return;
+                host.evaluateJavascript("window.IFWorldbookInterface?.nativeRequest?.(" + JSONObject.quote(key)
+                    + "," + JSONObject.quote(json) + ")", null);
+            });
+        }
+    }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wuxiang studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#222d31;color:#eee4d5;font:13px/1.7 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}h1{font:italic 34px Georgia,serif;margin:4px 0 22px}small{letter-spacing:2px;color:#d8bfa4;font-size:9px}nav{display:flex;gap:10px;margin:8px 0 18px}button{cursor:pointer;font:inherit;color:inherit;background:none;border:1px solid #eee4d530;padding:8px 12px;border-radius:16px}button[aria-pressed=true],button.primary{color:#222d31;background:#dfc2a5}#list{display:grid;gap:8px;margin:18px 0}#list button{text-align:left;border-radius:4px}form{border-top:1px solid #eee4d533;padding-top:16px}label{display:block;color:#d8bfa4;font-size:11px;margin:12px 0}input,textarea,select{display:block;width:100%;background:#ffffff09;border:0;border-bottom:1px solid #eee4d555;color:#eee4d5;font:13px/1.8 system-ui;padding:8px;margin-top:5px}select option{background:#222d31}textarea{resize:vertical;min-height:160px}#avatars{display:flex;flex-wrap:wrap;gap:10px}#avatars button{padding:7px;font-size:10px;display:grid;gap:4px;place-items:center;border-radius:10px}#avatars img,#avatars b{width:36px;height:36px;object-fit:cover;border-radius:50%;background:#d8bfa433;display:grid;place-items:center}#status{position:sticky;bottom:0;background:#222d31;margin:12px 0 0;padding:8px 0;font-size:11px;color:#dfc2a5}[hidden]{display:none!important}
+</style></head><body><main>
+<header><small>AN INTERFACE OF YOUR OWN</small><span>無相</span></header><h1>Worlds &amp; words.</h1>
+<nav><button id="world">World</button><button id="character">Character</button><button id="new">＋ New</button></nav><div id="list"></div>
+<form hidden><label>Title<input id="title" required maxlength="120"></label><div id="rules"><label>Who can use this?<select id="scope"><option value="global">Global · All</option><option value="selected">Local · Selected</option><option value="single">Local · One</option></select></label><div id="avatars"></div><label>Setting<select id="entry"></select></label><button type="button" id="add">＋ Setting</button><label>When to use<select id="mode"><option value="always">Always</option><option value="keywords">Keywords</option></select></label><label id="keysLabel">Keywords · comma separated<input id="keys" placeholder="moon, forest"></label></div><label>Prompt text<textarea id="text" rows="9"></textarea></label><button class="primary" type="submit">Save changes</button></form><p id="status" role="status">Connecting to Wuxiang…</p>
+</main><script>
+(() => {
+  const $ = id => document.getElementById(id), form = document.querySelector('form');
+  let state, kind = 'world', book, index = 0;
+  const status = text => {$('status').textContent = text;};
+  const setting = () => ({id:crypto.randomUUID(),title:'New setting',content:'',enabled:true,mode:'always',keys:[],secondary:[],order:100,scanDepth:2,issues:[]});
+  function capture() {
+    if (!book) return;
+    if (book.legacy) {book.text = $('text').value;return;}
+    book.name = $('title').value; book.scope = $('scope').value;
+    Object.assign(book.entries[index],{content:$('text').value,mode:$('mode').value,keys:$('keys').value.split(',').map(value => value.trim()).filter(Boolean)});
+  }
+  function render() {
+    $('world').setAttribute('aria-pressed',String(kind === 'world')); $('character').setAttribute('aria-pressed',String(kind === 'character'));
+    $('list').replaceChildren();
+    for (const item of [...state.books,...state.legacy].filter(item => item.kind === kind)) {
+      const button = document.createElement('button');button.type = 'button';button.textContent = item.name + ' · ' + (item.scope === 'global' ? 'Global' : 'Local');
+      button.setAttribute('aria-pressed',String(item.id === book?.id));button.onclick = () => {capture();book = item;index = 0;render();};$('list').append(button);
+    }
+    form.hidden = !book;if (!book) return;
+    $('title').value = book.name; $('title').readOnly = !!book.legacy; $('rules').hidden = !!book.legacy;
+    $('text').value = book.legacy ? book.text : book.entries[index].content;
+    if (book.legacy) return;
+    $('scope').value = book.scope;$('mode').value = book.entries[index].mode;$('keys').value = book.entries[index].keys.join(', ');$('keysLabel').hidden = book.entries[index].mode !== 'keywords';
+    $('entry').replaceChildren(...book.entries.map((entry,i) => new Option(entry.title + (entry.issues?.length ? ' · Review rules in Default interface' : ''),i)));
+    $('entry').value = String(index);$('avatars').hidden = book.scope === 'global';$('avatars').replaceChildren();
+    for (const profile of state.companions) {
+      const button = document.createElement('button');button.type = 'button';button.setAttribute('aria-pressed',String(book.contactIds.includes(profile.id)));
+      const face = document.createElement(profile.avatar ? 'img' : 'b');if (profile.avatar) {face.src = profile.avatar;face.alt = '';} else face.textContent = Array.from(profile.name)[0];
+      button.append(face,document.createTextNode(profile.name));button.onclick = () => {capture();book.contactIds = book.contactIds.includes(profile.id) ? book.contactIds.filter(id => id !== profile.id) : book.scope === 'single' ? [profile.id] : [...book.contactIds,profile.id];render();};$('avatars').append(button);
+    }
+  }
+  for (const value of ['world','character']) $(value).onclick = () => {capture();kind = value;book = undefined;render();};
+  $('new').onclick = () => {capture();book = {id:crypto.randomUUID(),name:'New '+kind,kind,scope:'selected',contactIds:[],enabled:true,entries:[setting()]};state.books.push(book);index = 0;render();};
+  $('entry').onchange = () => {capture();index = Number($('entry').value);render();};
+  $('scope').onchange = $('mode').onchange = () => {capture();render();};
+  $('add').onclick = () => {capture();book.entries.push(setting());index = book.entries.length-1;render();};
+  form.onsubmit = async event => {
+    event.preventDefault();capture();
+    try {if (book.legacy) await IFWuxiang.saveLegacy(book.id,book.text);else {const saved = await IFWuxiang.saveBook(book);Object.assign(book,saved);}status('Saved on this device.');}
+    catch (error) {status(error.message);}
+  };
+  IFWuxiang.read().then(value => {state = value;render();status('Your layout. The same saved prompt library.');}).catch(error => status(error.message));
+})();
+</script></body></html>

@@ -73,6 +73,18 @@ final class ConversationFiles {
         saveJson(bytes, "if-prompt-book.json");
     }
 
+    @JavascriptInterface public void exportWuxiangInterface(String json) {
+        if (json == null || json.length() > 2 * 1024 * 1024) return;
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 2 * 1024 * 1024) return;
+        try {
+            JSONObject value = new JSONObject(json);
+            if (!"if-wuxiang-interface-v1".equals(value.optString("format"))
+                    || value.optString("html").isEmpty()) return;
+        } catch (org.json.JSONException error) { return; }
+        saveJson(bytes, "if-wuxiang-interface.json");
+    }
+
     private void saveJson(byte[] bytes, String filename) {
         activity.runOnUiThread(() -> {
             if (pendingExport != null) return;

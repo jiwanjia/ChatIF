@@ -10,7 +10,7 @@
 
 Yueyue subsequently selected the original `world-setting.svg` orbit artwork for the character-settings section. The filename is retained to preserve the first study.
 
-- `world-setting-rays.svg`: IF-original world-setting section study: twenty-four straight rays meet at one center, with varied lengths and rounded ends. Drawn from Yueyue's radial-line description, not copied from the Claude logo. Transparent background; not yet connected to runtime UI.
+- `world-setting-rays.svg`: IF-original World section icon, revised November 28 to twelve equal-length complete diameters with rounded ends. Transparent background; connected to World navigation. The interactive diagram uses one equal-length diameter per saved world. Not copied from another app logo.
 
 ## Music
 

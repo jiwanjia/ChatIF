@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private ConversationFiles files;
     private McpTransport mcp;
     private MusicTransport music;
+    private WuxiangInterface wuxiang;
     private PermissionRequest microphoneRequest;
     private static final int MICROPHONE = 20;
 
@@ -47,6 +48,8 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptCookie(false);
         files = new ConversationFiles(this);
+        wuxiang = new WuxiangInterface(this, web, files);
+        web.addJavascriptInterface(wuxiang, "IFAndroidWuxiang");
         web.addJavascriptInterface(files, "IFAndroidFiles");
         web.addJavascriptInterface(new CredentialStore(this), "IFAndroidCredentials");
         web.addJavascriptInterface(new BreakReminder.Bridge(this), "IFAndroidReminder");
@@ -133,6 +136,8 @@ public final class MainActivity extends Activity {
         files.close();
         mcp.close();
         music.close();
+        wuxiang.dispose();
+        web.removeJavascriptInterface("IFAndroidWuxiang");
         web.removeJavascriptInterface("IFAndroidMusic");
         web.removeJavascriptInterface("IFAndroidCredentials");
         web.removeJavascriptInterface("IFAndroidReminder");

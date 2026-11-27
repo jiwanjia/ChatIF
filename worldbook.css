@@ -1,35 +1,83 @@
+/* Quiet paper UI; the radial selector is a world index, not a decorative sunburst. */
 .app-panel[data-app=worldbook] { padding:0 0 8px; background:rgb(var(--if-panel-rgb,246 246 239)); }
 [data-app=worldbook] .panel-content { display:flex; min-height:0; overflow:hidden; padding:0; }
 [data-app=worldbook] .panel-header { flex-shrink:0; height:40px; padding:0 20px; }
-.worldbook-shell { color:rgb(var(--if-ink-rgb,64 92 80)); }
-.worldbook-shell h2 { font:32px/1.2 "Songti TC",Georgia,serif; letter-spacing:4px; }
-.worldbook-shell h3 { font:italic 22px Georgia,serif; }
-.worldbook-tabs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 24px; }
-.worldbook-tabs button { display:grid; place-items:center; gap:8px; padding:14px 6px; border:1px solid transparent; border-radius:20px; background:#ffffff30; color:inherit; font-size:11px; }
-.worldbook-tabs button[aria-pressed=true] { border-color:#809b7f80; background:#dce5d980; }
-.worldbook-tabs img { width:48px; height:48px; }
-.worldbook-shell :is(button,.worldbook-import) { color:inherit; }
-.worldbook-actions,.worldbook-toolbar { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:12px 0 20px; }
-.worldbook-shell button:not(.worldbook-open),.worldbook-import { border:1px solid #8a9f8940; border-radius:13px; background:#ffffff45; padding:10px 12px; font:inherit; font-size:11px; }
-.worldbook-tabs button { font-size:11px; }
-.worldbook-import { position:relative; overflow:hidden; }
-.worldbook-import input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
-.worldbook-open { border:0; background:none; display:grid; gap:8px; width:100%; padding:4px 0; text-align:left; }
-.worldbook-open strong { font:20px Georgia,serif; overflow-wrap:anywhere; }
-.worldbook-open span { font-size:10px; opacity:.7; }
-.worldbook-shell details { font-size:11px; line-height:1.8; overflow-wrap:anywhere; }
-.worldbook-entry { margin-top:22px; border-top:1px solid #809b7f30; padding-top:12px; }
-.worldbook-companions { border:1px solid #809b7f30; border-radius:14px; padding:12px; font-size:11px; }
-.worldbook-companions label { display:flex; align-items:center; gap:8px; margin:9px 0; }
-.worldbook-warning { padding:12px; border-left:2px solid #ba8f6d; font-size:11px; line-height:1.8; }
-.worldbook-empty { padding:40px 0; text-align:center; font:italic 18px Georgia,serif; opacity:.6; }
+.worldbook-shell { color:rgb(var(--if-ink-rgb,64 92 80)); font-size:12px; }
+.worldbook-shell [hidden] { display:none !important; }
+.worldbook-shell :is(button,.worldbook-upload) { color:inherit; }
+.worldbook-shell button { cursor:pointer; }
+.worldbook-heading { display:flex; align-items:center; justify-content:space-between; padding:10px 22px 2px; }
+.worldbook-heading > span { font:18px 'Songti TC',Georgia,serif; letter-spacing:3px; }
+.worldbook-heading > div { display:flex; gap:8px; }
+.worldbook-heading button,.worldbook-actions button,.worldbook-upload { border:0; background:none; padding:9px 0; font-size:10px; line-height:1.5; }
+.worldbook-heading button { font-size:10px; opacity:.75; }
+.worldbook-tabs { display:flex; justify-content:center; gap:32px; margin:16px 0 8px; border-bottom:1px solid currentColor; border-color:rgb(var(--if-ink-rgb,64 92 80) / .13); }
+.worldbook-tabs button { display:flex; align-items:center; gap:9px; border:0; border-bottom:1px solid transparent; background:none; padding:12px 2px; opacity:.48; font-size:13px; }
+.worldbook-tabs button[aria-pressed=true] { opacity:1; border-bottom-color:currentColor; }
+.worldbook-tabs img { width:28px; height:28px; }
+.worldbook-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px; margin:6px 0; }
+.worldbook-actions > :last-child { margin-left:auto; }
+.worldbook-upload { position:relative; overflow:hidden; display:inline-block; cursor:pointer; font-size:10px; }
+.worldbook-upload input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.worldbook-upload:focus-within { outline:1px solid currentColor; outline-offset:3px; }
+.worldbook-shell .worldbook-wheel svg { display:block; width:100%; height:auto; max-height:265px; overflow:visible; }
+.worldbook-wheel { max-width:340px; margin:0 auto; }
+.worldbook-ray { cursor:pointer; outline:none; }
+.worldbook-ray-hit { stroke:transparent; stroke-width:15; }
+.worldbook-ray-ink { stroke:currentColor; stroke-width:1; opacity:.18; pointer-events:none; }
+.worldbook-ray.is-selected .worldbook-ray-ink { opacity:1; stroke-width:1.8; }
+.worldbook-ray:focus-visible .worldbook-ray-ink { stroke-width:3; opacity:1; }
+.worldbook-ray-labels { font:9px Georgia,serif; fill:currentColor; pointer-events:none; }
+.worldbook-wheel-empty { min-height:200px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px; }
+.worldbook-wheel-empty p { font:italic 18px Georgia,serif; opacity:.55; }
+.worldbook-wheel-empty button { background:none; border:0; color:inherit; font-size:11px; }
+.worldbook-world-list { margin:0 0 14px; }
+.worldbook-shell details { font-size:10px; line-height:1.8; }
+.worldbook-shell summary { cursor:pointer; padding:7px 0; }
+.worldbook-open { width:100%; display:grid; gap:5px; padding:15px 0; text-align:left; border:0; border-bottom:1px solid rgb(var(--if-ink-rgb,64 92 80) / .13); color:inherit; background:none; }
+.worldbook-open[aria-pressed=true] .worldbook-row-title::before { content:'•'; margin-right:7px; }
+.worldbook-row-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font:16px Georgia,serif; overflow-wrap:anywhere; }
+.worldbook-open small { font-size:8px; opacity:.6; }
+.worldbook-badges { display:inline-flex; flex-wrap:wrap; gap:5px; font:8px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+.worldbook-badges > span { border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .18); border-radius:12px; padding:2px 7px; }
+.worldbook-form { margin-top:18px; padding-top:16px; border-top:1px solid rgb(var(--if-ink-rgb,64 92 80) / .16); }
+.worldbook-editor-title { display:grid; gap:10px; margin-bottom:18px; }
+.worldbook-editor-title h3 { font:21px Georgia,serif; margin:0; }
+.worldbook-editor-title small { font-size:9px; opacity:.6; overflow-wrap:anywhere; }
+.worldbook-shell .contacts-field { margin:16px 0; }
+.worldbook-shell .contacts-field > span { font-size:9px; opacity:.7; }
+.worldbook-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) { box-sizing:border-box; max-width:100%; color:inherit; background:#ffffff24; border:0; border-bottom:1px solid rgb(var(--if-ink-rgb,64 92 80) / .2); border-radius:0; padding:10px 3px; font-size:12px; }
+.worldbook-shell textarea { resize:vertical; width:100%; line-height:1.9; }
+.worldbook-shell .worldbook-content { background:#ffffff38; padding:14px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .12); border-radius:4px; }
+.worldbook-entry-picker { display:flex; align-items:end; gap:10px; }
+.worldbook-entry-picker .contacts-field { flex:1; min-width:0; }
+.worldbook-entry-picker > button { border:0; background:none; color:inherit; padding:12px; margin-bottom:16px; }
+.worldbook-trigger { display:flex; align-items:center; gap:22px; padding:0; margin:20px 0; border:0; font-size:11px; }
+.worldbook-trigger legend { font-size:9px; opacity:.7; margin-bottom:10px; }
+.worldbook-trigger label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+.worldbook-trigger input { accent-color:rgb(var(--if-ink-rgb,64 92 80)); }
+.worldbook-text-heading { display:flex; align-items:center; justify-content:space-between; font-size:9px; margin:12px 0 4px; }
+.worldbook-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; }
+.worldbook-toolbar button { font-size:10px; background:none; color:inherit; border:0; padding:10px 0; }
+.worldbook-shell .worldbook-save { background:rgb(var(--if-ink-rgb,64 92 80)); color:rgb(var(--if-panel-rgb,246 246 239)); border:0; border-radius:20px; padding:11px 22px; font-size:11px; }
+.worldbook-shell .contacts-footnote { margin:8px 0 14px; text-align:left; color:inherit; opacity:.65; }
+.worldbook-companions { margin:18px 0; }
+.worldbook-companions button { touch-action:manipulation; }
+.worldbook-advanced { margin:12px 0; }
+.worldbook-warning { border-left:2px solid #ba8f6d; padding:5px 12px; line-height:1.9; font-size:10px; }
+.worldbook-empty { padding:36px 0; text-align:center; font:italic 17px Georgia,serif; opacity:.55; }
+.worldbook-interface-settings { padding:14px 0; border-bottom:1px solid rgb(var(--if-ink-rgb,64 92 80) / .2); font-size:11px; line-height:1.8; }
+.worldbook-interface-settings h3 { font:22px Georgia,serif; }
+.worldbook-interface-settings [name=interfaceHtml] { font:10px/1.6 monospace; }
+.worldbook-custom-frame { height:100%; min-height:440px; padding-top:10px; }
+.worldbook-custom-frame iframe { width:100%; height:100%; min-height:440px; border:0; display:block; background:transparent; }
+.worldbook-status:not(:empty) { padding:9px 22px 2px; max-height:70px; overflow:auto; color:inherit; }
 .icon-worldbook { background:#edf0e7; }
 .icon-worldbook > img { width:100%; height:100%; }
 [data-icon-theme=clear] .icon-worldbook > img { width:90%; height:90%; }
-[data-shared-glass=true] .worldbook-shell .contacts-paper { background:var(--shared-glass-fill); }
-[data-shared-glass=true] .worldbook-tabs button { background:var(--shared-glass-fill); }
-[data-shared-glass=true] .worldbook-tabs button[aria-pressed=true] { background:#ffffff18; }
-[data-shared-glass=true][data-glass-ink=light] .worldbook-shell,
-[data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .worldbook-shell { text-shadow:0 1px 4px #10231980; }
+[data-shared-glass=true] .worldbook-shell :is(input,select,textarea) { background:var(--shared-glass-fill); }
 [data-shared-glass=true][data-glass-ink=light] .worldbook-tabs img,
 [data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .worldbook-tabs img { filter:brightness(0) invert(.95); }
+[data-shared-glass=true][data-glass-ink=light] .worldbook-shell,
+[data-shared-glass=true][data-time=night]:not([data-custom-background=true]) .worldbook-shell { text-shadow:0 1px 4px #10231980; }
+@media (max-width:350px) { .worldbook-shell .contacts-scroll { padding-inline:16px; } .worldbook-actions { gap:5px 12px; } .worldbook-shell .worldbook-wheel svg { max-height:230px; } }
