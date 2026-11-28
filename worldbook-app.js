@@ -1,13 +1,13 @@
 /* Wuxiang navigation, persistent draft sessions, imports and explicit saves. */
 (() => {
-  let root, binding, draft, kind = 'world', entryIndex = 0;
+  let root, binding, draft, kind = 'world';
   let interfaceOpen = false;
   const drafts = new Map();
   const store = () => window.IFWorldbooks;
   const view = () => window.IFWorldbookView;
   const esc = value => window.IFContactsView.escape(value ?? '');
   function status(text) { const node = root?.querySelector('.worldbook-status'); if (node) node.textContent = text; }
-  function newEntry() { return {id:crypto.randomUUID(),title:'New prompt',content:'',enabled:true,mode:'always',keys:[],secondary:[],logic:0,order:100,scanDepth:2,issues:[]}; }
+  function newEntry(title = 'New prompt') { return {id:crypto.randomUUID(),title,content:'',enabled:true,mode:'always',keys:[],secondary:[],logic:0,order:100,scanDepth:2,issues:[]}; }
   function books() {
     const values = new Map(store().list().map(book => [book.id,book]));
     for (const [id,value] of drafts) values.set(id,value.book);
@@ -16,7 +16,6 @@
   function open(id) {
     const cached = drafts.get(id);
     draft = cached?.book || store().get(id) || store().legacy().find(book => book.id === id);
-    entryIndex = cached?.entryIndex || 0;
   }
   function capture() {
     window.IFWorldbookInterface.capture(root);
@@ -28,12 +27,14 @@
       Object.assign(draft,{name:data.get('bookName'),enabled:data.has('bookEnabled'),scope:data.get('bookScope')});
       const lines = name => [...new Set([String(data.get(name) || ''),String(data.get(name+'Draft') || '')].join('\n').split('\n').map(key => key.trim()).filter(Boolean))];
       const flat = draft.kind === 'character';
-      Object.assign(draft.entries[entryIndex],{title:flat ? draft.name : data.get('entryTitle'),content:data.get('entryContent'),mode:data.get('entryMode'),enabled:flat ? draft.entries[0].enabled : data.has('entryEnabled'),
-        keys:lines('entryKeys'),secondary:lines('entrySecondary'),logic:Number(data.get('entryLogic')),order:Number(data.get('entryOrder')),scanDepth:Number(data.get('entryDepth')),
-        caseSensitive:data.has('entryCase'),wholeWords:data.has('entryWhole')});
-      if (data.has('entrySimplify')) draft.entries[entryIndex].issues = [];
+      draft.entries.forEach((entry,index) => {
+        const suffix = flat ? '' : index;
+        Object.assign(entry,{title:flat ? draft.name : data.get('entryTitle'+suffix),content:data.get('entryContent'+suffix),mode:data.get('entryMode'+suffix),
+          keys:lines('entryKeys'+suffix),secondary:[],logic:0,caseSensitive:false,wholeWords:false});
+        if (data.has('entrySimplify'+suffix)) entry.issues = [];
+      });
     }
-    drafts.set(draft.id,{book:draft,entryIndex});
+    drafts.set(draft.id,{book:draft});
   }
   function actions() {
     const icon = window.IFActionIcons.render;
@@ -46,7 +47,7 @@
     window.IFWorldbookInterface.unmount();
     const custom = window.IFWorldbookInterface.active();
     const library = books();
-    const editor = draft ? view().editor(draft,entryIndex) : '';
+    const editor = draft ? view().editor(draft) : '';
     const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) + editor : view().bookList(library,draft?.id,editor)}`;
     root.innerHTML = `<section class="worldbook-shell contacts-shell"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
     root.querySelectorAll('.worldbook-advanced').forEach(panel => {panel.open = openPanels.has(panel.querySelector('summary').textContent);});
@@ -101,12 +102,13 @@
         return;
       }
       if (button.dataset.keyName) {
-        draft.entries[entryIndex][button.dataset.keyName === 'entryKeys' ? 'keys' : 'secondary'].splice(Number(button.dataset.keyIndex),1);
+        const index = Number(button.closest('[data-prompt-index]').dataset.promptIndex);
+        draft.entries[index].keys.splice(Number(button.dataset.keyIndex),1);
       } else if (button.dataset.keyAdd) { /* capture includes the last editable keyword bubble. */ }
       else if (button.dataset.worldKind) { kind = button.dataset.worldKind; draft = undefined; }
       else if (button.hasAttribute('data-world-new')) {
-        draft = {id:crypto.randomUUID(),name:kind === 'world' ? 'New world' : 'New prompt',kind,scope:'selected',contactIds:[],enabled:true,entries:[newEntry()]};
-        entryIndex = 0; drafts.set(draft.id,{book:draft,entryIndex});
+        draft = {id:crypto.randomUUID(),name:kind === 'world' ? 'New world' : 'New prompt',kind,scope:'selected',contactIds:[],enabled:true,entries:[newEntry(kind === 'world' ? '时间段1' : 'New prompt')]};
+        drafts.set(draft.id,{book:draft});
       } else if (button.dataset.worldId) {
         if (draft?.id === button.dataset.worldId) draft = undefined;
         else open(button.dataset.worldId);
@@ -117,29 +119,29 @@
       } else if (button.hasAttribute('data-world-add-entry')) {
         if (draft.kind === 'character') throw Error('Each Character preset has one prompt. Create another preset instead.');
         if (draft.entries.length >= 500) throw Error('Use up to 500 prompts.');
-        draft.entries.push(newEntry()); entryIndex = draft.entries.length - 1;
+        draft.entries.push(newEntry('时间段'+(draft.entries.length+1)));
       } else if (button.hasAttribute('data-world-export')) { download(); return; }
       else if (button.hasAttribute('data-world-export-library')) { download(true); return; }
       else return;
-      if (draft) drafts.set(draft.id,{book:draft,entryIndex});
+      if (draft) drafts.set(draft.id,{book:draft});
       render();
       if (button.dataset.keyAdd) root.querySelector(`[name="${button.dataset.keyAdd}Draft"]`)?.focus();
     } catch (error) { status(error.message); }
   }
   async function change(event) {
     const name = event.target.name;
-    if (['entryIndex','bookScope','entryMode'].includes(name)) {
+    if (name === 'bookScope' || /^entryMode\d*$/.test(name)) {
       capture();
-      if (name === 'entryIndex') entryIndex = Number(event.target.value);
       if (draft.scope === 'single' && draft.contactIds.length > 1) {
-        drafts.set(draft.id,{book:draft,entryIndex}); render();
+        drafts.set(draft.id,{book:draft}); render();
         status('Choose one avatar before saving, or keep Selected companions.');
         return;
       }
-      drafts.set(draft.id,{book:draft,entryIndex}); render(); return;
+      drafts.set(draft.id,{book:draft}); render(); return;
     }
     if (!['worldImport','worldText','interfaceFile'].includes(name)) return;
-    const file = event.target.files[0], page = root, target = draft, index = entryIndex;
+    const file = event.target.files[0], page = root, target = draft;
+    const index = Number(event.target.closest('[data-prompt-index]')?.dataset.promptIndex || 0);
     if (!file) return;
     capture();
     try {
@@ -149,8 +151,9 @@
       if (name === 'interfaceFile') { window.IFWorldbookInterface.stage(text,file.name); interfaceOpen = true; render(); status('Interface loaded for review. Choose Use interface to enable its scripts.'); }
       else if (name === 'worldText') {
         if (text.length > 60000) throw Error('Use up to 60,000 characters per setting.');
-        if (draft !== target || entryIndex !== index) return;
-        root.querySelector('[name=entryContent]').value = text; capture(); status('Text loaded into this draft. Save changes to keep it.');
+        if (draft !== target) return;
+        const name = 'entryContent'+(draft.kind === 'world' ? index : '');
+        root.querySelector(`[name="${name}"]`).value = text; capture(); status('Text loaded into this draft. Save changes to keep it.');
       } else {
         const incoming = store().importBooks(window.IFWorldbookImport.parse(JSON.parse(text),file.name));
         if (!incoming.length) { status('This IF library has no saved books.'); return; }
@@ -165,7 +168,7 @@
     try {
       if (draft.legacy) store().saveLegacy(draft.id,draft.text);
       else draft = store().save(draft);
-      drafts.set(draft.id,{book:draft,entryIndex}); render(); status('Saved on this device.');
+      drafts.set(draft.id,{book:draft}); render(); status('Saved on this device.');
     } catch (error) { status(error.message); }
   }
   function unmount() { capture(); binding?.abort(); window.IFWorldbookInterface.unmount(); root = undefined; }

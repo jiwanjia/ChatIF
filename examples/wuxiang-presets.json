@@ -3,12 +3,12 @@
   "books": [
     {
       "name": "世界 · 星海观测站", "kind": "world", "scope": "selected", "contactIds": [], "enabled": true,
-      "entries": [{"title": "漂流在星海的小站", "enabled": true, "mode": "always", "keys": [], "order": 100, "scanDepth": 2,
+      "entries": [{"title": "时间段1", "enabled": true, "mode": "always", "keys": [], "order": 100, "scanDepth": 2,
         "content": "故事发生在一座环绕蓝色行星运行的小型观测站。站内有穹顶观星室、温室、共享厨房和安静的休息舱。补给船每月抵达一次，日常围绕观测、修理设备与共同生活展开。科技先进但并非万能；遇到未知现象时保持好奇并承认不确定。此预设只提供世界背景，不指定角色身份、性格或用户的行动。"}]
     },
     {
       "name": "世界 · 雨夜旧书店", "kind": "world", "scope": "selected", "contactIds": [], "enabled": true,
-      "entries": [{"title": "街角的一盏灯", "enabled": true, "mode": "always", "keys": [], "order": 100, "scanDepth": 2,
+      "entries": [{"title": "时间段1", "enabled": true, "mode": "always", "keys": [], "order": 100, "scanDepth": 2,
         "content": "故事发生在一座现代沿海小城。街角旧书店白天售书，入夜后留着暖灯与一壶热茶；楼上是小阁楼，门外有公交站和常被雨打湿的石板路。氛围温暖、缓慢，适合聊天、读书和偶然相遇。默认没有超自然事件。此预设只提供场景，不限定角色职业、性格或与用户的关系。"}]
     },
     {

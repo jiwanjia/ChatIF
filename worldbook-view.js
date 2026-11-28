@@ -37,39 +37,38 @@
     const linked = profiles.filter(profile => profile.lorebookIds?.includes(book.id));
     return `<div class="worldbook-local" ${book.scope === 'global' ? 'hidden' : ''}><div class="companion-orbit worldbook-companions">${profiles.map(profile => `<button type="button" data-world-contact="${esc(profile.id)}" aria-label="${esc(profile.name)}" aria-pressed="${book.contactIds.includes(profile.id)}">${window.IFCompanionOrder.portrait(profile)}</button>`).join('') || '<p class="contacts-footnote">Add companions in Contacts when ready.</p>'}</div><p class="contacts-footnote">Choose avatars for this prompt.${linked.length ? ` Additional links in Contacts: ${esc(linked.map(profile => profile.name).join(', '))}.` : ''}</p></div>`;
   }
-  function entryEditor(entry,flat = false) {
-    return `<section class="worldbook-entry">
-      <fieldset class="worldbook-trigger"><legend>When to use</legend>${[['always','Always'],['keywords','Keywords']].map(([value,label]) => `<label><input type="radio" name="entryMode" value="${value}" ${entry.mode === value ? 'checked' : ''}>${label}</label>`).join('')}</fieldset>
-      <div class="worldbook-keywords" ${entry.mode !== 'keywords' ? 'hidden' : ''}>${controls().keywords('entryKeys','Keywords',entry.keys)}<p class="contacts-footnote">The app checks recent messages. Only matching text is sent; the model does not choose the trigger.</p></div>
+  function recipients(book) {
+    return `<section class="worldbook-recipients" aria-label="Who can use this?">${controls().dropdown('bookScope','Who can use this?',[['global','Global · All companions'],['selected','Local · Selected companions'],['single','Local · One companion']],book.scope)}${companions(book)}<p class="worldbook-global contacts-footnote" ${book.scope !== 'global' ? 'hidden' : ''}>Every companion, including future ones.</p></section>`;
+  }
+  function trigger(entry,suffix) {
+    return `<div class="worldbook-trigger" role="radiogroup" aria-label="Trigger">${[['always','Always'],['keywords','Keyword']].map(([value,label]) => `<label><input type="radio" name="entryMode${suffix}" value="${value}" ${entry.mode === value ? 'checked' : ''}>${label}</label>`).join('')}</div>`;
+  }
+  function promptBody(entry,suffix) {
+    return `<div class="worldbook-keywords" ${entry.mode !== 'keywords' ? 'hidden' : ''}>${controls().keywords('entryKeys'+suffix,'Keywords',entry.keys)}</div>
       <div class="worldbook-text-heading"><span>Prompt text</span><label class="worldbook-upload">Upload text<input type="file" name="worldText" accept=".txt,.md,text/plain,text/markdown" aria-label="Upload setting text"></label></div>
-      <textarea class="worldbook-content" name="entryContent" rows="8" maxlength="60000" aria-label="Prompt text" placeholder="Write or paste your own setting here…" required>${esc(entry.content)}</textarea>
-      <details class="worldbook-advanced"><summary>${flat ? 'Matching options' : 'Prompt options'}</summary>${flat ? '' : `${field('Prompt label · optional','entryTitle',entry.title,'maxlength="120"')}<label class="contacts-switch"><span>Entry enabled</span><input name="entryEnabled" type="checkbox" ${entry.enabled ? 'checked' : ''}></label>`}
-      ${controls().keywords('entrySecondary','Secondary keywords',entry.secondary || [])}
-      ${controls().dropdown('entryLogic','Secondary condition',[['0','Any match'],['1','Not all match'],['2','None match'],['3','All match']],String(entry.logic ?? 0))}
-      ${field('Order · smaller first','entryOrder',entry.order,'type="number" min="-10000" max="10000" required')}${field('Recent messages to scan','entryDepth',entry.scanDepth,'type="number" min="0" max="1000" required')}
-      <label class="contacts-switch"><span>Case sensitive</span><input name="entryCase" type="checkbox" ${entry.caseSensitive ? 'checked' : ''}></label><label class="contacts-switch"><span>Whole words</span><input name="entryWhole" type="checkbox" ${entry.wholeWords ? 'checked' : ''}></label></details>
-      ${entry.issues?.length ? `<p class="worldbook-warning">Not sent yet: ${esc(entry.issues.join(', '))}. Review these IF settings before enabling conversion.</p><label class="contacts-switch"><span>Use these IF rules instead</span><input name="entrySimplify" type="checkbox"></label>` : ''}</section>`;
+      <textarea class="worldbook-content" name="entryContent${suffix}" rows="6" maxlength="60000" aria-label="Prompt text" placeholder="Write or paste your own setting here…" required>${esc(entry.content)}</textarea>
+      ${entry.issues?.length ? `<p class="worldbook-warning">Not sent yet: ${esc(entry.issues.join(', '))}.</p><label class="contacts-switch"><span>Use the displayed simple rules</span><input name="entrySimplify${suffix}" type="checkbox"></label>` : ''}`;
+  }
+  function worldPrompt(entry,index) {
+    return `<section class="worldbook-prompt" data-prompt-index="${index}"><header class="worldbook-prompt-heading">${field('Prompt name','entryTitle'+index,entry.title || '时间段'+(index+1),'maxlength="120" required')}${trigger(entry,index)}</header>${promptBody(entry,index)}</section>`;
   }
   function characterEditor(book) {
     if (book.entries.length !== 1) return '<p class="worldbook-warning">This older Character preset contains multiple prompts. Its data is kept unchanged. Export the library to keep all text; create separate Character presets to edit them individually.</p>';
-    return `<form class="worldbook-form">${companions(book)}
-      ${field('Preset name','bookName',book.name,'maxlength="120" required')}
+    return `<form class="worldbook-form">${recipients(book)}
+      <section class="worldbook-prompt" data-prompt-index="0"><header class="worldbook-prompt-heading">${field('Preset name','bookName',book.name,'maxlength="120" required')}${trigger(book.entries[0],'')}</header>
       <input type="checkbox" name="bookEnabled" ${book.enabled ? 'checked' : ''} hidden>
-      ${entryEditor(book.entries[0],true)}
-      <details class="worldbook-advanced"><summary>Use with companions</summary>${controls().dropdown('bookScope','Who can use this?',[['global','Global · All companions'],['selected','Local · Selected companions'],['single','Local · One companion']],book.scope)}<p class="contacts-footnote" ${book.scope !== 'global' ? 'hidden' : ''}>Every companion, including future ones.</p></details>
+      ${promptBody(book.entries[0],'')}</section>
       <button class="worldbook-save" type="submit">Save changes</button>
       <details class="worldbook-advanced"><summary>Latest use</summary>${usage(book)}</details></form>`;
   }
-  function editor(book,index) {
+  function editor(book) {
     if (!book.legacy && book.kind === 'character') return characterEditor(book);
     if (book.legacy) return `<form class="worldbook-form"><div class="worldbook-editor-title"><h3>${esc(book.name)}</h3>${badges(book)}</div><p class="contacts-footnote">${source(book)} · ${book.scope === 'global' ? 'All companions that use the global prompt' : esc(book.users.join(', '))}</p><label class="contacts-field"><span>Prompt text</span><textarea class="worldbook-content" name="legacyText" rows="12" maxlength="20000">${esc(book.text)}</textarea></label><button class="worldbook-save" type="submit">Save changes</button></form>`;
     return `<form class="worldbook-form"><div class="worldbook-editor-title">${badges(book)}<small>${source(book)}${book.origin?.filename ? ` · ${esc(book.origin.filename)}` : ''}</small></div>
-      ${book.kind === 'character' ? companions(book) : ''}
       ${field(book.kind === 'world' ? 'World title' : 'Prompt title','bookName',book.name,'maxlength="120" required')}
-      <details class="worldbook-advanced"><summary>Use with companions</summary>${controls().dropdown('bookScope','Who can use this?',[['global','Global · All companions'],['selected','Local · Selected companions'],['single','Local · One companion']],book.scope)}${book.kind === 'world' ? companions(book) : ''}
-      <p class="worldbook-global contacts-footnote" ${book.scope !== 'global' ? 'hidden' : ''}>Every companion, including future ones.</p>
-      </details><details class="worldbook-advanced"><summary>More prompts · ${book.entries.length}</summary><div class="worldbook-entry-picker">${controls().dropdown('entryIndex',`Prompts · ${book.entries.length}`,book.entries.map((entry,i) => [String(i),`${entry.title || 'Prompt ' + (i + 1)} · ${entry.mode === 'keywords' ? 'Keywords' : 'Always'}`]),String(index))}<button type="button" data-world-add-entry aria-label="New prompt">${pencil()}</button></div></details>
-      ${entryEditor(book.entries[index])}<div class="worldbook-toolbar"><button class="worldbook-save" type="submit">Save changes</button></div>
+      ${recipients(book)}
+      <section class="worldbook-prompts" aria-label="World prompts">${book.entries.map(worldPrompt).join('')}<button type="button" data-world-add-entry aria-label="Add prompt">${pencil()} Add prompt</button></section>
+      <div class="worldbook-toolbar"><button class="worldbook-save" type="submit">Save changes</button></div>
       <details class="worldbook-advanced"><summary>Book options &amp; latest use</summary><label class="contacts-switch"><span>Book enabled</span><input name="bookEnabled" type="checkbox" ${book.enabled ? 'checked' : ''}></label>${usage(book)}</details></form>`;
   }
   function usage(book) {

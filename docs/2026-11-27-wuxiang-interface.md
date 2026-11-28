@@ -2,6 +2,21 @@
 
 ## Authorized scope
 
+### Latest user-defined layout — all World periods directly listed
+
+- 最后确认：“一个时间”是指“一个世界”。一个世界下直接多条平级prompt；时间段1/时间段2仅为示例名字，不新增时间段容器或自动按时间切换。新增按钮为Add prompt，不称Add time period。
+
+- 月月恢复修改并明确：Who can use this维持上一轮已改的常显描边模块；World所有prompt直接逐条框列，不使用More prompts选择器/隐藏单条编辑，新增默认名字为时间段1、时间段2等。每条标题右侧只有Always/Keyword切换，每条一处关键词和一处正文。
+- 去掉Prompt options、When to use两套外壳与Order/Recent messages to scan/第二组关键词及附加匹配控件；Character仍一卡单prompt，使用同一直接触发/正文布局，不增加其他UI。World不取消多个prompt。
+- 完整核对view/app/controls/store/import/runtime接线。多条字段按索引独立捕获，切换触发、增删关键词、文本上传/保存/失败保留不得串条。只有显示的一组关键词参与本次编辑后的简单匹配，移除的secondary/case/whole规则在保存时归为普通关键词；内部order/scanDepth保留既有值与新建默认，不新增参数界面，不迁移未编辑的库。
+- 改worldbook-view/app/css、必要的定向测试与示例默认标题、README/本计划/DEVLOG/Memo；底层拼接结构和IF格式不重建，不恢复酒馆导入，不打包/部署/删除。Node与现有CLI单窗隔离页验证2段同时编辑/各自触发与关键词/上传/保存/失败/刷新、Character单条与Who模块、390/320截图后精确本地提交。
+
+### Latest usability correction — visible recipient module only
+
+- 月月明确Who can use this不要折叠，直接圈为模块。本轮仅worldbook-view.js和worldbook.css将范围选择、适用头像及全员说明合并为常显圆角描边模块，World/Character各一份，不重复头像或范围字段。
+- More prompts解释为World的多阶段提示词管理；Case sensitive是区分大小写，Whole words是完整边界匹配、不等于中文分词。本轮仅回答，不擅自重命名、删除控件或改触发规则，不增加任何其他UI或恢复外部格式兼容。
+- 验证常显/头像/Global与Selected切换、保存与原匹配参数保留、390/320圈线和无溢出；复用已有Node/CLI隔离origin。只更新测试、README/本计划/DEVLOG/Memo outcome，精确本地提交，无APK/部署/依赖或数据迁移。
+
 ### Latest correction — Character is one prompt, World stages unchanged
 
 - 月月明确：仅Character取消“预设内再建Prompt”的嵌套。一卡一个名字/正文/Always或Keywords/适用头像/右侧开关；无More prompts、Setting title、Prompt label、Entry enabled和Book options第二层。World原多阶段/多提示词增添切换完全不改。
@@ -117,3 +132,11 @@
 - 当前真实预览读取确认为2个World＋4个单段Character，未更改用户数据；旧多段Character只读并可导出，不截断或自动拆分。新保存/IF导入多段Character明确拒绝，World仍允许多阶段。酒馆直接导入没有恢复。
 - 17项Node通过；现有单窗口隔离页20项基础＋11项单层/World阶段检查通过：Character单名字/单正文/双触发/无嵌套、保存及开关状态、头像/失败草稿/刷新，World实际新增第二阶段并保存切回第一阶段；390/320无溢出。已查看`.tmp/wuxiang-flat-character-{390,320}.png`。初次补充脚本只开了内层下拉未开外层折叠菜单导致等待，修正脚本后完整重跑通过，不修改World业务绕过。
 - README、DEVLOG与现有Memo outcome更新，IF本地精确提交。未打包/部署/安装，不改HOME地图或入口。
+
+## Direct World prompt list evidence
+
+- 已核对worldbook的view/app/controls/import/store/runtime完整职责链；World不是取消多个prompt，而是撤去“选择一条再编辑”的旧路径，当前所有prompt各自有独立索引字段、正文上传目标、触发及关键词。Character单段使用同一简单正文组件。Who模块和头像常显且只有一份。
+- More prompts/entryIndex及Prompt options/When to use/Order/Recent messages/第二组关键词/case/whole控件从view与capture路径移除，不是另藏折叠。编辑保存仅保留显示的主关键词规则；未保存的旧资料保持。新增默认名字时间段N仅为名称；无时间容器或定时切换逻辑。
+- 17项Node通过；现有单窗口隔离页`.tmp/check-wuxiang-direct-prompts.js`19项通过，含两条同时编辑、上传第二条不改第一条、两条关键词独立增删、Always/Keyword运行时包含性、失败保留、刷新双字段、Character单段/待输入关键词保存、Who常显、390/320右侧触发与无溢出，0页面异常。
+- 已查看`.tmp/wuxiang-direct-world-{390,320}.png`及`wuxiang-direct-character-320.png`。仅本机测试origin写入测试资料，真实预览资料未迁移或重写；默认示例文件只更新World首条名字供新库使用。
+- 本轮包含上轮在月月要求暂停时原位保留的Who常显模块改动；现获继续授权一并验收收口。README追加当前覆盖说明、DEVLOG/Memo outcome更新；IF main精确本地提交，无remote。无APK/版本/安装/部署/依赖变化，HOME地图/架构/职责无稳定变化。

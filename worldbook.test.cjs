@@ -229,13 +229,29 @@ test('collapsed worlds and reusable Character cards expose only the two trigger 
   assert.equal((cards.match(/role="switch"/g) || []).length,4);
   assert.doesNotMatch(cards,/worldbook-form|Original private prompt|Contact stays in Contacts/);
   const editor = w.IFWorldbookView.editor(characters[0],0);
+  assert.equal((editor.match(/class="worldbook-recipients"/g) || []).length,1);
+  assert.equal((editor.match(/name="bookScope"/g) || []).length,1);
+  assert.doesNotMatch(editor,/<summary>Use with companions/);
   assert.doesNotMatch(editor,/Setting title/);
   assert.equal((editor.match(/name="entryMode"/g) || []).length,2);
   assert.ok(editor.indexOf('data-world-contact="' + profile.id) < editor.indexOf('name="bookName"'));
   assert.doesNotMatch(editor,/name="entryTitle"|name="entryEnabled"|More prompts|Book options|data-world-add-entry|name="entryIndex"/);
   assert.equal((editor.match(/name="entryContent"/g) || []).length,1);
   const worldEditor = w.IFWorldbookView.editor(worlds[0],0);
-  assert.match(worldEditor,/More prompts|name="entryTitle"/);
+  assert.equal((worldEditor.match(/class="worldbook-recipients"/g) || []).length,1);
+  assert.equal((worldEditor.match(/name="bookScope"/g) || []).length,1);
+  assert.doesNotMatch(worldEditor,/<summary>Use with companions/);
+  assert.match(worldEditor,/name="entryTitle0"/);
+  assert.doesNotMatch(worldEditor,/More prompts|Prompt options|When to use|Secondary keywords|Case sensitive|Whole words|Order ·|Recent messages to scan|name="entryIndex"/);
+  assert.doesNotMatch(editor,/Prompt options|When to use|Matching options|Secondary keywords|Case sensitive|Whole words|Order ·|Recent messages to scan/);
+  const multiple = w.IFWorldbookView.editor({...worlds[0],entries:[worlds[0].entries[0],entry('时间段2','Second prompt',{mode:'keywords',keys:['rain']})]});
+  assert.equal((multiple.match(/class="worldbook-prompt"/g) || []).length,2);
+  assert.equal((multiple.match(/class="worldbook-chip-field"/g) || []).length,2);
+  for (const index of [0,1]) {
+    assert.match(multiple,new RegExp('name="entryContent'+index+'"'));
+    assert.match(multiple,new RegExp('name="entryKeys'+index+'"'));
+    assert.equal((multiple.match(new RegExp('name="entryMode'+index+'"','g')) || []).length,2);
+  }
   assert.equal(w.IFContactsStore.get(profile.id).prompt,'Original private prompt');
 });
 
