@@ -14,6 +14,8 @@ The `create_component` tool saves self-contained HTML/CSS/JS widgets to Files an
 
 Files rows show the title followed by a fixed two-line description slot and source/type details. Empty descriptions keep the same space; tap the description to edit it inline. Save failures retain the typed description.
 
+Chat file attachments now appear as independent cards below the text, without a second surrounding bubble. Each card highlights its title, Open action and single-line source; Normal and Chatty share the same layout. [Scope and verification](docs/2026-11-29-chat-attachment-cards.md).
+
 Responsibilities: `chat-rich-text.js` renders escaped message formatting; `chat-voice-view.js` renders speech and decodes amplitude envelopes; `chat-components.js` saves widgets and mounts isolated iframes; `file-preview.js` owns the reusable in-app preview dialog; `chat-enhancements.css` owns conversation presentation overrides. Existing Contacts/Worldbook/File/Tool modules retain their data responsibilities.
 
 Source preview only: no APK/version update. [Original IF-1128 scope](docs/2026-11-28-components-voice-and-prompts.md) · [Chat/Files correction](docs/2026-11-28-chat-files-preview.md).

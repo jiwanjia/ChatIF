@@ -27,6 +27,12 @@
 .chat-message-menu textarea { flex-basis:100%; min-height:100px; max-height:30vh; resize:vertical; padding:8px; font:13px/1.6 inherit; color:inherit; background:#8080800b; }
 .chat-rich-text { font-family:var(--chat-font,system-ui,sans-serif); font-size:var(--chat-font-size,13px); line-height:1.7; overflow-wrap:anywhere; min-width:0; }
 .chat-bubble .chat-rich-text p { font:inherit; margin:0; white-space:pre-wrap; }
+.phone-home .chat-thread .chat-attachment-card { width:244px; max-width:100%; margin:3px 0; padding:13px 14px; border-radius:16px; text-align:left; color:inherit; }
+.chat-file-heading { display:flex; align-items:flex-start; gap:8px; }
+.chat-file-heading strong { flex:1; min-width:0; font:500 13px/1.5 system-ui,sans-serif; overflow-wrap:anywhere; }
+.chat-file-heading > span { font-size:15px; opacity:.65; }
+.phone-home .chat-thread .chat-file-action { display:block; margin-top:7px; font:11px/1.5 system-ui,sans-serif; opacity:.8; }
+.chat-attachment-card small { display:block; max-width:100%; margin-top:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:10px/1.5 system-ui,sans-serif; opacity:.55; }
 .chat-rich-text pre { max-width:100%; overflow:auto; white-space:pre; font-size:.9em; }
 .chat-rich-text code { background:#80808018; border-radius:4px; padding:1px 3px; }
 .chat-table-scroll { max-width:100%; overflow:auto; }
