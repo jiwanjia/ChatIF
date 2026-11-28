@@ -26,3 +26,7 @@
 - The seal raises the cost of casual unpacking; it is not protection against a determined reverse engineer (the decode routine ships in the same APK).
 - All testers share one App ID, hence one quota (Yueyue observed ~5,000). Rotating the RSA key pair on the NetEase console and rebuilding invalidates anything extracted from an old package.
 - A server-side signing proxy remains the only way to both hide the key and control abuse; deferred, not built in this round.
+
+## November 29 source correction
+
+The 0.8.18 payload is present and decodes correctly in both APKs, but Check/Authorize still called the old hidden-form save validation before reaching the service. This blocked new users with empty personal fields. The source now sends NetEase Check/Authorize/Poll through the effective connection without saving the hidden form. Button-event and real-page mock checks pass; existing APKs remain unchanged. See [current correction and evidence](2026-11-29-netease-connection-actions.md).

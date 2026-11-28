@@ -443,6 +443,63 @@ test('the page loads the built-in credential file before the music store', () =>
   assert.ok(html.indexOf('netease-builtin.js')<html.indexOf('music-store.js'));
 });
 
+function connectionButtons(w, context, provider = 'netease') {
+  w.IFMessagesView = {escapeText:String};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  const listeners = {};
+  const status = {textContent:''};
+  const login = {innerHTML:''};
+  const summary = {textContent:''};
+  const form = {dataset:{musicConnection:provider}, isConnected:true,
+    elements:{appId:{value:''},privateKey:{value:''},appSecret:{value:''},apiKey:{value:''}},
+    querySelector:selector => selector === '.music-login' ? login : status,
+    querySelectorAll:() => [],
+    closest:() => ({querySelector:() => summary})};
+  w.IFMusicConnections.bind({querySelectorAll:() => [form],addEventListener:(name,listener) => {listeners[name] = listener;}});
+  return {status,login,form,async click(attribute) {
+    const button = {hasAttribute:name => name === attribute};
+    listeners.click({target:{closest:selector => selector === 'button' ? button : form}});
+    await new Promise(resolve => setImmediate(resolve));
+  }};
+}
+
+test('new users can check and authorize the built-in connection through buttons with empty hidden fields', async () => {
+  const {w,context,values} = fixture();
+  w.IFNeteaseBuiltin = builtinPayload({appId:'builtin-app',privateKey:'fixture-key',appSecret:'fixture-secret'});
+  const calls = [];
+  w.IFMusicProviders = {check:async provider => {
+    assert.equal(w.IFMusicStore.neteaseAccess().source,'builtin');
+    calls.push(provider); return 'Connected';
+  }};
+  w.IFMusicNetEase.beginLogin = async () => { calls.push('authorize'); return {key:'fixture-login',url:'https://example.test/login'}; };
+  w.IFMusicNetEase.pollLogin = async key => { calls.push(key); return 'Authorized'; };
+  const ui = connectionButtons(w,context);
+  await ui.click('data-music-check');
+  assert.equal(ui.status.textContent,'Connected');
+  await ui.click('data-music-authorize');
+  assert.match(ui.login.innerHTML,/Check authorization/);
+  await ui.click('data-music-poll');
+  assert.equal(ui.status.textContent,'Authorized');
+  assert.deepEqual(calls,['netease','authorize','fixture-login']);
+  assert.equal(ui.form.elements.appId.value,'');
+  assert.equal(values.get('if.credentials.v1.music.netease'),undefined);
+  assert.equal(values.get('if.music.v1'),undefined);
+});
+
+test('NetEase button failures preserve saved credentials and report the actual error instead of validating hidden fields', async () => {
+  const {w,context,values} = fixture();
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key',accessToken:'saved-token'});
+  const before = Array.from(values.entries());
+  w.IFMusicProviders = {check:async () => {
+    assert.equal(w.IFMusicStore.neteaseAccess().privateKey,'saved-key');
+    throw Error('Fixture service unavailable');
+  }};
+  const ui = connectionButtons(w,context);
+  await ui.click('data-music-check');
+  assert.equal(ui.status.textContent,'Fixture service unavailable');
+  assert.deepEqual(Array.from(values.entries()),before);
+});
+
 test('music forms hide NetEase key inputs even in previews without a built-in connection', () => {
   const {w,context}=fixture();
   w.IFMessagesView={escapeText:value=>String(value)};

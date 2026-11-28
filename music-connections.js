@@ -66,7 +66,8 @@
     const controller = new AbortController(); request = controller;
     const status = form.querySelector('.music-connection-status');
     try {
-      const provider = mode === 'poll' ? form.dataset.musicConnection : save(form);
+      const provider = form.dataset.musicConnection;
+      if (mode === 'save' || (provider !== 'netease' && mode !== 'poll')) save(form);
       status.textContent = mode === 'save' ? 'Saved on this device.' : 'Connecting…';
       if (mode === 'save') return;
       form.querySelectorAll('button').forEach(button => { button.disabled = true; });
