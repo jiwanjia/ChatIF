@@ -56,6 +56,7 @@
       privateKey: credentials.privateKey || defaults?.privateKey || '',
       appSecret: credentials.appSecret || defaults?.appSecret || '',
       device: connection?.device,
+      builtin: Boolean(defaults),
       source: credentials.privateKey ? 'saved' : defaults ? 'builtin' : 'none'
     };
   }

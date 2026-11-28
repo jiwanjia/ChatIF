@@ -50,6 +50,7 @@ with zipfile.ZipFile(apk) as package:
         forbidden_hashes = {hashlib.sha256((root / name).read_bytes()).digest() for name in private}
         assert not any(hashlib.sha256(package.read('assets/' + name)).digest() in forbidden_hashes for name in actual), 'Renamed private visual leaked'
     html = package.read('assets/index.html').decode('utf-8')
+    assert 'netease-builtin.js' in html, 'Runtime does not load the built-in credential file'
     for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-providers.js', 'music-lyrics.js',
                  'music-player.js', 'music-connections.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
         assert name in actual, f'Missing music asset: {name}'

@@ -420,6 +420,7 @@ test('a built-in NetEase connection signs requests without saved personal keys',
   }};
   let access=w.IFMusicStore.neteaseAccess();
   assert.equal(access.source,'builtin');
+  assert.equal(access.builtin,true);
   assert.equal(access.appId,'builtin-app');
   assert.equal(access.appSecret,'builtin-secret');
   assert.equal(w.IFMusicStore.secret('netease').privateKey,undefined);
@@ -431,8 +432,28 @@ test('a built-in NetEase connection signs requests without saved personal keys',
   w.IFMusicStore.saveConnection('netease',{appId:'personal-app'},{privateKey:'personal-key'});
   access=w.IFMusicStore.neteaseAccess();
   assert.equal(access.source,'saved');
+  assert.equal(access.builtin,true);
   assert.equal(access.appId,'personal-app');
   assert.equal(access.privateKey,'personal-key');
+});
+
+test('the page loads the built-in credential file before the music store', () => {
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(html,/<script src="netease-builtin\.js" defer><\/script>/);
+  assert.ok(html.indexOf('netease-builtin.js')<html.indexOf('music-store.js'));
+});
+
+test('music forms hide NetEase key inputs even in previews without a built-in connection', () => {
+  const {w,context}=fixture();
+  w.IFMessagesView={escapeText:value=>String(value)};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  const markup=w.IFMusicConnections.markup();
+  assert.match(markup,/<label hidden>App ID/);
+  assert.match(markup,/<label hidden>Private key/);
+  assert.match(markup,/<label hidden>App secret/);
+  assert.match(markup,/<button type="submit" hidden>Save<\/button>/);
+  assert.match(markup,/data-music-authorize/);
+  assert.match(markup,/this browser preview has no music connection/);
 });
 
 test('music forms hide personal key inputs when the build carries a built-in connection', () => {
@@ -450,4 +471,9 @@ test('music forms hide personal key inputs when the build carries a built-in con
   assert.match(markup,/data-music-authorize/);
   assert.doesNotMatch(markup,/builtin-app|builtin-secret/);
   assert.doesNotMatch(markup,/Connect your own account/);
+  w.IFMusicStore.saveConnection('netease',{appId:'personal-app'},{privateKey:'personal-key'});
+  const savedMarkup=w.IFMusicConnections.markup();
+  assert.match(savedMarkup,/<label hidden>App ID/);
+  assert.match(savedMarkup,/<label hidden>Private key/);
+  assert.match(savedMarkup,/<button type="submit" hidden>Save<\/button>/);
 });
