@@ -16,7 +16,7 @@
 .phone-home .chat-appearance .chat-style-fixed { background:var(--chat-surface); padding:10px 16px; }
 .phone-home .chat-appearance .chat-style-preview { background-color:var(--chat-surface)!important; background-image:linear-gradient(#ffffff12,#ffffff12)!important; color:var(--chat-surface-ink)!important; border:1px solid #8b9b8b55; }
 .phone-home .chat-message-menu { bottom:auto; right:auto; width:calc(100% - 16px); max-width:calc(100% - 16px); background:rgb(var(--if-panel-rgb,246 246 239))!important; color:rgb(var(--if-theme-ink-rgb,52 79 66))!important; }
-.phone-home .chat-message-menu button { flex:1 1 0; min-width:0; padding:14px 6px; white-space:nowrap; color:inherit; }
+.phone-home .chat-message-menu button { flex:1 1 0; min-width:0; padding:11px 6px; white-space:nowrap; color:inherit; font:400 13px/1.35 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; font-stretch:normal; letter-spacing:0; }
 .phone-home .chat-message-menu.is-editing { width:300px; }
 .chat-message-menu textarea { flex-basis:100%; min-height:100px; max-height:30vh; resize:vertical; padding:8px; font:13px/1.6 inherit; color:inherit; background:#8080800b; }
 .chat-rich-text { font-family:var(--chat-font,system-ui,sans-serif); font-size:var(--chat-font-size,13px); line-height:1.7; overflow-wrap:anywhere; min-width:0; }
