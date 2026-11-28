@@ -232,6 +232,27 @@ test('collapsed worlds and reusable Character cards expose only the two trigger 
   assert.doesNotMatch(editor,/Setting title/);
   assert.equal((editor.match(/name="entryMode"/g) || []).length,2);
   assert.ok(editor.indexOf('data-world-contact="' + profile.id) < editor.indexOf('name="bookName"'));
-  assert.match(editor,/<summary>Prompt options<\/summary>[\s\S]*name="entryTitle"/);
+  assert.doesNotMatch(editor,/name="entryTitle"|name="entryEnabled"|More prompts|Book options|data-world-add-entry|name="entryIndex"/);
+  assert.equal((editor.match(/name="entryContent"/g) || []).length,1);
+  const worldEditor = w.IFWorldbookView.editor(worlds[0],0);
+  assert.match(worldEditor,/More prompts|name="entryTitle"/);
   assert.equal(w.IFContactsStore.get(profile.id).prompt,'Original private prompt');
+});
+
+test('Character accepts one prompt while World keeps multiple stages; old multi-prompt data is not truncated', () => {
+  const {w} = fixture();
+  const prompts = [entry('Early','EARLY'),entry('Later','LATER',{mode:'keywords',keys:['later']})];
+  const world = book(w,'Timeline',prompts);
+  assert.equal(world.entries.length,2);
+  assert.throws(() => book(w,'Invalid character',prompts,{kind:'character'}),/one prompt/);
+  assert.equal(w.IFWorldbooks.list().length,1);
+  assert.throws(() => w.IFWorldbookImport.parse({format:'if-worldbooks-v1',books:[{name:'Invalid',kind:'character',entries:prompts}]}),/one prompt/);
+  const parsedWorld = w.IFWorldbookImport.parse({format:'if-worldbooks-v1',books:[{name:'Timeline',kind:'world',entries:prompts}]});
+  assert.equal(parsedWorld[0].entries.length,2);
+  const old = {...world,kind:'character'};
+  const restored = fixture({'if.worldbooks.v1':JSON.stringify({version:1,books:[old]})});
+  assert.equal(restored.w.IFWorldbooks.get(old.id).entries.length,2);
+  assert.equal(JSON.parse(restored.w.IFWorldbookImport.exportBook(restored.w.IFWorldbooks.get(old.id))).books[0].entries[1].content,'LATER');
+  assert.throws(() => restored.w.IFWorldbooks.save({...old,name:'Changed'}),/existing data is kept/);
+  assert.equal(restored.w.IFWorldbooks.get(old.id).name,'Timeline');
 });

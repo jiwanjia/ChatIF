@@ -17,6 +17,7 @@
     return value.books.map(item => {
       if (!item || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 120 || !['world','character'].includes(item.kind)
         || !Array.isArray(item.entries) || !item.entries.length || item.entries.length > 500 || !item.entries.every(entryValid)) throw Error('Invalid IF prompt book. Nothing was imported.');
+      if (item.kind === 'character' && item.entries.length !== 1) throw Error('Each Character preset has one prompt. Split this file into separate presets before importing. Nothing was imported.');
       return {...clone(item),id:undefined,scope:'selected',contactIds:[],origin:{format:'if',filename:String(filename).slice(0,120),previous:item.origin},
         entries:item.entries.map(entry => ({...clone(entry),id:crypto.randomUUID(),secondary:entry.secondary || [],issues:entry.issues || []}))};
     });

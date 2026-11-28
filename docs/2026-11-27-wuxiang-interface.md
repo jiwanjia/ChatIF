@@ -2,6 +2,13 @@
 
 ## Authorized scope
 
+### Latest correction — Character is one prompt, World stages unchanged
+
+- 月月明确：仅Character取消“预设内再建Prompt”的嵌套。一卡一个名字/正文/Always或Keywords/适用头像/右侧开关；无More prompts、Setting title、Prompt label、Entry enabled和Book options第二层。World原多阶段/多提示词增添切换完全不改。
+- 最小实现复用现有持久格式保存Character单段，不重建存储或改变运行时拼接。只加Character独立表单/捕获和启停处理，新增/导入/保存均要求Character一段；旧多段Character不截断、不自动迁移，保留原数据与导出，界面明确只读提示。当前真实预览四份Character均一段。
+- 只改worldbook-view/app/store/import与相关测试、README/本计划/DEVLOG，更新现有Memo outcome。验证Character单层编辑/开关/头像/两触发/草稿失败和World仍可多阶段切换，旧多段无损保护；CLI同窗隔离origin及390/320截图。无APK、依赖、删除、部署或参考图搬运。
+- 来源核对：Git dac406c最初worldbook-store/app已有book.entries与Entry title/新增条目，原11-27计划写有世界书及角色卡兼容。此为本项目当时将两类共用容器的设计来源，不是最新参考图引入；不以本次局部追溯声称全仓外部代码来源审计。
+
 ### November 28 clarification — collapsed worlds and independent preset cards
 
 - 本段覆盖早期“下方直接编辑/联系人原始prompt列入Character”的默认展示：World进入不展开任何编辑，点击大图某世界展开，再点同一世界收起；切分类/重进也收起，未存草稿保留。
@@ -103,3 +110,10 @@
 - Node：worldbook与chat-enhancements合计16项通过，含首次/读写失败/既有库/稳定顺序、仅两触发选项和叠加隔离。原worldbook-runtime.js无diff。
 - 同一RPphone-IF单窗口隔离origin脚本20＋7项通过：World开收/切换/重进/键盘、四卡/头像/多小机保存、角色性格叠加、Always与Keywords多段、保存及开关失败保留、刷新不重复、原prompt保留与320无溢出，0页面异常。`.tmp/check-wuxiang-preset-cards.js`、`check-wuxiang-preset-followup.js`；已查看`.tmp/wuxiang-world-collapsed-390.png`、`wuxiang-character-cards-390.png`、`wuxiang-character-avatars-390.png`及320编辑/玻璃状态截图。初次自动点击落在SVG两线交点，被另一条线拦截；改为真实点击线上非交点并先滚回大图后通过，不改业务逻辑绕测试。
 - 默认JSON加入Android staging及验包资源清单，以便下次授权打包携带；本次没有构建/更新APK、安装、远程部署、付费或真实API。只借鉴用户指定的开关/竖排交互，参考图原件不修改或提交。README追加当前覆盖说明；HOME入口/架构/职责无变化，不更新地图。
+
+## Single-prompt Character correction evidence
+
+- Character走独立单段表单，不再展示More prompts、Prompt label、Entry enabled、Book options；保存同步唯一名字，开关同步单段启用状态，不留第二个隐藏禁用源。底层单元素entries仅为已有数据格式编码，不做schema迁移。World既有表单及多阶段操作仍使用原路径。
+- 当前真实预览读取确认为2个World＋4个单段Character，未更改用户数据；旧多段Character只读并可导出，不截断或自动拆分。新保存/IF导入多段Character明确拒绝，World仍允许多阶段。酒馆直接导入没有恢复。
+- 17项Node通过；现有单窗口隔离页20项基础＋11项单层/World阶段检查通过：Character单名字/单正文/双触发/无嵌套、保存及开关状态、头像/失败草稿/刷新，World实际新增第二阶段并保存切回第一阶段；390/320无溢出。已查看`.tmp/wuxiang-flat-character-{390,320}.png`。初次补充脚本只开了内层下拉未开外层折叠菜单导致等待，修正脚本后完整重跑通过，不修改World业务绕过。
+- README、DEVLOG与现有Memo outcome更新，IF本地精确提交。未打包/部署/安装，不改HOME地图或入口。

@@ -27,7 +27,8 @@
     else {
       Object.assign(draft,{name:data.get('bookName'),enabled:data.has('bookEnabled'),scope:data.get('bookScope')});
       const lines = name => [...new Set([String(data.get(name) || ''),String(data.get(name+'Draft') || '')].join('\n').split('\n').map(key => key.trim()).filter(Boolean))];
-      Object.assign(draft.entries[entryIndex],{title:data.get('entryTitle'),content:data.get('entryContent'),mode:data.get('entryMode'),enabled:data.has('entryEnabled'),
+      const flat = draft.kind === 'character';
+      Object.assign(draft.entries[entryIndex],{title:flat ? draft.name : data.get('entryTitle'),content:data.get('entryContent'),mode:data.get('entryMode'),enabled:flat ? draft.entries[0].enabled : data.has('entryEnabled'),
         keys:lines('entryKeys'),secondary:lines('entrySecondary'),logic:Number(data.get('entryLogic')),order:Number(data.get('entryOrder')),scanDepth:Number(data.get('entryDepth')),
         caseSensitive:data.has('entryCase'),wholeWords:data.has('entryWhole')});
       if (data.has('entrySimplify')) draft.entries[entryIndex].issues = [];
@@ -80,9 +81,12 @@
       if (button.dataset.worldToggle) {
         const id = button.dataset.worldToggle, book = store().get(id);
         if (!book) throw Error('Save this new preset before toggling it.');
-        const saved = store().save({...book,enabled:!book.enabled});
+        const flat = book.kind === 'character';
+        const enabled = flat ? !(book.enabled && book.entries[0]?.enabled) : !book.enabled;
+        const saved = store().save({...book,enabled,entries:flat ? book.entries.map(entry => ({...entry,enabled})) : book.entries});
         const cached = drafts.get(id);
         if (cached) cached.book.enabled = saved.enabled;
+        if (flat && cached?.book.entries.length === 1) cached.book.entries[0].enabled = saved.entries[0].enabled;
         if (draft?.id === id) draft.enabled = saved.enabled;
         render(); return;
       }
@@ -111,6 +115,7 @@
         const id = button.dataset.worldContact;
         draft.contactIds = draft.contactIds.includes(id) ? draft.contactIds.filter(value => value !== id) : draft.scope === 'single' ? [id] : [...draft.contactIds,id];
       } else if (button.hasAttribute('data-world-add-entry')) {
+        if (draft.kind === 'character') throw Error('Each Character preset has one prompt. Create another preset instead.');
         if (draft.entries.length >= 500) throw Error('Use up to 500 prompts.');
         draft.entries.push(newEntry()); entryIndex = draft.entries.length - 1;
       } else if (button.hasAttribute('data-world-export')) { download(); return; }

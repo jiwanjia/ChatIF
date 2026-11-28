@@ -29,6 +29,7 @@
     const ids = [...new Set(book.contactIds || [])];
     if (book.scope === 'single' && ids.length > 1) throw Error('Choose only one companion for this scope.');
     if (!Array.isArray(book.entries) || !book.entries.length || book.entries.length > 500) throw Error('Use 1–500 entries per book.');
+    if (book.kind === 'character' && book.entries.length !== 1) throw Error('Each Character preset has one prompt. Create separate presets; existing data is kept.');
     if (book.entries.some(entry => !entry || typeof entry.id !== 'string' || typeof entry.title !== 'string'
       || typeof entry.content !== 'string' || entry.content.length > 60000 || !Array.isArray(entry.keys)
       || entry.keys.some(key => typeof key !== 'string') || !['always','keywords'].includes(entry.mode)
