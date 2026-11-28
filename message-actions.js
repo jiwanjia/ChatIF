@@ -59,12 +59,27 @@
       menu.setAttribute('aria-label', 'Message actions');
       menu.innerHTML = '<button type="button" data-message-copy>Copy</button>' + (onEdit ? '<button type="button" data-message-edit>Edit</button>' : '') + '<button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button><span role="status"></span>';
       root.querySelector('.chat-thread').append(menu);
-      const bounds = root.querySelector('.chat-thread').getBoundingClientRect();
+      const thread = root.querySelector('.chat-thread');
+      const bounds = thread.getBoundingClientRect();
       const anchor = point || bubble.getBoundingClientRect();
       const x = point ? point.x : anchor.left + anchor.width / 2;
       const y = point ? point.y : anchor.top;
-      menu.style.left = `${Math.max(8, Math.min(bounds.width - menu.offsetWidth - 8, x - bounds.left - menu.offsetWidth / 2))}px`;
-      menu.style.top = `${Math.max(8, Math.min(bounds.height - menu.offsetHeight - 8, y - bounds.top))}px`;
+      function place() {
+        // Pointer/rectangle coordinates include CSS zoom; absolute offsets do not.
+        const scaleX = bounds.width / thread.offsetWidth || 1;
+        const scaleY = bounds.height / thread.offsetHeight || 1;
+        const localX = (x - bounds.left) / scaleX;
+        const localY = (y - bounds.top) / scaleY;
+        const phone = thread.closest('.phone-home').getBoundingClientRect();
+        const left = (Math.max(bounds.left, phone.left, 0) - bounds.left) / scaleX + 8;
+        const right = (Math.min(bounds.right, phone.right, window.innerWidth) - bounds.left) / scaleX - 8;
+        const top = (Math.max(bounds.top, phone.top, 0) - bounds.top) / scaleY + 8;
+        const bottom = (Math.min(bounds.bottom, phone.bottom, window.innerHeight) - bounds.top) / scaleY - 8;
+        menu.style.maxWidth = `${Math.max(0, right - left)}px`;
+        menu.style.left = `${Math.max(left, Math.min(right - menu.offsetWidth, localX - menu.offsetWidth / 2))}px`;
+        menu.style.top = `${Math.max(top, Math.min(bottom - menu.offsetHeight, localY))}px`;
+      }
+      place();
       const copyButton = menu.querySelector('[data-message-copy]');
       menu.querySelector('[data-message-edit]')?.addEventListener('click', () => {
         const editor = menu;
@@ -72,7 +87,7 @@
         editor.innerHTML = '<textarea aria-label="Edit message" maxlength="60000"></textarea><button type="button" data-edit-save>Save</button><button type="button" data-edit-cancel>Cancel</button><span role="status"></span>';
         const input = editor.querySelector('textarea');
         input.value = message.text || '';
-        editor.style.top = `${Math.max(8, Math.min(bounds.height - editor.offsetHeight - 8, y - bounds.top))}px`;
+        place();
         editor.querySelector('[data-edit-save]').onclick = () => {
           try { onEdit(index,message,input.value); close(); }
           catch (error) { editor.querySelector('[role=status]').textContent = error.message; }
