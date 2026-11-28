@@ -15,7 +15,7 @@
 
 - 22 directed Node tests in `music.test.cjs` pass, including 3 new ones: built-in access/signing with an independently verified RSA signature, saved personal credentials taking priority, and the hidden form; 5 feedback UI tests also pass.
 - Offline dual build passed; apksigner v2 verified both packages with the existing certificate.
-- `verify-apk.py` passed: Personal 180 runtime files, 16,123,622 bytes, SHA256 `9d125e04b153ac0b290caac681ae69ce9f3dd4e54c0512d182bcae0ca183ffd1`; General 171 files, 9,389,346 bytes, SHA256 `4897da4eef839ec77e0bdf0f332b82391cba9ccaf1443b926faebefcebe5e244`. No plaintext private key in either APK.
+- `verify-apk.py` passed: Personal 0.8.16 (code 48), 180 runtime files, 16,110,425 bytes, SHA256 `9bbe1b90b7eb3f52e0d99d57b47b5851e27beef26596c8dee3a1df668599aa17`; General 171 files, 9,376,153 bytes, SHA256 `5ec3aa8e0c968ae3f6b162bc428abef397e4e6141715cbe52e7155711661bc16`. No plaintext private key in either APK.
 - No live NetEase request was made in this round (house rule); real anonymous authorization, quota behavior and phone installation remain for Yueyue's test group.
 
 ## Deliberate limits

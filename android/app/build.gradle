@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 47
-        versionName '0.8.15-test'
+        versionCode 48
+        versionName '0.8.16-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,8 +20,8 @@ android {
         personal { dimension 'audience' }
         general { dimension 'audience'; applicationIdSuffix '.public' }
     }
-    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-47')]
-    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-47')]
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-48')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-48')]
 }
 
 ['personal', 'general'].each { audience ->
@@ -44,9 +44,9 @@ android {
                 exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
             }
         }
-        into("../../.tmp/android/${audience}/web-assets-47")
+        into("../../.tmp/android/${audience}/web-assets-48")
         doLast {
-            def config = file("../../.tmp/android/${audience}/web-assets-47/edition-config.js")
+            def config = file("../../.tmp/android/${audience}/web-assets-48/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
             if (builtin.exists()) {
                 def payload = new groovy.json.JsonSlurper().parse(builtin)
@@ -57,7 +57,7 @@ android {
                 def sealed = new byte[plain.length]
                 for (int index = 0; index < plain.length; index++) sealed[index] = (byte)(plain[index] ^ mask[index % mask.length])
                 def parts = [key.substring(0,8), key.substring(8,16), key.substring(16)]
-                file("../../.tmp/android/${audience}/web-assets-47/netease-builtin.js").text =
+                file("../../.tmp/android/${audience}/web-assets-48/netease-builtin.js").text =
                     "/* Built-in audience credentials. */\nwindow.IFNeteaseBuiltin = {v:1, data:'${Base64.encoder.encodeToString(sealed)}', parts:${groovy.json.JsonOutput.toJson(parts)}};\n"
             }
         }
