@@ -16,6 +16,7 @@
 .music-page textarea { min-height:105px; resize:vertical; font-size:11px; }
 .music-page input[type=range] { width:100%; accent-color:rgb(var(--if-accent-rgb,126 153 118)); }
 .music-page label { display:grid; gap:7px; margin:13px 0; }
+.music-page label[hidden],.music-page button[hidden] { display:none!important; }
 .music-page p { font-size:11px; line-height:1.7; opacity:.78; }
 .music-page summary { cursor:pointer; padding:13px 0; }
 .music-now { text-align:center; padding:20px 15px 12px; border-radius:25px; background:#ffffff30; }
