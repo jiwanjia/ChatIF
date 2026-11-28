@@ -47,6 +47,29 @@ test('chatty projection handles Chinese and English sentences without mutating o
   assert.equal(JSON.stringify(message),before);
 });
 
+test('chatty keeps punctuation inside kaomoji while splitting surrounding sentences', () => {
+  const {window:w} = fixture();
+  for (const face of ['(。・ω・。)ﾉ','(｡•́︿•̀｡)','（。﹏。*）','(T.T)','[。_。]','。_。','(・∀・?)','(* ￣3)(ε￣ *)']) {
+    const original = `抱抱${face} 好啦。下一句。`;
+    const parts = w.IFChatAppearance.sentences(original);
+    assert.equal(parts.length,2,face);
+    assert.ok(parts[0].includes(face),face);
+    assert.equal(parts.join(''),original);
+  }
+  assert.equal(w.IFChatAppearance.sentences('Stay (T.T) here. Next sentence!').length,2);
+  assert.equal(w.IFChatAppearance.sentences('抱抱(。ω。)\n再抱抱(｡･ω･｡)').length,2);
+});
+
+test('chatty fallback also protects faces and retains every original character', () => {
+  const {window:w,context} = fixture();
+  vm.runInContext('Intl = {}',context);
+  const original = '抱抱(。・ω・。)ﾉ。下一句！\n（｡･ω･｡） 好啦。';
+  const parts = w.IFChatAppearance.sentences(original);
+  assert.equal(parts.length,3);
+  assert.equal(parts.join(''),original.replace('\n',''));
+  assert.ok(parts[0].includes('(。・ω・。)ﾉ'));
+});
+
 test('group order persists a permutation, rejects membership edits and refuses active replies', () => {
   const {window:w,values} = fixture();
   const a = w.IFContactsStore.save({name:'A'});

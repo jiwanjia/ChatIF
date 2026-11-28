@@ -22,12 +22,15 @@
   }
   function save(id, value) { localStorage.setItem(key(id), JSON.stringify(value)); }
   function sentences(text) {
-    if (typeof Intl?.Segmenter === 'function') {
-      const segmenter = new Intl.Segmenter(undefined, {granularity:'sentence'});
-      return [...segmenter.segment(String(text))].flatMap(part => part.segment.split('\n')).filter(part => part.trim());
-    }
-    // Keep punctuation/quotes with their sentence; splitting is only a visual projection.
-    return String(text).match(/[^。！？!?\n]+[。！？!?]+[”’」』"]*|[^。！？!?\n]+(?:\n|$)|[。！？!?]+/g)?.filter(part => part.trim()) || [String(text)];
+    const segmenter = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'sentence'}) : null;
+    return String(text).split('\n').flatMap(line => {
+      // Equal-length masking preserves original offsets, including emoji and full-width characters.
+      const masked = line.replace(/\([^()\n]{0,80}\)|（[^（）\n]{0,80}）|\[[^\[\]\n]{0,80}\]|[。｡．.][_ωДдoO^﹏-]{1,5}[。｡．.]/gu,
+        face => face.replace(/[。｡．.!?！？]/g, 'x'));
+      if (segmenter) return [...segmenter.segment(masked)].map(part => line.slice(part.index, part.index + part.segment.length));
+      const parts = masked.matchAll(/[^。！？!?]+[。！？!?]+[”’」』"]*|[^。！？!?]+$|[。！？!?]+/g);
+      return [...parts].map(part => line.slice(part.index, part.index + part[0].length));
+    }).filter(part => part.trim());
   }
   function apply(root, id) {
     const thread = root.querySelector('.chat-thread');
