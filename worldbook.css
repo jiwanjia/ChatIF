@@ -22,6 +22,12 @@
 .worldbook-upload:focus-within { outline:1px solid currentColor; outline-offset:3px; }
 .worldbook-shell .worldbook-wheel svg { display:block; width:100%; height:auto; max-height:265px; overflow:visible; }
 .worldbook-wheel { max-width:340px; margin:0 auto; }
+.worldbook-shell[data-world-overview=true] > .contacts-scroll { display:flex; flex-direction:column; }
+.worldbook-shell[data-world-overview=true] .worldbook-tabs { flex-shrink:0; }
+.worldbook-shell[data-world-overview=true] .worldbook-wheel { display:grid; place-items:center; flex:1; min-height:0; width:100%; max-width:420px; cursor:pointer; }
+.worldbook-shell[data-world-overview=true] .worldbook-wheel svg { width:100%; max-height:none; animation:worldbook-orbit 80s linear infinite; transform-origin:center; }
+@keyframes worldbook-orbit { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .worldbook-shell[data-world-overview=true] .worldbook-wheel svg { animation:none; } }
 .worldbook-ray { cursor:pointer; outline:none; }
 .worldbook-ray-hit { stroke:transparent; stroke-width:15; }
 .worldbook-ray-ink { stroke:currentColor; stroke-width:1; opacity:.18; pointer-events:none; }
@@ -47,6 +53,13 @@
 .worldbook-enable[aria-checked=true] { background:rgb(var(--if-accent-rgb,126 153 118) / .32); }
 .worldbook-enable[aria-checked=true] > span { transform:translateX(15px); }
 .worldbook-enable:focus-visible,.worldbook-open:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.worldbook-checkbox-switch { position:relative; display:block; box-sizing:border-box; cursor:pointer; margin:0; }
+.worldbook-shell .worldbook-checkbox-switch > input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; z-index:1; }
+.worldbook-checkbox-switch:has(input:checked) { background:rgb(var(--if-accent-rgb,126 153 118) / .32); }
+.worldbook-checkbox-switch:has(input:checked) > span { transform:translateX(15px); }
+.worldbook-checkbox-switch:focus-within { outline:2px solid currentColor; outline-offset:3px; }
+.worldbook-title-heading { display:flex; align-items:center; gap:14px; }
+.worldbook-title-heading > .contacts-field { flex:1; min-width:0; }
 .worldbook-card .worldbook-form { margin-top:0; }
 .worldbook-recipients { margin:14px 0; padding:13px; border:1px solid rgb(var(--if-ink-rgb,64 92 80) / .24); border-radius:16px; }
 .worldbook-shell .worldbook-recipients > .contacts-field { margin:0 0 12px; }
@@ -56,6 +69,8 @@
 .worldbook-prompt-heading .worldbook-trigger { display:flex; flex:none; gap:8px; margin:0; padding:0; border:0; }
 .worldbook-prompt-heading .worldbook-trigger label { display:flex; align-items:center; gap:3px; margin:0; font-size:10px; white-space:nowrap; }
 .worldbook-prompt-heading .worldbook-trigger input { margin:0; }
+.worldbook-prompt-heading .worldbook-trigger > span { font-size:9px; }
+.worldbook-prompt-heading .worldbook-trigger .worldbook-checkbox-switch { width:37px; height:22px; padding:3px; }
 .worldbook-prompt .worldbook-text-heading { margin-top:16px; }
 .worldbook-prompts > [data-world-add-entry] { display:flex; align-items:center; gap:8px; border:0; background:none; font:inherit; padding:10px 0; }
 .worldbook-prompts > [data-world-add-entry] svg { width:16px; height:16px; }

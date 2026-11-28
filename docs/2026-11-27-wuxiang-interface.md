@@ -2,6 +2,13 @@
 
 ## Authorized scope
 
+### World entrance visual follow-up
+
+- 月月要求进入World时世界线图更大、水平/垂直居中、慢速顺时针旋转；点击后恢复当前紧凑图和编辑布局。不加另一个入口页面或额外按钮；仍使用当前真实世界线，同一世界点击开收保持。进入World/重新进App重置放大态，首次点图后本次保持紧凑，尊重reduced-motion。
+- 本轮仅view/app/css、相关测试与README/本计划/DEVLOG。第1条“Character那种扁滑开关”已询问是触发切换还是启停，未获答复前不改其含义；第3条只回答简化映射、不视为恢复酒馆导入授权。
+- 随后月月明确World里所有的，并指出Book enabled与No reply prepared this session yet。仅World现有触发/总启用改为Character同款扁滑外观，保留不同语义；Always/Keyword显示两端，世界总开关合并到标题右侧。不新增开关/参数；World的Book options/使用记录模块撤下，Character不在本次扩大修改。
+- 复用CLI单窗口隔离标签390/320检查初始大小/中心/顺时针动画、点空白收紧/点世界编辑/再收起/分类和重进恢复、无数据写入及截图。无打包/部署/依赖或格式/触发语义变化；精确本地提交。
+
 ### Latest user-defined layout — all World periods directly listed
 
 - 最后确认：“一个时间”是指“一个世界”。一个世界下直接多条平级prompt；时间段1/时间段2仅为示例名字，不新增时间段容器或自动按时间切换。新增按钮为Add prompt，不称Add time period。
@@ -64,6 +71,13 @@
 - 源码本地Git精确提交（IF无remote），README维护新模块/入口与兼容边界；DEVLOG短结果。Memo现有工具报unexpected keyword arguments，不能冒充读取或更新成功；不扩修Hub。
 
 ## Evidence
+
+### World entrance and sliders verification · November 28
+
+- World初始真实世界线放大居中，80秒顺时针一圈；点图后恢复静态紧凑布局，点世界仍开收编辑，返回World/重新进App恢复放大，减少动态效果不旋转。World标题右侧保留原总启用功能，用扁滑开关；各prompt触发也是同款开关，两端Always/Keyword。不改变Character本轮UI。
+- World撤下Book options及使用记录，不再显示Book enabled或No reply prepared this session yet。没有增加新的参数或写prompt位置；原数据/触发语义保持，交互未保存不写库。
+- Node 17/17通过，CLI直接prompt回归19/19与入口/开关19/19通过，390/320居中/边界/开收/重进/动画/触发/保存失败与数据保持已验，0页面异常。已查看入口390/320、开关320及无开关焦点圈的标题320截图，未发现遮挡。测试只写隔离origin；关闭本轮测试标签，真实预览刷新。
+- README/DEVLOG/Memo同步；精确本地提交。无新APK/安装/依赖/部署；酒馆导入仅讨论有限字段映射可行性，尚未恢复。
 
 - 实现前核对Android原生桥：MainActivity将Credentials/Files/MCP等通过addJavascriptInterface暴露；官方文档说明同WebView所有frame都能取得对象。因此手机端新增独立WuxiangInterface.java WebView（只暴露有限request桥），MainActivity仅负责创建/销毁；浏览器使用隔离iframe，旧APK无适配时明确不执行自定义脚本。此为上述不暴露原生权限要求的必要实现，不改变聊天/认证架构。
 

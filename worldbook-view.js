@@ -41,7 +41,11 @@
     return `<section class="worldbook-recipients" aria-label="Who can use this?">${controls().dropdown('bookScope','Who can use this?',[['global','Global · All companions'],['selected','Local · Selected companions'],['single','Local · One companion']],book.scope)}${companions(book)}<p class="worldbook-global contacts-footnote" ${book.scope !== 'global' ? 'hidden' : ''}>Every companion, including future ones.</p></section>`;
   }
   function trigger(entry,suffix) {
+    if (suffix !== '') return `<div class="worldbook-trigger"><span>Always</span>${slide('entryMode'+suffix,entry.mode === 'keywords','Keyword trigger','keywords')}<span>Keyword</span></div>`;
     return `<div class="worldbook-trigger" role="radiogroup" aria-label="Trigger">${[['always','Always'],['keywords','Keyword']].map(([value,label]) => `<label><input type="radio" name="entryMode${suffix}" value="${value}" ${entry.mode === value ? 'checked' : ''}>${label}</label>`).join('')}</div>`;
+  }
+  function slide(name,checked,label,value = 'on') {
+    return `<label class="worldbook-enable worldbook-checkbox-switch"><input type="checkbox" role="switch" name="${name}" value="${value}" aria-label="${label}" ${checked ? 'checked' : ''}><span aria-hidden="true"></span></label>`;
   }
   function promptBody(entry,suffix) {
     return `<div class="worldbook-keywords" ${entry.mode !== 'keywords' ? 'hidden' : ''}>${controls().keywords('entryKeys'+suffix,'Keywords',entry.keys)}</div>
@@ -65,11 +69,10 @@
     if (!book.legacy && book.kind === 'character') return characterEditor(book);
     if (book.legacy) return `<form class="worldbook-form"><div class="worldbook-editor-title"><h3>${esc(book.name)}</h3>${badges(book)}</div><p class="contacts-footnote">${source(book)} · ${book.scope === 'global' ? 'All companions that use the global prompt' : esc(book.users.join(', '))}</p><label class="contacts-field"><span>Prompt text</span><textarea class="worldbook-content" name="legacyText" rows="12" maxlength="20000">${esc(book.text)}</textarea></label><button class="worldbook-save" type="submit">Save changes</button></form>`;
     return `<form class="worldbook-form"><div class="worldbook-editor-title">${badges(book)}<small>${source(book)}${book.origin?.filename ? ` · ${esc(book.origin.filename)}` : ''}</small></div>
-      ${field(book.kind === 'world' ? 'World title' : 'Prompt title','bookName',book.name,'maxlength="120" required')}
+      <div class="worldbook-title-heading">${field('World title','bookName',book.name,'maxlength="120" required')}${slide('bookEnabled',book.enabled,'Enable world')}</div>
       ${recipients(book)}
       <section class="worldbook-prompts" aria-label="World prompts">${book.entries.map(worldPrompt).join('')}<button type="button" data-world-add-entry aria-label="Add prompt">${pencil()} Add prompt</button></section>
-      <div class="worldbook-toolbar"><button class="worldbook-save" type="submit">Save changes</button></div>
-      <details class="worldbook-advanced"><summary>Book options &amp; latest use</summary><label class="contacts-switch"><span>Book enabled</span><input name="bookEnabled" type="checkbox" ${book.enabled ? 'checked' : ''}></label>${usage(book)}</details></form>`;
+      <div class="worldbook-toolbar"><button class="worldbook-save" type="submit">Save changes</button></div></form>`;
   }
   function usage(book) {
     return window.IFContactsStore.list().map(profile => {
