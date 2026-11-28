@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const {webcrypto} = require('node:crypto');
 
-function fixture() {
-  const values = new Map();
+function fixture(initial = {}) {
+  const values = new Map(Object.entries(initial));
   const notes = new Map();
   let blocked = false;
   const window = {IFOurProfiles:{get:() => ({name:'Yueyue'})}, IFFileStore:{
@@ -180,4 +180,58 @@ test('standalone private notes need no companion and never enter companion noteb
   assert.equal((await w.IFNotebookStore.list(contact.id)).notes.length,0);
   await assert.rejects(w.IFNotebookStore.add('',{title:'Bad',text:'Bad'}),/unavailable/);
   await assert.rejects(w.IFNotebookStore.read(contact.id,note.id),/outside/);
+});
+
+test('starter presets initialize once without linking contacts or replacing existing libraries', () => {
+  const {w,values} = fixture();
+  const source = JSON.parse(fs.readFileSync('examples/wuxiang-presets.json','utf8'));
+  const books = w.IFWorldbookImport.parse(source,'wuxiang-presets.json');
+  assert.equal(w.IFWorldbooks.needsDefaults(),true);
+  w.IFWorldbooks.initializeDefaults(books);
+  assert.equal(w.IFWorldbooks.list().length,6);
+  assert.equal(w.IFWorldbooks.list().filter(book => book.kind === 'world').length,2);
+  assert.ok(w.IFWorldbooks.list().every(book => book.scope === 'selected' && !book.contactIds.length));
+  assert.equal(w.IFWorldbooks.initializeDefaults(books).length,0);
+  const order = w.IFWorldbooks.list().map(book => book.id);
+  w.IFWorldbooks.save({...w.IFWorldbooks.get(order[0]),enabled:false});
+  assert.deepEqual(w.IFWorldbooks.list().map(book => book.id),order);
+  const restored = fixture({'if.worldbooks.v1':values.get('if.worldbooks.v1')});
+  assert.equal(restored.w.IFWorldbooks.needsDefaults(),false);
+  assert.equal(restored.w.IFWorldbooks.list().length,6);
+  const empty = fixture({'if.worldbooks.v1':JSON.stringify({version:1,books:[]})});
+  assert.equal(empty.w.IFWorldbooks.initializeDefaults(books).length,0);
+  assert.equal(empty.w.IFWorldbooks.list().length,0);
+  const unreadable = fixture({'if.worldbooks.v1':'invalid'});
+  assert.equal(unreadable.w.IFWorldbooks.needsDefaults(),false);
+  assert.equal(unreadable.w.IFWorldbooks.initializeDefaults(books).length,0);
+  const blocked = fixture();
+  blocked.block();
+  assert.throws(() => blocked.w.IFWorldbooks.initializeDefaults(books),/Nothing was imported|not saved/);
+  assert.equal(blocked.w.IFWorldbooks.list().length,0);
+  assert.equal(blocked.w.IFWorldbooks.needsDefaults(),true);
+});
+
+test('collapsed worlds and reusable Character cards expose only the two trigger choices', () => {
+  const {w} = fixture();
+  const context = vm.createContext({window:w});
+  for (const name of ['contacts-view','action-icons','worldbook-controls','worldbook-view']) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  w.IFCompanionOrder = {portrait:profile => profile.name};
+  const profile = w.IFContactsStore.save({name:'Contact stays in Contacts',prompt:'Original private prompt'});
+  const source = JSON.parse(fs.readFileSync('examples/wuxiang-presets.json','utf8'));
+  const books = w.IFWorldbookImport.parse(source);
+  w.IFWorldbooks.initializeDefaults(books);
+  const worlds = w.IFWorldbooks.list().filter(book => book.kind === 'world');
+  const wheel = w.IFWorldbookView.wheel(worlds,null);
+  assert.equal((wheel.match(/class="worldbook-ray /g) || []).length,2);
+  assert.doesNotMatch(wheel,/is-selected|worldbook-form|All worlds/);
+  const characters = w.IFWorldbooks.list().filter(book => book.kind === 'character');
+  const cards = w.IFWorldbookView.bookList(characters,null);
+  assert.equal((cards.match(/role="switch"/g) || []).length,4);
+  assert.doesNotMatch(cards,/worldbook-form|Original private prompt|Contact stays in Contacts/);
+  const editor = w.IFWorldbookView.editor(characters[0],0);
+  assert.doesNotMatch(editor,/Setting title/);
+  assert.equal((editor.match(/name="entryMode"/g) || []).length,2);
+  assert.ok(editor.indexOf('data-world-contact="' + profile.id) < editor.indexOf('name="bookName"'));
+  assert.match(editor,/<summary>Prompt options<\/summary>[\s\S]*name="entryTitle"/);
+  assert.equal(w.IFContactsStore.get(profile.id).prompt,'Original private prompt');
 });

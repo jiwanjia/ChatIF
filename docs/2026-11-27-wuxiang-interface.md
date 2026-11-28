@@ -2,6 +2,17 @@
 
 ## Authorized scope
 
+### November 28 clarification — collapsed worlds and independent preset cards
+
+- 本段覆盖早期“下方直接编辑/联系人原始prompt列入Character”的默认展示：World进入不展开任何编辑，点击大图某世界展开，再点同一世界收起；切分类/重进也收起，未存草稿保留。
+- 尚未建立库的首次打开自动初始化现有原创 `examples/wuxiang-presets.json`（两个世界、两个人设、两个性格）；已有库、已保存空库和读取失败的库均不覆盖、不反复补数据、不自动关联联系人。既有库缺示例仍可显式导入。
+- Character不按联系人分组、不列原始联系人prompt；独立预设竖排卡片，标题/正文摘录/右侧启用开关，点击标题展开/收起本卡设置。仅借鉴月月参考图中的开关和排列，不复制其文案、内容、配色、标签、统计或布局细节。
+- 月月追加：每条Character点开后直接在本条下面展示所有小机头像并选择适用对象；不把头像入口藏进高级项。仍使用既有contactIds/Contacts额外关联规则，Global范围保持全员的原语义。运行时prompt拼接顺序、文字和触发算法不改。
+- 卡片开关/保存更新现有书时保留库内排列，避免每次操作把卡片跳到末尾；不改运行时按entry.order/稳定ID排序的逻辑。
+- “Setting title”只是内部条目标题，不是触发类型；从主编辑区移到折叠高级项，普通区仅预设名字、Always/Keywords、关键词和正文。多段提示词管理/范围分配/其他高级规则保留折叠，底层语义不改。
+- 文件：worldbook-app/view/store/css、现有worldbook.test.cjs、README/本计划/DEVLOG；Android staging与verify仅增加默认JSON资源白名单，不打包/改版本/安装/部署或修改用户参考图。复用现有JSON，不复制另一份示例正文。
+- 验收：首次六份/刷新不重复/已有库不动/读取或写入失败保留、World开收/切换/草稿、Character四卡开关/保存与Contacts叠加、仅两触发方式、多条目与高级规则保留；现有CLI同窗隔离origin 390/320与日夜截图。精确本地提交，无remote。
+
 ### Packaging authorization · November 28
 
 - 月月随后明确要求两个都要：覆盖下条默认Personal限制，本轮打Personal＋General 0.8.15-test/code47双包。发现Get starter运行依赖examples/wuxiang-interface.html未入Gradle白名单，补入这一个必要HTML并加入逐字节验收；不扩其他功能或素材。
@@ -84,3 +95,11 @@
 
 - Save uses Settings theme ink on paper fill, without night-glass light-on-light conflict. Both entry and legacy-contact Prompt text receive a visible theme-aware grid. Keyword draft input loses its nested rectangular glass layer; numeric settings lose frames/shadows/native steppers while preserving input and validation. Keyboard focus remains visible.
 - Related Node suite remains 51/51. Same-session localhost screenshot test passes 8 checks, including another theme ink, editable numeric value, keyword add, grid coverage and night contrast; prompt/options screenshots visually reviewed. No APK/deployment or ST code/dependencies added. User screenshots remain untracked/excluded; no upstream submission made.
+
+## Collapsed worlds / preset cards evidence · November 28
+
+- 首次新库复用现有JSON初始化六份，已存空库/已有库/读取失败不补写；全部未分配。默认World无编辑或重复列表，点击线/名字开收；大于12世界才保留折叠标题入口。Character仅独立预设卡片，启用开关即保存、顺序保持，点卡头像在上方直接可选，分配和正文仍显式Save changes。原Contacts prompt、导出投影及运行时未改。
+- Setting title改为折叠Prompt options内可选Prompt label；范围、更多提示词及高级规则折叠保留。删除本次已不再使用的自动选中状态；草稿按原Map保存，不做数据迁移。
+- Node：worldbook与chat-enhancements合计16项通过，含首次/读写失败/既有库/稳定顺序、仅两触发选项和叠加隔离。原worldbook-runtime.js无diff。
+- 同一RPphone-IF单窗口隔离origin脚本20＋7项通过：World开收/切换/重进/键盘、四卡/头像/多小机保存、角色性格叠加、Always与Keywords多段、保存及开关失败保留、刷新不重复、原prompt保留与320无溢出，0页面异常。`.tmp/check-wuxiang-preset-cards.js`、`check-wuxiang-preset-followup.js`；已查看`.tmp/wuxiang-world-collapsed-390.png`、`wuxiang-character-cards-390.png`、`wuxiang-character-avatars-390.png`及320编辑/玻璃状态截图。初次自动点击落在SVG两线交点，被另一条线拦截；改为真实点击线上非交点并先滚回大图后通过，不改业务逻辑绕测试。
+- 默认JSON加入Android staging及验包资源清单，以便下次授权打包携带；本次没有构建/更新APK、安装、远程部署、付费或真实API。只借鉴用户指定的开关/竖排交互，参考图原件不修改或提交。README追加当前覆盖说明；HOME入口/架构/职责无变化，不更新地图。

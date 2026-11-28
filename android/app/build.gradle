@@ -29,6 +29,7 @@ android {
         from('../..') {
             include 'index.html', '*.css', '*.js'
             include 'examples/wuxiang-interface.html'
+            include 'examples/wuxiang-presets.json'
             include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
             include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.svg', 'assets/profile/public-cover.jpg'
             include 'assets/album/*.glb', 'assets/album/*.png'

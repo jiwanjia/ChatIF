@@ -47,7 +47,7 @@ with zipfile.ZipFile(apk) as package:
     for name in ('action-icons.js', 'worldbook-controls.js', 'worldbook-app.js', 'worldbook-view.js',
                  'worldbook-interface.js', 'worldbook-interface-frame.js', 'worldbook.css',
                  'assets/icons/wuxiang.svg', 'assets/icons/world-setting-rays.svg',
-                 'examples/wuxiang-interface.html'):
+                 'examples/wuxiang-interface.html', 'examples/wuxiang-presets.json'):
         assert name in actual, f'Missing Wuxiang runtime asset: {name}'
     for marker in (b'Lcom/yueyue/ifphone/WuxiangInterface;', b'IFAndroidWuxiang', b'IFWuxiangPage'):
         assert any(marker in dex for dex in dex_files), f'Missing native Wuxiang bridge: {marker.decode()}'

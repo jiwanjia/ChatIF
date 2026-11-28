@@ -4,12 +4,14 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   let state = {version:1, books:[]};
   let failure = '';
+  let initialized = false;
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = JSON.parse(raw);
       if (saved.version !== 1 || !Array.isArray(saved.books)) throw Error();
       state = saved;
+      initialized = true;
     }
   } catch { failure = 'Prompt library could not be read. Saved data is kept; reload before editing.'; }
   function commit(books) {
@@ -18,6 +20,7 @@
     try { localStorage.setItem(key, JSON.stringify(next)); }
     catch { throw Error('Prompts were not saved. Your input is kept; free device storage and retry.'); }
     state = next;
+    initialized = true;
   }
   function save(book) {
     if (!book.name?.trim() || !['world','character'].includes(book.kind)) throw Error('Give the prompt book a name and category.');
@@ -35,8 +38,9 @@
     const linked = window.IFContactsStore.list().filter(profile => profile.lorebookIds?.includes(book.id)).map(profile => profile.id);
     if (book.scope === 'single' && new Set([...ids,...linked]).size > 1) throw Error('This book is linked to more than one contact. Use Selected companions or unselect the extra links in Contacts.');
     const saved = {...clone(book), id:book.id || crypto.randomUUID(), name:book.name.trim().slice(0,120), contactIds:ids};
-    const books = state.books.filter(item => item.id !== saved.id);
-    books.push(saved);
+    const exists = state.books.some(item => item.id === saved.id);
+    const books = state.books.map(item => item.id === saved.id ? saved : item);
+    if (!exists) books.push(saved);
     if (new TextEncoder().encode(JSON.stringify(books)).length > 2000000) throw Error('Prompt library limit reached (2 MB). Export this draft to keep it.');
     commit(books);
     return clone(saved);
@@ -47,6 +51,10 @@
     if (new TextEncoder().encode(JSON.stringify(next)).length > 2000000) throw Error('Prompt library is full. Nothing was imported.');
     commit(next);
     return incoming.map(clone);
+  }
+  function needsDefaults() { return !failure && !initialized && !state.books.length; }
+  function initializeDefaults(books) {
+    return needsDefaults() ? importBooks(books) : [];
   }
   function legacy() {
     const store = window.IFContactsStore;
@@ -88,5 +96,5 @@
     }
   }
   window.IFWorldbooks = {list:() => clone(state.books), get:id => clone(state.books.find(book => book.id === id) || null),
-    save, importBooks, legacy, saveLegacy, users, selectionMarkup, validateSelection, notice:() => failure};
+    save, importBooks, needsDefaults, initializeDefaults, legacy, saveLegacy, users, selectionMarkup, validateSelection, notice:() => failure};
 })();

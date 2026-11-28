@@ -3,14 +3,13 @@
   let root, binding, draft, kind = 'world', entryIndex = 0;
   let interfaceOpen = false;
   const drafts = new Map();
-  const selected = {world:null,character:null};
   const store = () => window.IFWorldbooks;
   const view = () => window.IFWorldbookView;
   const esc = value => window.IFContactsView.escape(value ?? '');
   function status(text) { const node = root?.querySelector('.worldbook-status'); if (node) node.textContent = text; }
-  function newEntry() { return {id:crypto.randomUUID(),title:'New setting',content:'',enabled:true,mode:'always',keys:[],secondary:[],logic:0,order:100,scanDepth:2,issues:[]}; }
+  function newEntry() { return {id:crypto.randomUUID(),title:'New prompt',content:'',enabled:true,mode:'always',keys:[],secondary:[],logic:0,order:100,scanDepth:2,issues:[]}; }
   function books() {
-    const values = new Map([...store().list(),...store().legacy().filter(book => book.id !== 'legacy-global')].map(book => [book.id,book]));
+    const values = new Map(store().list().map(book => [book.id,book]));
     for (const [id,value] of drafts) values.set(id,value.book);
     return [...values.values()].filter(book => book.kind === kind);
   }
@@ -18,7 +17,6 @@
     const cached = drafts.get(id);
     draft = cached?.book || store().get(id) || store().legacy().find(book => book.id === id);
     entryIndex = cached?.entryIndex || 0;
-    selected[kind] = draft?.id;
   }
   function capture() {
     window.IFWorldbookInterface.capture(root);
@@ -46,9 +44,9 @@
     const openPanels = new Set([...root.querySelectorAll('.worldbook-advanced[open]')].map(panel => panel.querySelector('summary').textContent));
     window.IFWorldbookInterface.unmount();
     const custom = window.IFWorldbookInterface.active();
-    if (!custom && !draft) open(selected[kind] || books()[0]?.id);
     const library = books();
-    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) : view().bookList(library,draft?.id)}${draft ? view().editor(draft,entryIndex) : '<p class="worldbook-empty">Create a prompt or import settings to begin.</p>'}`;
+    const editor = draft ? view().editor(draft,entryIndex) : '';
+    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) + editor : view().bookList(library,draft?.id,editor)}`;
     root.innerHTML = `<section class="worldbook-shell contacts-shell"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
     root.querySelectorAll('.worldbook-advanced').forEach(panel => {panel.open = openPanels.has(panel.querySelector('summary').textContent);});
     root.querySelector('.contacts-scroll').scrollTop = scrollTop;
@@ -79,6 +77,15 @@
     if (exportMenu) exportMenu.open = false;
     try {
       capture();
+      if (button.dataset.worldToggle) {
+        const id = button.dataset.worldToggle, book = store().get(id);
+        if (!book) throw Error('Save this new preset before toggling it.');
+        const saved = store().save({...book,enabled:!book.enabled});
+        const cached = drafts.get(id);
+        if (cached) cached.book.enabled = saved.enabled;
+        if (draft?.id === id) draft.enabled = saved.enabled;
+        render(); return;
+      }
       if (button.hasAttribute('data-interface-toggle')) {
         interfaceOpen = !interfaceOpen;
         root.querySelector('.worldbook-interface-settings').hidden = !interfaceOpen;
@@ -92,16 +99,19 @@
       if (button.dataset.keyName) {
         draft.entries[entryIndex][button.dataset.keyName === 'entryKeys' ? 'keys' : 'secondary'].splice(Number(button.dataset.keyIndex),1);
       } else if (button.dataset.keyAdd) { /* capture includes the last editable keyword bubble. */ }
-      else if (button.dataset.worldKind) { kind = button.dataset.worldKind; open(selected[kind] || books()[0]?.id); }
+      else if (button.dataset.worldKind) { kind = button.dataset.worldKind; draft = undefined; }
       else if (button.hasAttribute('data-world-new')) {
         draft = {id:crypto.randomUUID(),name:kind === 'world' ? 'New world' : 'New prompt',kind,scope:'selected',contactIds:[],enabled:true,entries:[newEntry()]};
-        entryIndex = 0; selected[kind] = draft.id; drafts.set(draft.id,{book:draft,entryIndex});
-      } else if (button.dataset.worldId) open(button.dataset.worldId);
+        entryIndex = 0; drafts.set(draft.id,{book:draft,entryIndex});
+      } else if (button.dataset.worldId) {
+        if (draft?.id === button.dataset.worldId) draft = undefined;
+        else open(button.dataset.worldId);
+      }
       else if (button.dataset.worldContact) {
         const id = button.dataset.worldContact;
         draft.contactIds = draft.contactIds.includes(id) ? draft.contactIds.filter(value => value !== id) : draft.scope === 'single' ? [id] : [...draft.contactIds,id];
       } else if (button.hasAttribute('data-world-add-entry')) {
-        if (draft.entries.length >= 500) throw Error('Use up to 500 settings.');
+        if (draft.entries.length >= 500) throw Error('Use up to 500 prompts.');
         draft.entries.push(newEntry()); entryIndex = draft.entries.length - 1;
       } else if (button.hasAttribute('data-world-export')) { download(); return; }
       else if (button.hasAttribute('data-world-export-library')) { download(true); return; }
@@ -154,8 +164,20 @@
     } catch (error) { status(error.message); }
   }
   function unmount() { capture(); binding?.abort(); window.IFWorldbookInterface.unmount(); root = undefined; }
+  async function initializeDefaults() {
+    if (!store().needsDefaults()) return;
+    const page = root;
+    try {
+      const response = await fetch('examples/wuxiang-presets.json');
+      if (!response.ok) throw Error('Starter presets could not be read. Reopen 無相 to retry.');
+      const books = window.IFWorldbookImport.parse(await response.json(),'wuxiang-presets.json');
+      store().initializeDefaults(books);
+      if (root === page) render();
+    } catch (error) { if (root === page) status(error.message); }
+  }
   function mount(container) {
-    unmount(); root = container; binding = new AbortController(); render();
+    unmount(); root = container; kind = 'world'; draft = undefined; binding = new AbortController(); render();
+    initializeDefaults();
     for (const [name,handler] of [['click',click],['change',change],['submit',submit]]) root.addEventListener(name,handler,{signal:binding.signal});
     root.addEventListener('wuxiang-default',render,{signal:binding.signal});
     document.addEventListener('click',event => {
