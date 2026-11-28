@@ -57,6 +57,9 @@
     let hue = 0;
     if (delta) hue = 60 * (max === rgb[0] ? ((rgb[1] - rgb[2]) / delta + 6) % 6 : max === rgb[1] ? (rgb[2] - rgb[0]) / delta + 2 : (rgb[0] - rgb[1]) / delta + 4);
     const saturation = Math.min(.4, Math.max(.06, delta / Math.max(.01, 1 - Math.abs(max + min - 1))));
+    room.style.setProperty('--chat-day-rgb', tone(hue,saturation,.94));
+    room.style.setProperty('--chat-night-rgb', tone(hue,saturation,.16));
+    room.style.setProperty('--chat-night-ink-rgb', tone(hue,saturation,.9));
     for (const [role, lightness] of Object.entries({ ink: .26, muted: .43, light: .94, accent: .47, soft: .84, panel: .95, border: .78 })) {
       const property = `--if-${role}-rgb`;
       if (state.color === defaultColor) room.style.removeProperty(property);

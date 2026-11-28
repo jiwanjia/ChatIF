@@ -69,7 +69,7 @@
   }
   function snapshot(item) {
     if (!validId(item?.id) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 180
-        || !['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'text/plain', 'audio/wav', 'audio/mpeg', 'audio/ogg'].includes(item.type)
+        || !['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'text/plain', 'text/html', 'audio/wav', 'audio/mpeg', 'audio/ogg'].includes(item.type)
         || !Number.isInteger(item.size) || item.size < 1 || item.size > 10 * 1024 * 1024) throw Error('Invalid file reference.');
     const source = {};
     if (item.source) {
@@ -80,7 +80,8 @@
       }
       if (source.at && !Number.isFinite(Date.parse(source.at))) throw Error('Invalid file date.');
     }
-    return {id: item.id, name: item.name, type: item.type, size: item.size, source: item.source ? source : null};
+    return {id: item.id, name: item.name, type: item.type, size: item.size, source: item.source ? source : null,
+      ...(typeof item.transcript === 'string' ? {transcript:item.transcript.slice(0,2000)} : {})};
   }
   function sourceLabel(source) {
     if (!source) return 'Imported on this device';
@@ -95,8 +96,9 @@
       : bytes[0] === 255 && bytes[1] === 216 ? 'image/jpeg'
       : ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a') ? 'image/gif'
       : ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP' ? 'image/webp' : '';
-    const textFile = /\.(txt|md)$/i.test(file.name || '');
-    if (!type && !textFile) throw Error('Choose PNG, JPEG, WebP, GIF, TXT or MD.');
+    const html = /\.html?$/i.test(file.name || '');
+    const textFile = html || /\.(txt|md)$/i.test(file.name || '');
+    if (!type && !textFile) throw Error('Choose PNG, JPEG, WebP, GIF, TXT, MD or HTML.');
     if (!type && file.size > 1024 * 1024) throw Error('Choose a TXT or MD file up to 1 MiB.');
     if (type) {
       const url = URL.createObjectURL(file);
@@ -114,8 +116,8 @@
     }
     const created = new Date().toISOString();
     const item = {id: newId(), name: String(file.name || 'Image').slice(0, 180), description: '',
-      type: type || 'text/plain', size: file.size, created,
-      source: source || {senderName: 'On this device', at: created}, active: true, blob: new Blob([file], {type: type || 'text/plain'})};
+      type: type || (html ? 'text/html' : 'text/plain'), size: file.size, created,
+      source: source || {senderName: 'On this device', at: created}, active: true, blob: new Blob([file], {type: type || (html ? 'text/html' : 'text/plain')})};
     await put('files', item);
     return metadata(item);
   }
@@ -155,7 +157,7 @@
     if (!['audio/wav', 'audio/mpeg', 'audio/ogg'].includes(blob?.type) || !blob.size || blob.size > 10 * 1024 * 1024) throw Error('Voice service must return WAV, MP3 or Ogg up to 10 MiB.');
     const extension = {'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg'}[blob.type];
     const item = {id: newId(), name: `Voice message.${extension}`, type: blob.type, size: blob.size,
-      created: new Date().toISOString(), source, active: true, description: String(text).slice(0, 500), blob};
+      created: new Date().toISOString(), source, active: true, description: String(text).slice(0, 500), transcript:String(text).slice(0,2000), blob};
     await put('files', item);
     return metadata(item);
   }
@@ -178,7 +180,7 @@
   }
   async function readText(id, conversationId, offset = 0) {
     const item = await allowed(id, conversationId);
-    if (item.type !== 'text/plain') throw Error('Binary file contents are not available to this tool. Read the name and description.');
+    if (!['text/plain','text/html'].includes(item.type)) throw Error('Binary file contents are not available to this tool. Read the name and description.');
     if (!Number.isInteger(offset) || offset < 0) throw Error('Invalid text offset.');
     const text = await (await blob(id)).text();
     return {file: item, text: text.slice(offset, offset + 12000), next_offset: text.length > offset + 12000 ? offset + 12000 : null};

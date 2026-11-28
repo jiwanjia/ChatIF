@@ -41,7 +41,11 @@
       message_index: property('integer', {minimum: 0, description: 'For read: zero-based index returned by search.'}),
       offset: property('integer', {minimum: 0, description: 'search: match index; read: character index. Default: 0; continue with next_offset.'}),
     }, ['action']),
-    voice: tool('voice_message', 'Speak text using the configured Voice API and attach one audio message. This may use paid API credit.', {
+    component: tool('create_component', 'Create a self-contained HTML/CSS/JS component or small interactive widget. Saves an HTML file in Files and attaches a preview. No host storage, native tools, network dependencies or separate app installation. Use inline scripts/styles.', {
+      name: property('string', {minLength:1, maxLength:120}),
+      html: property('string', {minLength:1, maxLength:7000}),
+    }, ['name','html']),
+    voice: tool('voice_message', 'Choose to speak your own text using the configured Voice API and attach one audio message, played after the reply completes. Speech is independent of your written reply and need not repeat it. This may use paid API credit.', {
       text: property('string', {minLength: 1, maxLength: 2000, description: 'The words to speak.'}),
     }, ['text']),
     music: tool('music', 'Search public music, start a song, and read the current playback or its lyrics. Some songs may be unavailable by licence.', {
@@ -146,7 +150,8 @@
       return window.IFFileStore.readText(args.file_id, turn.conversationId, args.offset);
     }
     if (kind === 'voice') {
-      if (turn.files.length) throw Error('Only one voice message is allowed per reply.');
+      if (turn.files.some(file => file.type.startsWith('audio/'))) throw Error('Only one voice message is allowed per reply.');
+      if (turn.files.length >= 8) throw Error('Use up to eight attachments per reply.');
       const blob = await window.IFVoiceAPI.speak(turn.profile, args.text, turn.signal);
       if (turn.signal?.aborted) throw Error('Stopped.');
       const file = await window.IFFileStore.addSpeech(blob, {conversationId: turn.conversationId, chatName: turn.chatName,
@@ -154,6 +159,7 @@
       turn.files.push(window.IFFileStore.snapshot(file));
       return {state: 'voice_attached', text: args.text};
     }
+    if (kind === 'component') return window.IFChatComponents.create(args, turn);
     if (args.action === 'list') return window.IFStickers.list(args.query, args.offset);
     if (args.action === 'add') {
       await window.IFFileStore.allowed(args.file_id, turn.conversationId);

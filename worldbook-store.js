@@ -75,10 +75,11 @@
       || profile.lorebookIds?.includes(book.id));
   }
   function selectionMarkup(profile, esc) {
-    return `<details class="contacts-paper"><summary>Prompt books</summary><p class="contacts-footnote">Manage text in 無相. Global books apply automatically; choose additional books here.</p>${state.books.map(book => {
+    return ['world','character'].map(kind => `<details class="contacts-paper" open><summary>${kind === 'world' ? 'World' : 'Character'} presets</summary><p class="contacts-footnote">Choose any number. Edit preset text in 無相; empty is fine.</p>${state.books.filter(book => book.kind === kind).map(book => {
       const assigned = book.scope === 'global' || book.contactIds.includes(profile.id);
-      return `<label class="contacts-switch"><span>${esc(book.name)}${assigned ? ' · assigned' : ''}</span><input type="checkbox" name="lorebookIds" value="${esc(book.id)}" ${assigned || profile.lorebookIds?.includes(book.id) ? 'checked' : ''} ${assigned ? 'disabled' : ''}></label>`;
-    }).join('') || '<p>No prompt books yet. Open 無相 to create or import one.</p>'}</details>`;
+      const active = assigned || profile.lorebookIds?.includes(book.id);
+      return `<div data-preset-row><label class="contacts-switch"><span>${esc(book.name)}${assigned ? ' · assigned in 無相' : ''}</span><input type="checkbox" name="lorebookIds" value="${esc(book.id)}" ${active ? 'checked' : ''} ${assigned ? 'disabled' : ''}></label><details class="contacts-preset-preview" ${active ? '' : 'hidden'}><summary>Preview setting${book.enabled ? '' : ' · disabled'}</summary>${book.entries.map(entry => `<strong>${esc(entry.title)}</strong><small>${entry.enabled ? entry.mode === 'always' ? 'Always' : 'Keywords' : 'Disabled'}</small><pre>${esc(entry.content || 'Empty setting')}</pre>`).join('')}</details></div>`;
+    }).join('') || '<p class="contacts-footnote">No presets yet. Create one in 無相 when you want.</p>'}</details>`).join('');
   }
   function validateSelection(profile) {
     for (const book of state.books.filter(book => book.scope === 'single' && profile.lorebookIds?.includes(book.id))) {

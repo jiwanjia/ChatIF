@@ -35,6 +35,14 @@ final class WuxiangInterface {
     }
 
     @JavascriptInterface public void open(String key, String html) {
+        show(key, html, false);
+    }
+
+    @JavascriptInterface public void openComponent(String key, String html) {
+        show(key, html, true);
+    }
+
+    private void show(String key, String html, boolean component) {
         if (key == null || key.length() > 80 || html == null || html.length() > 2 * 1024 * 1024) return;
         activity.runOnUiThread(() -> {
             dispose();
@@ -46,13 +54,13 @@ final class WuxiangInterface {
             layout.setBackgroundColor(0xfff6f6ef);
             LinearLayout toolbar = new LinearLayout(activity);
             Button back = new Button(activity);
-            back.setText("Default interface");
+            back.setText(component ? "Close preview" : "Default interface");
             back.setOnClickListener(view -> { if (dialog != null) dialog.dismiss(); });
             toolbar.addView(back);
             Button export = new Button(activity);
             export.setText("Export settings");
             export.setOnClickListener(view -> callback("nativeExport", key));
-            toolbar.addView(export);
+            if (!component) toolbar.addView(export);
             layout.addView(toolbar);
             page = new WebView(activity);
             page.setBackgroundColor(Color.TRANSPARENT);

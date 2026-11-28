@@ -9,7 +9,7 @@
     const input = document.createElement('input');
     picker = input;
     input.type = 'file';
-    input.accept = photo ? 'image/png,image/jpeg,image/webp,image/gif' : '.txt,.md,text/plain,text/markdown';
+    input.accept = photo ? 'image/png,image/jpeg,image/webp,image/gif' : '.txt,.md,.html,.htm,text/plain,text/markdown,text/html';
     input.multiple = true;
     input.hidden = true;
     container.append(input);
@@ -18,7 +18,7 @@
       const selected = [];
       try {
         for (const file of [...input.files].slice(0, 8)) {
-          if (!photo && !/\.(txt|md)$/i.test(file.name)) throw Error('Choose TXT or MD text files.');
+          if (!photo && !/\.(txt|md|html?)$/i.test(file.name)) throw Error('Choose TXT, MD or HTML text files.');
           selected.push(await window.IFFileStore.add(file, {conversationId: contact.id, chatName: contact.name,
             senderName: window.IFOurProfiles.get('yueyue').name, at: new Date().toISOString()}));
         }

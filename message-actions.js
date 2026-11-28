@@ -31,7 +31,7 @@
       quote.snapshot = JSON.stringify(history[quote.index]);
     }
   }
-  function bind(root, {id, history, onQuote, onDelete, onSave, isSaved}) {
+  function bind(root, {id, history, onQuote, onDelete, onEdit, onSave, isSaved}) {
     dispose();
     const controller = new AbortController();
     const listen = (target, name, callback, options = {}) => target.addEventListener(name, callback, {...options, signal: controller.signal});
@@ -46,7 +46,7 @@
       menu = undefined;
       if (restore) origin?.focus({preventScroll: true});
     }
-    function open(bubble) {
+    function open(bubble, point) {
       cancelPress();
       close();
       origin = bubble;
@@ -57,9 +57,29 @@
       menu.className = 'chat-message-menu';
       menu.setAttribute('role', 'dialog');
       menu.setAttribute('aria-label', 'Message actions');
-      menu.innerHTML = '<button type="button" data-message-copy>Copy</button><button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button><span role="status"></span>';
+      menu.innerHTML = '<button type="button" data-message-copy>Copy</button>' + (onEdit ? '<button type="button" data-message-edit>Edit</button>' : '') + '<button type="button" data-message-quote>Quote</button><button type="button" data-message-delete>Delete</button><button type="button" data-message-cancel>Cancel</button><span role="status"></span>';
       root.querySelector('.chat-thread').append(menu);
+      const bounds = root.querySelector('.chat-thread').getBoundingClientRect();
+      const anchor = point || bubble.getBoundingClientRect();
+      const x = point ? point.x : anchor.left + anchor.width / 2;
+      const y = point ? point.y : anchor.top;
+      menu.style.left = `${Math.max(8, Math.min(bounds.width - menu.offsetWidth - 8, x - bounds.left - menu.offsetWidth / 2))}px`;
+      menu.style.top = `${Math.max(8, Math.min(bounds.height - menu.offsetHeight - 8, y - bounds.top))}px`;
       const copyButton = menu.querySelector('[data-message-copy]');
+      menu.querySelector('[data-message-edit]')?.addEventListener('click', () => {
+        const editor = menu;
+        editor.classList.add('is-editing');
+        editor.innerHTML = '<textarea aria-label="Edit message" maxlength="60000"></textarea><button type="button" data-edit-save>Save</button><button type="button" data-edit-cancel>Cancel</button><span role="status"></span>';
+        const input = editor.querySelector('textarea');
+        input.value = message.text || '';
+        editor.style.top = `${Math.max(8, Math.min(bounds.height - editor.offsetHeight - 8, y - bounds.top))}px`;
+        editor.querySelector('[data-edit-save]').onclick = () => {
+          try { onEdit(index,message,input.value); close(); }
+          catch (error) { editor.querySelector('[role=status]').textContent = error.message; }
+        };
+        editor.querySelector('[data-edit-cancel]').onclick = () => close(true);
+        input.focus();
+      });
       copyButton.disabled = !message.text;
       copyButton.onclick = async () => {
         const currentMenu = menu;
@@ -82,7 +102,8 @@
       const bubble = event.target.closest('[data-message-index]');
       if (!bubble) return;
       press = {x: event.clientX, y: event.clientY, pointer: event.pointerId};
-      timer = setTimeout(() => { suppressClick = true; open(bubble); }, 500);
+      const point = {x:event.clientX, y:event.clientY};
+      timer = setTimeout(() => { suppressClick = true; open(bubble, point); }, 500);
     });
     listen(root, 'pointermove', event => {
       if (press && (event.pointerId !== press.pointer || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10)) cancelPress();
@@ -98,7 +119,7 @@
     listen(root, 'contextmenu', event => {
       if (event.target.closest('details')) return;
       const bubble = event.target.closest('[data-message-index]');
-      if (bubble) { event.preventDefault(); open(bubble); }
+      if (bubble) { event.preventDefault(); open(bubble, {x:event.clientX,y:event.clientY}); }
     });
     listen(root, 'keydown', event => {
       if (event.key === 'Escape') { cancelPress(); close(true); }

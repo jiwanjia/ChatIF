@@ -8,7 +8,7 @@
   let sourcePickerOpen = false;
   const esc = value => window.IFMessagesView.escapeText(value ?? '');
   const store = () => window.IFFileStore;
-  const accept = '.txt,.md';
+  const accept = '.txt,.md,.html,.htm';
   function row(item, action = 'open-file') {
     return `<button type="button" class="files-row" data-${action}="${item.id}"><span class="files-kind">${item.type.startsWith('image/') ? '▧' : '≡'}</span><span><strong>${esc(item.name)}</strong><small>${esc(store().sourceLabel(item.source))}</small><small>${esc(item.type)} · ${Math.ceil(item.size / 1024)} KB</small></span><span aria-hidden="true">›</span></button>`;
   }
@@ -43,7 +43,7 @@
         const profile = window.IFContactsStore.get(id) || window.IFContactsStore.getGroup(id) || {name};
         return `<button type="button" data-file-source="${esc(id)}" aria-pressed="${id === sourceId}" aria-label="${esc(name)}">${window.IFCompanionOrder.portrait(profile)}</button>`;
       }).join('')}</div>`;
-      const visible = all.filter(item => (!type || (type === 'image' ? item.type.startsWith('image/') : type === 'text' ? item.type === 'text/plain' : item.type.startsWith('audio/')))
+      const visible = all.filter(item => (!type || (type === 'image' ? item.type.startsWith('image/') : type === 'text' ? item.type === 'text/plain' : type === 'html' ? item.type === 'text/html' : item.type.startsWith('audio/')))
         && (!sourceId || ((item.source?.conversationId || 'device') === sourceId || shares.some(share => share.fileId === item.id && share.conversationId === sourceId))));
       container.querySelector('.files-list').innerHTML = visible.map(item => row(item)).join('') || '<p class="files-empty">No files here yet.</p>';
     } catch (error) { if (current === revision) container.querySelector('.files-status').textContent = error.message; }
@@ -54,21 +54,22 @@
     try {
       const item = await store().get(id);
       const blob = await store().blob(id);
-      const content = item.type === 'text/plain' ? await blob.text() : '';
+      const content = ['text/plain','text/html'].includes(item.type) ? await blob.text() : '';
       const shares = (await store().read('shares')).filter(share => share.fileId === id);
       if (current !== revision || root !== container) return;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       selected = item;
-      previewUrl = item.type !== 'text/plain' ? URL.createObjectURL(blob) : undefined;
+      previewUrl = !['text/plain','text/html'].includes(item.type) ? URL.createObjectURL(blob) : undefined;
       const panel = container.querySelector('.files-preview');
       panel.hidden = false;
       panel.innerHTML = `<button type="button" data-close-file>‹ Files</button><h3>${esc(item.name)}</h3>
-        ${item.type.startsWith('audio/') ? `<audio controls src="${previewUrl}"></audio>` : previewUrl ? `<img src="${previewUrl}" alt="${esc(item.name)}">` : `<pre>${esc(content)}</pre>`}
+        ${item.type === 'text/html' ? '<div class="chat-component-preview"></div>' : item.type.startsWith('audio/') ? `<audio controls src="${previewUrl}"></audio>` : previewUrl ? `<img src="${previewUrl}" alt="${esc(item.name)}">` : `<pre>${esc(content)}</pre>`}
         <p>${esc(store().sourceLabel(item.source))}</p>
         ${shares.length ? `<details><summary>Shared in ${shares.length} message(s)</summary>${shares.map(share => `<p>${esc(store().sourceLabel(share))}</p>`).join('')}</details>` : ''}
         <form data-file-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>
         <label>Description<textarea name="description" maxlength="500">${esc(item.description)}</textarea></label><button>Save details</button></form>
         ${item.type.startsWith('image/') ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}<p class="files-detail-status" role="status"></p>`;
+      if (item.type === 'text/html') window.IFChatComponents.mount(panel.querySelector('.chat-component-preview'), content);
     } catch (error) { if (root === container) container.querySelector('.files-status').textContent = error.message; }
   }
   async function collect(item, name, description) {
@@ -83,7 +84,7 @@
     container.innerHTML = `<section class="files-shell"><header><span class="contacts-kicker">ON THIS DEVICE</span><h2>Files</h2><p>Little things, kept together.</p></header>
       <div class="files-controls"><label class="files-import">＋ Import files<input type="file" accept="${accept}" multiple aria-label="Import files"></label>
       <input name="fileSearch" type="search" placeholder="Search names, descriptions or sources" aria-label="Search files">
-      <select name="fileType" aria-label="File type"><option value="">All files</option><option value="text">TXT & MD</option><option value="audio">Voice messages</option></select>
+      <select name="fileType" aria-label="File type"><option value="">All files</option><option value="text">TXT & MD</option><option value="html">HTML components</option><option value="audio">Voice messages</option></select>
       <div class="files-source-picker" aria-label="File source"></div></div>
       <p class="files-status" role="status"></p><div class="files-list"></div><section class="files-preview" hidden aria-label="File preview"></section></section>`;
     container.querySelector('[name=fileSearch]').addEventListener('input', refresh);
@@ -95,7 +96,7 @@
       let saved = 0;
       try {
         for (const file of files) {
-          if (!/\.(txt|md)$/i.test(file.name)) throw Error('Choose TXT or MD text files. Images belong in Photo.');
+          if (!/\.(txt|md|html?)$/i.test(file.name)) throw Error('Choose TXT, MD or HTML text files. Images belong in Photo.');
           await store().add(file); saved++;
         }
         status.textContent = `Saved ${saved} file(s) on this device.`;
@@ -118,6 +119,7 @@
       if (button.hasAttribute('data-close-file')) {
         revision++;
         container.querySelector('.files-preview').hidden = true;
+        container.querySelector('.chat-component-preview')?.replaceChildren();
         selected = undefined;
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = undefined;

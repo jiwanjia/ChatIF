@@ -118,6 +118,16 @@
     if (group) group.lastRoundMessageCount = previousCount;
     return false;
   }
+  function editMessage(id, index, expected, text) {
+    const history = state.threads[id];
+    if (typeof text !== 'string' || text.length > 60000 || !Number.isInteger(index)
+      || !history?.[index] || JSON.stringify(history[index]) !== JSON.stringify(expected)) return false;
+    if (!text.trim() && !expected.files?.length && !expected.stickers?.length) throw Error('Keep text or an attachment.');
+    history[index] = {...expected, text};
+    if (persist()) return true;
+    history[index] = expected;
+    return false;
+  }
   function canonical(value) {
     if (Array.isArray(value)) return value.map(canonical);
     if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
@@ -204,7 +214,7 @@
       group.summaryProfileId = previous;
       return false;
     },
-    save, remove, thread, append, removeMessage, isFavorite, setFavorite, notice: () => notice,
+    save, remove, thread, append, removeMessage, editMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
       return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking, ...(message.thinkingLabel ? {thinkingLabel:message.thinkingLabel} : {})} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },

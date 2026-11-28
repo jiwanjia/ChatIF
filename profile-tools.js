@@ -2,7 +2,7 @@
 (() => {
   const labels = {time: 'Current time · date / time / time zone', timer: 'Tomato Clock · view / start / cancel', stickers: 'Stickers · read / send / add / edit / remove',
     files: 'Chat files · read only', search: 'Conversation history · search / read', notebook: 'Notebook · write / search / read',
-    music: 'Music · search / play / current song / lyrics', voice: 'Voice messages · paid API generation'};
+    music: 'Music · search / play / current song / lyrics', component:'HTML components · create / save in Files', voice: 'Voice messages · paid API generation'};
   const esc = value => window.IFContactsView.escape(value);
   function markup(profile) {
     const settings = window.IFToolSettings.settings(profile);

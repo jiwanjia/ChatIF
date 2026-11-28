@@ -60,7 +60,8 @@ test('one registry enforces current permissions, known names, parameter bounds a
   const {window: w} = fixture(base);
   const profile = w.IFContactsStore.save({name: 'One'});
   const turn = await w.IFChatTools.createTurn(profile.id, {profile});
-  assert.equal(turn.tools.length, 5);
+  assert.deepEqual(Array.from(turn.tools, tool => tool.function.name).sort(),
+    ['chat_files','conversation_search','create_component','current_time','music','stickers','tomato_clock']);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 2})).data.remaining_seconds, 120);
   assert.equal((await turn.execute('tomato_clock', {action: 'start', minutes: 5})).ok, false);
   assert.equal((await turn.execute('tomato_clock', {action: 'status', surprise: true})).ok, false);

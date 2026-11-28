@@ -2,6 +2,20 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## IF-1128 · current source preview
+
+Voice messages now come only from the companion's `voice_message` tool, with independent speech text, automatic playback after reply completion, decoded amplitude bars, duration/playhead, replay and a right-hand transcript disclosure. Reopening history does not auto-play. Voice remains an opt-in tool and uses each companion's configured service. Earlier audio falls back to its saved description when a full transcript was never stored.
+
+Contacts again offers an editable personal prompt. World and Character preset selectors sit below it with text previews; multiple presets add to the personal/global prompt without replacement, and every part may be empty. Wuxiang keeps the original prompt storage and assignment/keyword rules. Setting title names one entry within a preset.
+
+Chat supports escaped Markdown emphasis, code and tables, plus per-conversation font/size controls. Composer/header surfaces follow the light/night theme with tighter spacing. Appearance sits below the name bar with a readable preview. Message actions appear at the press position, including Edit with input retention on save failure. Detail photos are dimmed.
+
+The `create_component` tool saves self-contained HTML/CSS/JS widgets to Files and attaches a preview. TXT/MD/HTML imports share the same file store; HTML runs in an opaque sandbox, with CSP blocking external resources and fetches. No host API is exposed. Android uses the existing separate WebView through `openComponent`; older APKs explain that this adapter needs a later package. Widget source persists; a widget's transient JavaScript state resets when reopened. Standalone apps are outside this scope.
+
+Responsibilities: `chat-rich-text.js` renders escaped message formatting; `chat-voice-view.js` renders speech and decodes amplitude envelopes; `chat-components.js` saves widgets and mounts isolated previews; `chat-enhancements.css` owns these presentation overrides. Existing Contacts/Worldbook/File/Tool modules retain their data responsibilities.
+
+Source preview only: no APK/version update. [Scope and acceptance](docs/2026-11-28-components-voice-and-prompts.md).
+
 ## Latest test APKs · 0.8.15 / code 47
 
 [Personal](.tmp/android/IF-0.8.15-personal-test.apk) · [General](.tmp/android/IF-0.8.15-general-test.apk). Includes the November 27 Wuxiang/Notes/Home changes, November 28 controls and screenshot corrections, and the isolated native custom-interface bridge. Get starter's HTML is now included in the APK. Own IF format only; no default SillyTavern import. This delivery supersedes the older source-preview and latest-APK notes below.

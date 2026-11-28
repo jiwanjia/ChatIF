@@ -40,6 +40,7 @@
   function entryEditor(entry) {
     return `<section class="worldbook-entry">
       ${field('Setting title','entryTitle',entry.title,'maxlength="120" required')}
+      <p class="contacts-footnote">A title for this entry inside the preset. Write its actual instructions in Prompt text below.</p>
       <fieldset class="worldbook-trigger"><legend>When to use</legend>${[['always','Always'],['keywords','Keywords']].map(([value,label]) => `<label><input type="radio" name="entryMode" value="${value}" ${entry.mode === value ? 'checked' : ''}>${label}</label>`).join('')}</fieldset>
       <div class="worldbook-keywords" ${entry.mode !== 'keywords' ? 'hidden' : ''}>${controls().keywords('entryKeys','Keywords',entry.keys)}<p class="contacts-footnote">The app checks recent messages. Only matching text is sent; the model does not choose the trigger.</p></div>
       <div class="worldbook-text-heading"><span>Prompt text</span><label class="worldbook-upload">Upload text<input type="file" name="worldText" accept=".txt,.md,text/plain,text/markdown" aria-label="Upload setting text"></label></div>

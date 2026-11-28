@@ -1,0 +1,101 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+
+function fixture() {
+  const saved = new Map();
+  let blocked = false;
+  const window = {};
+  const context = vm.createContext({window, crypto:webcrypto, TextEncoder, Blob, File, URL,
+    localStorage:{getItem:key => saved.get(key), setItem:(key,value) => {
+      if (blocked) throw Error('full');
+      saved.set(key,value);
+    }}});
+  for (const file of ['contacts-store','worldbook-store','worldbook-runtime','messages-view','chat-rich-text','chat-components','file-store','builtin-tools']) {
+    vm.runInContext(fs.readFileSync(file + '.js','utf8'),context);
+  }
+  return {w:window, block:() => {blocked = true;}};
+}
+const entry = text => ({id:webcrypto.randomUUID(),title:text,content:text,mode:'always',enabled:true,keys:[],order:100});
+
+test('contact prompt, multiple worlds and characters add independently; blanks and other contacts remain isolated', () => {
+  const {w} = fixture();
+  const profile = w.IFContactsStore.save({name:'A',prompt:'Personal text',useGlobal:false});
+  const other = w.IFContactsStore.save({name:'B',prompt:'',useGlobal:false});
+  const books = ['world','world','character','character'].map((kind,i) => w.IFWorldbooks.save({
+    name:kind+i,kind,scope:'selected',contactIds:[],enabled:true,entries:[entry('Preset '+i)]
+  }));
+  const selected = w.IFContactsStore.save({...profile,lorebookIds:books.map(book => book.id)});
+  const result = w.IFWorldbookRuntime.build(selected,[],{record:false});
+  assert.match(result.text,/Personal text/);
+  for (let i = 0; i < 4; i++) assert.match(result.text,new RegExp('Preset '+i));
+  assert.equal(w.IFWorldbookRuntime.build(other,[],{record:false}).text,'');
+  assert.equal(w.IFContactsStore.get(profile.id).prompt,'Personal text');
+  assert.match(w.IFWorldbooks.selectionMarkup(selected,w.IFMessagesView.escapeText),/World presets/);
+  assert.match(w.IFWorldbooks.selectionMarkup(selected,w.IFMessagesView.escapeText),/Character presets/);
+});
+
+test('speech transcript survives full-length file snapshots independently of body text', async () => {
+  const {w} = fixture();
+  const files = [];
+  // Capture the real addSpeech persistence without requiring an IndexedDB implementation in Node.
+  const source = fs.readFileSync('file-store.js','utf8').replaceAll("await put('files', item);", "await window.capture(item);");
+  const host = {capture:async item => files.push(item)};
+  vm.runInNewContext(source,{window:host,crypto:webcrypto,Blob,URL,TextEncoder});
+  const speech = 'Voice only · '.repeat(100);
+  const file = await host.IFFileStore.addSpeech(new Blob(['audio'],{type:'audio/wav'}),{},speech);
+  assert.equal(host.IFFileStore.snapshot(file).transcript,speech);
+  assert.equal(files[0].transcript,speech);
+  assert.notEqual(speech,'Written body');
+});
+
+test('HTML creation uses one saved file with source and does not attach failed or cancelled writes', async () => {
+  const {w} = fixture();
+  let written;
+  w.IFFileStore.add = async (file,source) => {
+    written = {html:await file.text(),source,name:file.name};
+    return {id:'a'.repeat(32),name:file.name,type:'text/html',size:file.size,source};
+  };
+  const turn = {files:[],conversationId:'chat-a',chatName:'A',profile:{id:'a',name:'A'}};
+  const args = {name:'Counter',html:'<button onclick="this.textContent=2">1</button>'};
+  const result = await w.IFChatComponents.create(args,turn);
+  assert.equal(result.state,'component_saved');
+  assert.equal(written.html,args.html);
+  assert.equal(written.source.conversationId,'chat-a');
+  assert.equal(turn.files[0].type,'text/html');
+  assert.equal(written.name,'Counter.html');
+  w.IFFileStore.add = async () => {throw Error('full');};
+  await assert.rejects(w.IFChatComponents.create(args,turn),/full/);
+  assert.equal(turn.files.length,1);
+  const stopped = {...turn,signal:{aborted:true}};
+  await assert.rejects(w.IFChatComponents.create(args,stopped),/Stopped/);
+  const document = w.IFChatComponents.documentHtml(args.html);
+  assert.match(document,/connect-src 'none'/);
+  assert.doesNotMatch(document,/IFWuxiang|IFAndroid/);
+});
+
+test('rich text formats tables and emphasis but cannot execute user HTML or break out of code', () => {
+  const {w} = fixture();
+  const rendered = w.IFChatRichText.render('**bold**\n| A | B |\n| --- | --- |\n| 1 | 2 |\n<script>alert(1)</script>\n`<img onerror=1>`');
+  assert.match(rendered,/<strong>bold<\/strong>/);
+  assert.match(rendered,/<table>/);
+  assert.match(rendered,/&lt;script&gt;/);
+  assert.doesNotMatch(rendered,/<script|<img/);
+  assert.match(w.IFChatRichText.render('```html\n</code><script>x</script>\n```'),/&lt;\/code&gt;/);
+});
+
+test('message edits retain attachments, roll back failed storage, and reject stale edits', () => {
+  const {w,block} = fixture();
+  const profile = w.IFContactsStore.save({name:'A'});
+  w.IFContactsStore.append(profile.id,{from:'them',text:'Before',files:[{id:'a'.repeat(32),name:'A.html',type:'text/html',size:10}]});
+  const message = w.IFContactsStore.thread(profile.id)[0];
+  assert.equal(w.IFContactsStore.editMessage(profile.id,0,message,'After'),true);
+  assert.equal(w.IFContactsStore.thread(profile.id)[0].files[0].id,'a'.repeat(32));
+  assert.equal(w.IFContactsStore.editMessage(profile.id,0,message,'Stale'),false);
+  const current = w.IFContactsStore.thread(profile.id)[0];
+  block();
+  assert.equal(w.IFContactsStore.editMessage(profile.id,0,current,'Failed'),false);
+  assert.equal(w.IFContactsStore.thread(profile.id)[0].text,'After');
+});

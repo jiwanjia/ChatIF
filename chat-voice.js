@@ -142,19 +142,28 @@
       };
       element.onplay = () => { symbol.textContent = 'Ⅱ'; button.setAttribute('aria-label', 'Pause voice message'); button.setAttribute('aria-pressed', 'true'); };
       element.onpause = stopped;
-      element.onloadedmetadata = element.ontimeupdate = () => {
-        const seconds = Math.floor(Number.isFinite(element.duration) ? element.duration : 0);
-        duration.textContent = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : 'Voice';
+      const update = () => {
+        const seconds = Math.ceil(Number.isFinite(element.duration) ? element.duration : 0);
+        duration.textContent = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '…';
+        const progress = seconds ? Math.min(1, element.currentTime / element.duration) : 0;
+        note.querySelector('.voice-wave').style.setProperty('--voice-progress', progress);
       };
+      element.onloadedmetadata = element.ontimeupdate = update;
       button.onclick = () => {
         queue.length = 0;
         if (!element.paused) element.pause();
         else { if (element.ended) element.currentTime = 0; play(); }
       };
-      element.onended = () => { stopped(); queue.shift()?.(); };
+      element.onended = () => { stopped(); update(); queue.shift()?.(); };
+      element.onerror = () => { stopped(); status.textContent = 'This voice file could not be played.'; queue.shift()?.(); };
       try {
         const blob = await window.IFFileStore.blob(id);
         if (current !== generation || !element.isConnected) return;
+        const file = await window.IFFileStore.get(id);
+        if (current !== generation || !element.isConnected) return;
+        const transcript = note.querySelector('.voice-transcript .chat-thinking-text');
+        transcript.textContent = file.transcript || transcript.textContent || file.description || 'No transcript was saved for this recording.';
+        window.IFChatVoiceView.waveform(blob, note);
         if (!messageUrls.has(id)) messageUrls.set(id, URL.createObjectURL(blob));
         element.src = messageUrls.get(id);
         if (autoIds.includes(id) && !document.hidden) queue.push(play);

@@ -14,6 +14,8 @@
     for (const field of ['mine','theirs','showNames','showAvatars']) if (typeof saved?.[field] === 'boolean') value[field] = saved[field];
     if (Number.isFinite(saved?.opacity)) value.opacity = Math.min(100, Math.max(0, saved.opacity));
     if (/^#[a-f\d]{6}$/i.test(saved?.color)) value.color = saved.color;
+    value.font = ['system','serif','mono'].includes(saved?.font) ? saved.font : 'system';
+    value.fontSize = Number.isFinite(saved?.fontSize) ? Math.max(10, Math.min(24, saved.fontSize)) : 13;
     if (typeof saved?.background === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.background)) value.background = saved.background;
     if (typeof saved?.avatarFrame === 'string' && saved.avatarFrame.length <= 2 * 1024 * 1024 && /^data:image\/png;base64,[a-z\d+/=]+$/i.test(saved.avatarFrame)) value.avatarFrame = saved.avatarFrame;
     return value;
@@ -31,6 +33,8 @@
     const thread = root.querySelector('.chat-thread');
     if (!thread) return;
     const value = get(id);
+    thread.style.setProperty('--chat-font', {system:'system-ui, sans-serif',serif:'Georgia, serif',mono:'monospace'}[value.font]);
+    thread.style.setProperty('--chat-font-size', `${value.fontSize}px`);
     for (const field of ['mode','alignment','material','shape','mine','theirs','showNames','showAvatars']) thread.dataset[field] = value[field];
     thread.style.setProperty('--bubble-opacity', value.opacity / 100);
     thread.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
@@ -44,7 +48,7 @@
     const background = id ? get(id).background : null;
     if (background) {
       phone.dataset.detailBackground = 'true';
-      phone.style.backgroundImage = `url("${background}")`;
+      phone.style.backgroundImage = `linear-gradient(#0004,#0004),url("${background}")`;
       phone.style.backgroundSize = '100% 100%';
       phone.style.backgroundPosition = 'center';
       phone.style.backgroundRepeat = 'no-repeat';
@@ -71,6 +75,8 @@
       ${group ? '<section class="chat-order"><h3>Speaking order</h3><div class="companion-orbit" data-member-order></div><small>Drag to reorder · arrow keys also work.</small></section>' : ''}
       ${select('mode','Conversation', [['normal','Normal'],['chatty','Chatty']],value.mode)}
       ${select('alignment','Layout', [['faces','Face to face'],['faceless','Faceless']],value.alignment)}
+      ${select('font','Message font', [['system','System'],['serif','Serif'],['mono','Monospace']],value.font)}
+      <label class="chat-style-field"><span>Message size</span><input name="fontSize" type="range" min="10" max="24" value="${value.fontSize}"><output data-font-size>${value.fontSize}px</output></label>
       <div class="chat-style-switches"><label>Show names<input type="checkbox" name="showNames" ${value.showNames ? 'checked' : ''}></label><label>Your bubbles<input type="checkbox" name="mine" ${value.mine ? 'checked' : ''}></label><label>Companion bubbles<input type="checkbox" name="theirs" ${value.theirs ? 'checked' : ''}></label><label>Show avatars<input type="checkbox" name="showAvatars" ${value.showAvatars ? 'checked' : ''}></label></div>
       ${select('material','Bubble finish', [['default','Default'],['liquid','Liquid glass'],['frosted','Frosted glass']],value.material)}
 
@@ -83,6 +89,9 @@
     function preview() {
       const node = panel.querySelector('.chat-style-preview');
       node.dataset.material = value.material;
+      node.style.setProperty('--chat-font', {system:'system-ui, sans-serif',serif:'Georgia, serif',mono:'monospace'}[value.font]);
+      node.style.setProperty('--chat-font-size', `${value.fontSize}px`);
+      panel.querySelector('[data-font-size]').value = `${value.fontSize}px`;
       node.dataset.shape = value.shape;
       node.dataset.alignment = value.alignment;
       node.dataset.mine = value.mine;
@@ -91,9 +100,10 @@
       node.dataset.showAvatars = value.showAvatars;
       node.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
       node.style.setProperty('--bubble-opacity', value.opacity / 100);
+      node.style.setProperty('--preview-ink', value.opacity < 35 ? 'var(--chat-surface-ink)' : 'rgb(var(--if-theme-ink-rgb,52 79 66))');
       node.style.setProperty('--chat-avatar-frame',value.avatarFrame ? `url("${value.avatarFrame}")` : 'none');
       node.style.backgroundImage = value.background ? `url("${value.background}")` : '';
-      panel.querySelector('output').value = `${value.opacity}%`;
+      panel.querySelector('[name=opacity]').closest('label').querySelector('output').value = `${value.opacity}%`;
     }
     function persist() {
       try { save(contact.id,value); apply(root,contact.id); status('Saved on this device.'); }

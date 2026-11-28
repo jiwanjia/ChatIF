@@ -70,13 +70,17 @@
       if (!window.IFChatNoteSelection.active(contact.id)) window.IFMessageActions.bind(root, {id: contact.id, history,
         onQuote() { render(); root.querySelector('.chat-message-input').focus({preventScroll: true}); },
         onDelete(index, expected) { deleteMessage(contact, index, expected); },
+        onEdit(index, expected, text) {
+          if (saving.has(contact.id) || pending.has(contact.id)) throw Error('Wait for this reply to finish or stop it first.');
+          if (contact.custom || contact.savedGroup) {
+            if (!store.editMessage(contact.id,index,expected,text)) throw Error(store.notice() || 'Message changed. Open its actions again.');
+            window.IFSessionMemory.resetConversation(contact.id);
+          } else messages[contact.id][index] = {...expected,text};
+          window.IFMessageActions.clear(contact.id);
+          renderKeepingPosition();
+        },
         onSave: contact.custom || contact.savedGroup ? index => window.IFChatCollections.toggle(index) : undefined,
         isSaved: index => window.IFChatCollections.isCollected(index)});
-      root.querySelectorAll('[data-play-voice]').forEach(button => {
-        const message = history[Number(button.dataset.playVoice)];
-        const profile = message.authorId ? store.get(message.authorId) : contact.custom ? contact : null;
-        button.hidden = !profile?.voiceProvider || message.files?.some(file => file.type.startsWith('audio/'));
-      });
       window.IFChatAppearance.apply(root, contact.id);
       bindConversation();
       if (window.IFChatNoteSelection.active(contact.id)) {
@@ -414,19 +418,6 @@
     if (button.hasAttribute('data-remember')) {
       const contact = store.get(activeContact) || store.getGroup(activeContact);
       if (contact && !pending.has(contact.id)) selectForNote(contact);
-      return;
-    }
-    if (button.hasAttribute('data-play-voice')) {
-      const contact = allContacts().find(item => item.id === activeContact);
-      const message = historyFor(contact)[Number(button.dataset.playVoice)];
-      const profile = message?.authorId ? store.get(message.authorId) : store.get(contact.id);
-      if (!profile || !message?.text) return;
-      if (button.dataset.playing === 'true') { window.IFChatVoice.close(); button.dataset.playing = 'false'; root.querySelector('.chat-status-text').textContent = 'Voice stopped.'; }
-      else {
-        root.querySelectorAll('[data-play-voice]').forEach(item => { item.dataset.playing = 'false'; });
-        button.dataset.playing = 'true';
-        window.IFChatVoice.speak(profile, message.text, root.querySelector('.chat-status-text'));
-      }
       return;
     }
     if (button.dataset.removeSaved) {
