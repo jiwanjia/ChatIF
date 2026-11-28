@@ -16,6 +16,8 @@ Responsibilities: `chat-rich-text.js` renders escaped message formatting; `chat-
 
 Source preview only: no APK/version update. [Scope and acceptance](docs/2026-11-28-components-voice-and-prompts.md).
 
+The shared top Home/app-title row has been removed. The bottom bar is now a working Home button in every app; on the desktop, the existing bottom bar closes the room and locks the screen. Chat retains its own back-to-list arrow, and its solid light/night surfaces extend through the status bar and bottom Home area.
+
 ## Latest test APKs · 0.8.15 / code 47
 
 [Personal](.tmp/android/IF-0.8.15-personal-test.apk) · [General](.tmp/android/IF-0.8.15-general-test.apk). Includes the November 27 Wuxiang/Notes/Home changes, November 28 controls and screenshot corrections, and the isolated native custom-interface bridge. Get starter's HTML is now included in the APK. Own IF format only; no default SillyTavern import. This delivery supersedes the older source-preview and latest-APK notes below.

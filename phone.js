@@ -6,7 +6,7 @@ const entranceGesture = document.querySelector('.entrance-gesture');
 const leaveButton = document.querySelector('.leave-room');
 const appPanel = document.querySelector('.app-panel');
 const panelContent = document.querySelector('.panel-content');
-const backButton = document.querySelector('.back-home');
+const appHomeButton = document.querySelector('.app-home');
 let entranceTimeout;
 let activeAppButton;
 
@@ -106,10 +106,9 @@ function openApp(button) {
   appPanel.hidden = false;
   appPanel.dataset.app = button.dataset.app;
   const titles = { settings: 'Settings', messages: 'Messages', phone: 'Phone', photo: 'Photo', contacts: 'Contacts', playtogether: 'PlayTogether', files: 'Files', tomatoclock: 'Tomato Clock', tools: 'Tools', notes: 'Notes', music:'Music', worldbook:'無相' };
-  backButton.textContent = titles[button.dataset.app] ? '‹ Home' : '‹ 主屏';
-  appPanel.querySelector('.panel-header > span').textContent = titles[button.dataset.app] || '界面预览';
+  appPanel.setAttribute('aria-label', titles[button.dataset.app] || 'App');
   [...phoneHome.children].forEach(element => { if (element !== appPanel) element.inert = true; });
-  backButton.focus({ preventScroll: true });
+  appHomeButton.focus({ preventScroll: true });
   if (button.dataset.app === 'tomatoclock') window.IFPomodoro.mount(panelContent);
   if (button.dataset.app === 'files') window.IFFiles.mount(panelContent);
   if (button.dataset.app === 'tools') window.IFToolsApp.mount(panelContent);
@@ -181,7 +180,7 @@ entranceGesture.addEventListener('keydown', event => {
   openRoom();
 });
 leaveButton.addEventListener('click', closeRoom);
-backButton.addEventListener('click', closeApp);
+appHomeButton.addEventListener('click', closeApp);
 document.querySelector('[data-open-music]').addEventListener('click', () => openApp(document.querySelector('[data-app=music]')));
 document.querySelectorAll('[data-app]').forEach(button => button.addEventListener('click', () => openApp(button)));
 document.addEventListener('keydown', event => {

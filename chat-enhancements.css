@@ -47,3 +47,11 @@
 .voice-transcript .chat-thinking-text { pointer-events:auto; margin-top:0; max-height:150px; font-style:italic; }
 .voice-play-status { display:block; font-size:10px; }
 .voice-play-status:empty { display:none; }
+
+/* Carry the conversation's solid header/composer color through both phone edges. */
+.phone-home:has(.chat-thread) { --chat-edge:rgb(var(--chat-day-rgb,239 243 237)); --chat-edge-ink:rgb(var(--if-theme-ink-rgb,52 79 66)); }
+[data-time=night] .phone-home:has(.chat-thread) { --chat-edge:rgb(var(--chat-night-rgb,35 44 35)); --chat-edge-ink:rgb(var(--chat-night-ink-rgb,225 234 225)); }
+.little-room .phone-home:has(.chat-thread) > .status-bar { position:relative; z-index:3; color:var(--chat-edge-ink)!important; text-shadow:none; }
+.phone-home:has(.chat-thread) > .status-bar::before { content:''; position:absolute; z-index:-1; inset:calc(-1 * env(safe-area-inset-top)) -40px 0; background:var(--chat-edge); }
+.little-room .phone-home:has(.chat-thread) .app-panel > .app-home { background:var(--chat-edge)!important; color:var(--chat-edge-ink)!important; }
+.little-room .phone-home .chat-thread .chat-composer :is(button,textarea) { color:var(--chat-surface-ink)!important; }
