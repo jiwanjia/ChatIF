@@ -2,7 +2,6 @@
 (() => {
   let root, binding, draft, kind = 'world';
   let interfaceOpen = false;
-  let worldOverview = true;
   const drafts = new Map();
   const store = () => window.IFWorldbooks;
   const view = () => window.IFWorldbookView;
@@ -25,13 +24,14 @@
     const data = new FormData(form);
     if (draft.legacy) draft.text = data.get('legacyText');
     else {
-      Object.assign(draft,{name:data.get('bookName'),enabled:data.has('bookEnabled'),scope:data.get('bookScope')});
+      Object.assign(draft,{name:data.get('bookName'),enabled:draft.kind === 'world' || data.has('bookEnabled'),scope:data.get('bookScope')});
       const lines = name => [...new Set([String(data.get(name) || ''),String(data.get(name+'Draft') || '')].join('\n').split('\n').map(key => key.trim()).filter(Boolean))];
       const flat = draft.kind === 'character';
       draft.entries.forEach((entry,index) => {
         const suffix = flat ? '' : index;
         Object.assign(entry,{title:flat ? draft.name : data.get('entryTitle'+suffix),content:data.get('entryContent'+suffix),mode:data.get('entryMode'+suffix) || 'always',
           keys:lines('entryKeys'+suffix),secondary:[],logic:0,caseSensitive:false,wholeWords:false});
+        if (!flat) entry.enabled = data.has('entryEnabled'+suffix);
         if (data.has('entrySimplify'+suffix)) entry.issues = [];
       });
     }
@@ -49,8 +49,8 @@
     const custom = window.IFWorldbookInterface.active();
     const library = books();
     const editor = draft ? view().editor(draft) : '';
-    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) + editor : view().bookList(library,draft?.id,editor)}`;
-    root.innerHTML = `<section class="worldbook-shell contacts-shell" data-world-overview="${!custom && kind === 'world' && worldOverview && !draft}"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
+    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? (draft ? editor : view().wheel(library)) : view().bookList(library,draft?.id,editor)}`;
+    root.innerHTML = `<section class="worldbook-shell contacts-shell" data-world-overview="${!custom && kind === 'world' && !draft}"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
     root.querySelectorAll('.worldbook-advanced').forEach(panel => {panel.open = openPanels.has(panel.querySelector('summary').textContent);});
     root.querySelector('.contacts-scroll').scrollTop = scrollTop;
     window.IFWorldbookInterface.mount(root,status,id => {
@@ -69,10 +69,6 @@
   }
   function click(event) {
     const button = event.target.closest('button,[data-world-id]');
-    if (worldOverview && event.target.closest('.worldbook-wheel')) {
-      worldOverview = false;
-      if (!button) { render(); return; }
-    }
     if (!button || button.type === 'submit') return;
     if (button.dataset.worldChoice) {
       const select = button.closest('.worldbook-select'), input = select.querySelector('input');
@@ -110,13 +106,11 @@
         const index = Number(button.closest('[data-prompt-index]').dataset.promptIndex);
         draft.entries[index].keys.splice(Number(button.dataset.keyIndex),1);
       } else if (button.dataset.keyAdd) { /* capture includes the last editable keyword bubble. */ }
-      else if (button.dataset.worldKind) { kind = button.dataset.worldKind; draft = undefined; if (kind === 'world') worldOverview = true; }
+      else if (button.dataset.worldKind) { kind = button.dataset.worldKind; draft = undefined; }
       else if (button.hasAttribute('data-world-new')) {
-        worldOverview = false;
         draft = {id:crypto.randomUUID(),name:kind === 'world' ? 'New world' : 'New prompt',kind,scope:'selected',contactIds:[],enabled:true,entries:[newEntry(kind === 'world' ? '时间段1' : 'New prompt')]};
         drafts.set(draft.id,{book:draft});
       } else if (button.dataset.worldId) {
-        worldOverview = false;
         if (draft?.id === button.dataset.worldId) draft = undefined;
         else open(button.dataset.worldId);
       }
@@ -132,6 +126,7 @@
       else return;
       if (draft) drafts.set(draft.id,{book:draft});
       render();
+      if (kind === 'world' && (button.dataset.worldId || button.dataset.worldKind || button.hasAttribute('data-world-new'))) root.querySelector('.contacts-scroll').scrollTop = 0;
       if (button.dataset.keyAdd) root.querySelector(`[name="${button.dataset.keyAdd}Draft"]`)?.focus();
     } catch (error) { status(error.message); }
   }
@@ -191,7 +186,7 @@
     } catch (error) { if (root === page) status(error.message); }
   }
   function mount(container) {
-    unmount(); root = container; kind = 'world'; draft = undefined; worldOverview = true; binding = new AbortController(); render();
+    unmount(); root = container; kind = 'world'; draft = undefined; binding = new AbortController(); render();
     initializeDefaults();
     for (const [name,handler] of [['click',click],['change',change],['submit',submit]]) root.addEventListener(name,handler,{signal:binding.signal});
     root.addEventListener('wuxiang-default',render,{signal:binding.signal});

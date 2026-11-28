@@ -54,7 +54,7 @@
       ${entry.issues?.length ? `<p class="worldbook-warning">Not sent yet: ${esc(entry.issues.join(', '))}.</p><label class="contacts-switch"><span>Use the displayed simple rules</span><input name="entrySimplify${suffix}" type="checkbox"></label>` : ''}`;
   }
   function worldPrompt(entry,index) {
-    return `<section class="worldbook-prompt" data-prompt-index="${index}"><header class="worldbook-prompt-heading">${field('Prompt name','entryTitle'+index,entry.title || '时间段'+(index+1),'maxlength="120" required')}${trigger(entry,index)}</header>${promptBody(entry,index)}</section>`;
+    return `<section class="worldbook-prompt" data-prompt-index="${index}"><header class="worldbook-prompt-heading">${field('Prompt name','entryTitle'+index,entry.title || '时间段'+(index+1),'maxlength="120" required')}${slide('entryEnabled'+index,entry.enabled !== false,'Enable prompt '+(index+1))}</header><div class="worldbook-prompt-trigger">${trigger(entry,index)}</div>${promptBody(entry,index)}</section>`;
   }
   function characterEditor(book) {
     if (book.entries.length !== 1) return '<p class="worldbook-warning">This older Character preset contains multiple prompts. Its data is kept unchanged. Export the library to keep all text; create separate Character presets to edit them individually.</p>';
@@ -69,7 +69,7 @@
     if (!book.legacy && book.kind === 'character') return characterEditor(book);
     if (book.legacy) return `<form class="worldbook-form"><div class="worldbook-editor-title"><h3>${esc(book.name)}</h3>${badges(book)}</div><p class="contacts-footnote">${source(book)} · ${book.scope === 'global' ? 'All companions that use the global prompt' : esc(book.users.join(', '))}</p><label class="contacts-field"><span>Prompt text</span><textarea class="worldbook-content" name="legacyText" rows="12" maxlength="20000">${esc(book.text)}</textarea></label><button class="worldbook-save" type="submit">Save changes</button></form>`;
     return `<form class="worldbook-form"><div class="worldbook-editor-title">${badges(book)}<small>${source(book)}${book.origin?.filename ? ` · ${esc(book.origin.filename)}` : ''}</small></div>
-      <div class="worldbook-title-heading">${field('World title','bookName',book.name,'maxlength="120" required')}${slide('bookEnabled',book.enabled,'Enable world')}</div>
+      ${field('World title','bookName',book.name,'maxlength="120" required')}
       ${recipients(book)}
       <section class="worldbook-prompts" aria-label="World prompts">${book.entries.map(worldPrompt).join('')}<button type="button" data-world-add-entry aria-label="Add prompt">${pencil()} Add prompt</button></section>
       <div class="worldbook-toolbar"><button class="worldbook-save" type="submit">Save changes</button></div></form>`;

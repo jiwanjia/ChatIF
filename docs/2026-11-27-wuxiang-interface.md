@@ -2,6 +2,12 @@
 
 ## Authorized scope
 
+### Latest correction — per-prompt enable and direct World editor
+
+- 月月明确取消World总开关，每条prompt各自启停；Always/Keyword是独立触发方式，不充当启停。World名字右不再有开关，prompt标题右放原生扁滑启停，触发选择另列在同一prompt框内，不加写prompt位置。保存World时总enabled固定true，避免已撤下的旧总禁用状态成为隐藏阻断；各entry.enabled独立捕获/保存，未编辑库不批量迁移，Character及分配/运行时规则不改。
+- 点击真实世界线一次直接进入该世界编辑，编辑页不再堆静态世界图；World分类按钮可回大图并保留草稿。点图空白不进入缩小无编辑中间态；去掉worldOverview中间状态，只有未选世界的大图和对应编辑。首次大图居中/慢转保持。
+- 文件仅worldbook-app/view/css及worldbook.test.cjs、README/本计划/DEVLOG/Memo。验证两prompt独立启停、Always/Keyword不互改、保存/刷新/失败草稿、runtime仅含启用条目、点线直接编辑/空白不跳/分类返回和草稿、390/320截图及无溢出。复用CLI单窗隔离origin，精确本地提交，无APK/依赖/安装/部署/删除。
+
 ### World entrance visual follow-up
 
 - 月月要求进入World时世界线图更大、水平/垂直居中、慢速顺时针旋转；点击后恢复当前紧凑图和编辑布局。不加另一个入口页面或额外按钮；仍使用当前真实世界线，同一世界点击开收保持。进入World/重新进App重置放大态，首次点图后本次保持紧凑，尊重reduced-motion。
@@ -71,6 +77,12 @@
 - 源码本地Git精确提交（IF无remote），README维护新模块/入口与兼容边界；DEVLOG短结果。Memo现有工具报unexpected keyword arguments，不能冒充读取或更新成功；不扩修Hub。
 
 ## Evidence
+
+### Per-prompt enable and direct editor verification
+
+- 去掉World总开关；标题右启停现在逐entry捕获，与触发方式分开。World保存时enabled归true，避免撤掉的旧总开关隐藏阻断；其余库未批量改写。去掉worldOverview中间状态，World只渲染大图或编辑页之一，点线后滚动到编辑顶部；World分类回大图，草稿保留。
+- 17项Node通过；隔离origin直接列表回归扩展为27项通过，含两prompt独立启停、实际runtime过滤、保存/刷新、失败输入、草稿返回、390/320边界、Character回归及0页面异常。补充真实mouse点击线上非交点直接编辑、导航不写库通过；已看320逐条开关及编辑顶部截图。测试标签初次导航虚拟域名未设route时连接关闭，随后同标签mock本地资源正常完成，无额外浏览器/服务。
+- README/Memo/DEVLOG同步，精确本地提交；真实预览刷新，无APK/依赖/安装/部署变化。HOME地图/架构/职责无新增稳定导航事实。
 
 ### World entrance and sliders verification · November 28
 

@@ -252,9 +252,10 @@ test('collapsed worlds and reusable Character cards expose only the two trigger 
     assert.match(multiple,new RegExp('name="entryKeys'+index+'"'));
     assert.equal((multiple.match(new RegExp('name="entryMode'+index+'"','g')) || []).length,1);
     assert.match(multiple,new RegExp('role="switch" name="entryMode'+index+'"'));
+    assert.match(multiple,new RegExp('role="switch" name="entryEnabled'+index+'"'));
   }
   assert.doesNotMatch(multiple,/Book enabled|Book options|No reply prepared this session/);
-  assert.match(multiple,/role="switch" name="bookEnabled"/);
+  assert.doesNotMatch(multiple,/name="bookEnabled"/);
   assert.equal(w.IFContactsStore.get(profile.id).prompt,'Original private prompt');
 });
 
