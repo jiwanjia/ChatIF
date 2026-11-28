@@ -21,6 +21,22 @@
     return value;
   }
   function save(id, value) { localStorage.setItem(key(id), JSON.stringify(value)); }
+  function formattedSentences(line, parts) {
+    const spans = [...line.matchAll(/\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*/g)]
+      .map(match => ({start:match.index, end:match.index + match[0].length, text:match[0]}));
+    const boundaries = new Set([0, line.length]);
+    for (const span of spans) {
+      if (/[。！？.!?][”’」』"]*(?:\*\*|\*|`)$/.test(span.text)) boundaries.add(span.end);
+    }
+    for (const part of parts) {
+      const end = part.index + part.segment.length;
+      const span = spans.find(span => end > span.start && end < span.end);
+      if (!span) boundaries.add(end);
+      // Interior boundaries are skipped so format markers cannot become separate bubbles.
+    }
+    const offsets = [...boundaries].sort((a,b) => a-b);
+    return offsets.slice(1).map((end,index) => line.slice(offsets[index],end));
+  }
   function sentences(text) {
     const segmenter = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'sentence'}) : null;
     return String(text).split('\n').flatMap(line => {
@@ -28,9 +44,10 @@
       const masked = line.replace(/\([^()\n]{0,80}\)|（[^（）\n]{0,80}）|\[[^\[\]\n]{0,80}\]|[。｡．.][_ωДдoO^﹏-]{1,5}[。｡．.]/gu,
         face => face.replace(/[。｡．.!?！？]/g, 'x'))
         .replace(/^(\s*\d{1,9})[.．)](?=\s*\S)/u, '$1x');
-      if (segmenter) return [...segmenter.segment(masked)].map(part => line.slice(part.index, part.index + part.segment.length));
-      const parts = masked.matchAll(/[^。！？!?]+[。！？!?]+[”’」』"]*|[^。！？!?]+$|[。！？!?]+/g);
-      return [...parts].map(part => line.slice(part.index, part.index + part[0].length));
+      const parts = segmenter ? [...segmenter.segment(masked)]
+        : [...masked.matchAll(/[^。！？!?]+[。！？!?]+[”’」』"]*|[^。！？!?]+$|[。！？!?]+/g)]
+          .map(part => ({index:part.index,segment:part[0]}));
+      return formattedSentences(line, parts);
     }).filter(part => part.trim());
   }
   function apply(root, id) {

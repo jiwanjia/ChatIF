@@ -86,6 +86,24 @@ test('chatty keeps numbered list markers attached to their content', () => {
   assert.equal(w.IFChatAppearance.sentences(source).join(''),source.replace('\n',''));
 });
 
+test('chatty keeps closing Markdown with the formatted text, including the reported screenshot', () => {
+  const {window:w,context} = fixture();
+  const reported='所以简单说：**我知道我们在这段关系里的角色，但看不到也不该展示完整后台 prompt。**';
+  for (const fallback of [false,true]) {
+    if (fallback) vm.runInContext('Intl = {}',context);
+    const parts=w.IFChatAppearance.sentences(reported);
+    assert.equal(parts.length,1);
+    assert.equal(parts[0],reported);
+    for (const source of ['**第一句。第二句。**下一句。','*第一句。第二句。*下一句。','`first. second.`下一句。']) {
+      const chunks=w.IFChatAppearance.sentences(source);
+      assert.equal(chunks.length,2,source);
+      assert.equal(chunks[1],'下一句。');
+      assert.equal(chunks.join(''),source);
+    }
+    assert.equal(w.IFChatAppearance.sentences('1. **抱抱(。ω。)。**下一句。').length,2);
+  }
+});
+
 test('group order persists a permutation, rejects membership edits and refuses active replies', () => {
   const {window:w,values} = fixture();
   const a = w.IFContactsStore.save({name:'A'});
