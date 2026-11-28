@@ -26,7 +26,8 @@
     return String(text).split('\n').flatMap(line => {
       // Equal-length masking preserves original offsets, including emoji and full-width characters.
       const masked = line.replace(/\([^()\n]{0,80}\)|（[^（）\n]{0,80}）|\[[^\[\]\n]{0,80}\]|[。｡．.][_ωДдoO^﹏-]{1,5}[。｡．.]/gu,
-        face => face.replace(/[。｡．.!?！？]/g, 'x'));
+        face => face.replace(/[。｡．.!?！？]/g, 'x'))
+        .replace(/^(\s*\d{1,9})[.．)](?=\s*\S)/u, '$1x');
       if (segmenter) return [...segmenter.segment(masked)].map(part => line.slice(part.index, part.index + part.segment.length));
       const parts = masked.matchAll(/[^。！？!?]+[。！？!?]+[”’」』"]*|[^。！？!?]+$|[。！？!?]+/g);
       return [...parts].map(part => line.slice(part.index, part.index + part[0].length));

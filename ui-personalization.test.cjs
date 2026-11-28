@@ -70,6 +70,22 @@ test('chatty fallback also protects faces and retains every original character',
   assert.ok(parts[0].includes('(。・ω・。)ﾉ'));
 });
 
+test('chatty keeps numbered list markers attached to their content', () => {
+  const {window:w,context} = fixture();
+  for (const prefix of ['1. ', '12. ', '  123. ', '1)', '2．', '1.']) {
+    const source = `${prefix}先抱抱(。ω。)。再说一句。`;
+    const parts = w.IFChatAppearance.sentences(source);
+    assert.equal(parts.length,2,prefix);
+    assert.equal(parts[0],`${prefix}先抱抱(。ω。)。`);
+    assert.equal(parts.join(''),source);
+  }
+  assert.equal(w.IFChatAppearance.sentences('1. First item. Another sentence.').length,2);
+  const source = '1. 第一项。\n2. 第二项。';
+  assert.equal(w.IFChatAppearance.sentences(source).length,2);
+  vm.runInContext('Intl = {}',context);
+  assert.equal(w.IFChatAppearance.sentences(source).join(''),source.replace('\n',''));
+});
+
 test('group order persists a permutation, rejects membership edits and refuses active replies', () => {
   const {window:w,values} = fixture();
   const a = w.IFContactsStore.save({name:'A'});
