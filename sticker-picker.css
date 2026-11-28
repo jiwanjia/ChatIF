@@ -1,5 +1,5 @@
 .chat-thread { position:relative; }
-.if-sticker-toggle { align-self:center; flex-shrink:0; width:32px; height:38px; border-radius:12px; font-size:20px; color:rgb(var(--if-ink-rgb,75 96 76)/1); background:#fffaf1b3; }
+.if-sticker-toggle { align-self:center; flex-shrink:0; width:42px; height:42px; border-radius:15px; font-size:20px; color:rgb(var(--if-ink-rgb,75 96 76)/1); background:#fffaf1b3; }
 .if-sticker-toggle:disabled { opacity:.4; }
 .if-sticker-panel { position:absolute; z-index:5; inset:auto 7px 77px; max-height:65%; overflow:auto; padding:13px; border:1px solid #fffdf2; border-radius:18px; background:rgb(var(--if-panel-rgb,238 241 230)/1); box-shadow:0 6px 28px #354e3326; font-size:11px; color:rgb(var(--if-ink-rgb,75 96 76)/1); }
 .if-sticker-panel header,.if-sticker-panel form[data-sticker-search],.if-sticker-grid article>div { display:flex; gap:6px; align-items:center; }

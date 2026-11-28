@@ -1,11 +1,17 @@
 /* Conversation surfaces stay readable with shared glass and detail photos. */
 .phone-home .chat-thread { --chat-surface:rgb(var(--chat-day-rgb,239 243 237)); --chat-surface-ink:rgb(var(--if-theme-ink-rgb,52 79 66)); }
+.phone-home .chat-thread { position:relative; }
 [data-time=night] .phone-home .chat-thread { --chat-surface:rgb(var(--chat-night-rgb,35 44 35)); --chat-surface-ink:rgb(var(--chat-night-ink-rgb,225 234 225)); }
 .little-room .phone-home .chat-thread :is(.chat-thread-header,.chat-composer,.chat-compose-status,.chat-quote-draft,.chat-file-draft,.if-sticker-draft,.attachment-choices) { background:var(--chat-surface)!important; color:var(--chat-surface-ink)!important; text-shadow:none; }
-.phone-home .chat-thread .chat-composer { gap:3px; padding:6px 10px 0; }
-.phone-home .chat-thread .chat-compose-status { padding:3px 10px 2px; min-height:14px; }
+.phone-home .chat-thread .chat-composer { align-items:center; gap:5px; padding:6px 10px 0; }
+.phone-home .chat-thread .chat-compose-status { padding:3px 10px 2px; min-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:8px; }
 .phone-home .chat-thread .chat-compose-status :is(button,.chat-status-text) { color:inherit; }
-.phone-home .chat-thread .chat-input-wrap { padding-inline:10px; }
+.phone-home .chat-thread .chat-input-wrap { min-height:42px; padding:9px 11px; border-radius:15px; align-items:center; }
+.phone-home .chat-thread .chat-send { flex:0 0 42px; width:42px; height:42px; border-radius:15px; }
+.phone-home .chat-thread .chat-send[hidden] { display:none; }
+.little-room .phone-home .chat-thread .chat-composer > button { background:rgb(var(--if-accent-rgb,126 153 118) / .28)!important; border:0!important; box-shadow:none!important; }
+.phone-home .chat-thread .chat-request-action svg { width:20px; height:20px; }
+.phone-home .chat-thread [data-chat-stop] span { font-size:12px; }
 .phone-home .chat-thread .chat-message-input { color:var(--chat-surface-ink); }
 .phone-home .chat-thread .chat-thread-header :is(h2,button) { color:var(--chat-surface-ink)!important; }
 [data-time=night] .phone-home .chat-input-wrap { background:#ffffff12!important; border-color:#ffffff30; }
@@ -32,8 +38,8 @@
 .contacts-preset-preview { padding:4px 0 12px; font-size:11px; }
 .contacts-preset-preview :is(strong,small) { display:block; margin-top:8px; }
 .contacts-preset-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; font:inherit; padding:8px; background:#8080800c; }
-.chat-component-preview iframe { display:block; width:100%; height:420px; border:1px solid #8b9b8b66; border-radius:12px; background:#fff; }
-.files-preview .chat-component-preview { width:100%; }
+.chat-component-preview iframe { display:block; width:100%; height:min(52vh,420px); border:1px solid #8b9b8b66; border-radius:12px; background:#fff; }
+.file-preview-card .chat-component-preview { width:100%; }
 .voice-row { display:grid; grid-template-columns:minmax(0,1fr) 20px; align-items:start; gap:5px; }
 .chat-voice-note { max-width:100%; min-width:0; }
 .phone-home .chat-voice-note .chat-voice-bar { grid-column:1; grid-row:1; display:flex; align-items:center; gap:8px; width:190px; max-width:100%; padding:6px 0; background:none; color:inherit; }

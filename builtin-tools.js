@@ -41,7 +41,7 @@
       message_index: property('integer', {minimum: 0, description: 'For read: zero-based index returned by search.'}),
       offset: property('integer', {minimum: 0, description: 'search: match index; read: character index. Default: 0; continue with next_offset.'}),
     }, ['action']),
-    component: tool('create_component', 'Create a self-contained HTML/CSS/JS component or small interactive widget. Saves an HTML file in Files and attaches a preview. No host storage, native tools, network dependencies or separate app installation. Use inline scripts/styles.', {
+    component: tool('create_component', 'When the user asks you to make interactive HTML, a widget, cart, game or similar UI, call this tool before explaining. It saves one HTML file in Files and attaches an interactive preview. Put the complete self-contained HTML/CSS/JS in html, with inline scripts/styles and no network or host dependencies. After success, reply with only one short sentence; do not repeat the source or write a long tutorial.', {
       name: property('string', {minLength:1, maxLength:120}),
       html: property('string', {minLength:1, maxLength:7000}),
     }, ['name','html']),

@@ -61,9 +61,10 @@
         if (limit > 0 && window.IFSessionMemory.estimate(history) + window.IFSessionMemory.estimate(prompt) + window.IFSessionMemory.estimate(toolTurn.tools) + 2048 >= limit) throw Error('The shared group context exceeds this companion’s configured window. Lower the summary threshold or choose a larger-window model.');
         const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn, currentMessageId,
           onUpdate: update => onUpdate?.({...update, author: member.name})});
-        if (signal.aborted) break;
+        if (signal.aborted && !result.incomplete) break;
         if (result.silent) { quiet.push(member.name); onSaved?.(); continue; }
-        await window.IFChatTools.saveReply(group.id, member, result, {author: member.name, authorId: id}, signal);
+        await window.IFChatTools.saveReply(group.id, member, result, {author: member.name, authorId: id}, result.incomplete ? undefined : signal);
+        if (result.warning) errors.push(`${member.name}: ${result.warning}`);
         onSaved?.();
       } catch (error) {
         if (signal.aborted) break;

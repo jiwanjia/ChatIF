@@ -8,21 +8,36 @@
 .files-source-select { padding:8px 0; border:0; background:none; color:inherit; font:13px Georgia,serif; }
 .files-source-orbit[hidden] { display:none; }
 .source-all { font:10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:.4px; }
-.files-controls input, .files-controls select, .files-preview input, .files-preview textarea { min-width: 0; width: 100%; padding: 11px; border: 1px solid #acbca980; border-radius: 12px; background: #fffc; color: inherit; font: inherit; font-size: 12px; box-sizing: border-box; }
+.files-controls input, .files-controls select { min-width: 0; width: 100%; padding: 11px; border: 1px solid #acbca980; border-radius: 12px; background: #fffc; color: inherit; font: inherit; font-size: 12px; box-sizing: border-box; }
 .files-list { display: grid; gap: 8px; margin-top: 14px; }
-.files-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 10px; border: 0; border-radius: 14px; background: #ffffff70; color: inherit; }
-.files-row > span:nth-child(2) { min-width: 0; flex: 1; }
+.files-row { display: grid; grid-template-columns: 38px minmax(0,1fr) 18px; width: 100%; padding: 12px 10px; border-radius: 14px; background: #ffffff70; color: inherit; }
+.files-row-open { display:grid; grid-template-columns:38px minmax(0,1fr) 18px; grid-column:1/-1; align-items:center; width:100%; padding:0; border:0; color:inherit; background:none; text-align:left; }
 .files-row strong, .files-row small { display: block; overflow-wrap: anywhere; }
 .files-row strong { font-size: 13px; font-weight: 500; }
-.files-row small { margin-top: 5px; font-size: 10px; line-height: 1.5; opacity: .7; }
+.files-open-arrow { text-align:right; }
+.files-description { grid-column:2/4; height:36px; padding:3px 0 0; border:0; background:none; color:inherit; text-align:left; font:11px/1.5 system-ui,sans-serif; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.files-description[data-empty=true] { opacity:.48; font-style:italic; }
+.files-row-meta { grid-column:2/4; margin-top:5px; font-size:10px; line-height:1.5; opacity:.7; }
+.files-description-editor { grid-column:2/4; display:grid; gap:5px; }
+.files-description-editor textarea { width:100%; min-height:3em; resize:none; padding:7px; border:1px solid #acbca980; border-radius:9px; background:#fffc; color:inherit; font:11px/1.5 system-ui,sans-serif; }
+.files-description-editor div { display:flex; gap:6px; }
+.files-description-editor button { padding:5px 8px; border:0; border-radius:8px; background:#fff9; color:inherit; font-size:10px; }
+.files-description-editor small { color:#9a5f5f; }
 .files-kind { color: #4385b6; font-size: 28px; }
-.files-preview { position: absolute; inset: 0; min-height: 100%; background: rgb(var(--if-panel-rgb,229 236 223)); z-index: 2; padding-bottom: 24px; }
-.files-preview[hidden] { display: none; }
-.files-preview img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 16px; }
-.files-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff8; padding: 16px; font-size: 12px; line-height: 1.8; border-radius: 16px; }
-.files-preview p, .files-preview summary { font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
-.files-preview label { display: grid; gap: 8px; margin: 14px 0; font-size: 11px; }
-.files-preview button, .attachment-panel button { padding: 10px 13px; background: #fff9; border: 0; border-radius: 12px; color: #435b4c; }
+.file-preview-modal { position:absolute; inset:0; z-index:12; display:grid; align-items:end; padding:14px; background:#18201b66; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+.file-preview-card { max-height:calc(100% - 12px); overflow:auto; padding:14px; border-radius:22px 22px 16px 16px; background:rgb(var(--if-panel-rgb,229 236 223)); color:rgb(var(--if-theme-ink-rgb,52 79 66)); box-shadow:0 16px 40px #1720194d; }
+.file-preview-card > header { display:flex; gap:10px; align-items:center; position:sticky; top:-14px; z-index:2; padding:10px 0; background:rgb(var(--if-panel-rgb,229 236 223)); }
+.file-preview-card > header button { flex:0 0 38px; width:38px; height:38px; padding:0; border:0; border-radius:13px; background:#fff9; color:inherit; font-size:27px; }
+.file-preview-card h3 { margin:1px 0 0; font:18px/1.2 Georgia,serif; overflow-wrap:anywhere; }
+.file-preview-card header small { font-size:8px; letter-spacing:1.2px; opacity:.55; }
+.file-preview-content img { width:100%; max-height:300px; object-fit:contain; border-radius:16px; }
+.file-preview-content pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#fff8; padding:16px; font-size:12px; line-height:1.8; border-radius:16px; }
+.file-preview-content audio { display:block; width:100%; margin-block:18px; }
+.file-preview-card p, .file-preview-card summary { font-size:11px; line-height:1.7; overflow-wrap:anywhere; }
+.file-preview-card label { display:grid; gap:8px; margin:14px 0; font-size:11px; }
+.file-preview-card input, .file-preview-card textarea { min-width:0; width:100%; padding:11px; border:1px solid #acbca980; border-radius:12px; background:#fffc; color:inherit; font:inherit; font-size:12px; box-sizing:border-box; }
+.file-preview-card form > button, .file-preview-card > button { padding:10px 13px; background:#fff9; border:0; border-radius:12px; color:inherit; }
+.file-preview-status { min-height:1.7em; }
 .attachment-panel { position: absolute; inset: 48px 0 0; background: rgb(var(--if-panel-rgb,229 236 223)); z-index: 6; border-radius: 18px; padding: 14px; overflow: auto; }
 .attachment-panel > header { display: flex; justify-content: space-between; align-items: center; }
 .attachment-panel h3 { font: 24px Georgia,serif; }
@@ -34,6 +49,6 @@
 .voice-panel p { font-size: 12px; line-height: 1.8; }
 .voice-panel label { display: grid; gap: 10px; font-size: 12px; }
 .voice-panel select { padding: 12px; background: #fffa; border: 0; border-radius: 12px; color: inherit; }
-.voice-panel audio, .files-preview audio { display: block; width: 100%; margin-block: 18px; }
+.voice-panel audio { display: block; width: 100%; margin-block: 18px; }
 .voice-panel [hidden], .chat-voice-play[hidden] { display: none; }
 .chat-voice-play { border: 0; background: transparent; color: #6c8072; font-size: 10px; padding: 5px 12px 12px; }

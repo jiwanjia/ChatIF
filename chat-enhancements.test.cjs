@@ -74,6 +74,7 @@ test('HTML creation uses one saved file with source and does not attach failed o
   const document = w.IFChatComponents.documentHtml(args.html);
   assert.match(document,/connect-src 'none'/);
   assert.doesNotMatch(document,/IFWuxiang|IFAndroid/);
+  assert.match(w.IFBuiltinTools.definitions.component.function.description,/call this tool before explaining/i);
 });
 
 test('rich text formats tables and emphasis but cannot execute user HTML or break out of code', () => {

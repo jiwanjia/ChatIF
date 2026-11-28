@@ -6,6 +6,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     back: '<path d="m15 5-7 7 7 7"/>',
     send: '<path d="m4 12 16-8-6 16-3-6-7-2zM11 14l9-10"/>',
+    retry: '<path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/>',
     heart: '<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 5 4 10 8 14 4-4 12-9 8-14z"/>',
     clothing: '<path d="M8 5 3 8l2 4 2-1v9h10v-9l2 1 2-4-5-3c0 4-8 4-8 0z"/>',
     note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>'
@@ -80,8 +81,8 @@
       ${selected.length ? `<div class="if-sticker-draft">${selected.map(window.IFStickerPicker.image).join('')}<button type="button" data-sticker-clear>Clear sticker</button></div>` : ''}
       ${files.length ? `<div class="chat-file-draft">${files.map(file => `<button type="button" data-remove-file="${file.id}">${escapeText(file.name)} ×</button>`).join('')}</div>` : ''}
       ${saved.length ? `<div class="chat-file-draft">${saved.map(item => `<button type="button" data-remove-saved="${escapeText(item.id)}">♡ ${escapeText(item.title.slice(0, 40))} ×</button>`).join('')}</div>` : ''}
-      <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-attachments aria-label="Add files or saved moments">＋</button><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom || contact.savedGroup ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length || files.length || saved.length ? '' : 'disabled'}>${icon('send')}</button></form>
-      <div class="chat-compose-status"><span class="chat-status-text" role="status">${contact.savedGroup ? 'Each companion replies once, in member order.' : contact.custom ? 'Messages go directly to your configured API.' : 'Preview only · no message will be sent.'}</span>${contact.custom || contact.savedGroup ? '<button type="button" data-chat-stop hidden>Stop</button><button type="button" data-chat-retry hidden>Retry</button>' : ''}</div>
+      <form class="chat-composer"><button class="if-sticker-toggle" type="button" data-open-attachments aria-label="Add files or saved moments">＋</button><button class="if-sticker-toggle" type="button" data-open-stickers aria-label="Stickers">☺</button><label class="chat-input-wrap"><span class="visually-hidden">Message</span><textarea class="chat-message-input" rows="1" maxlength="4000" placeholder="Write a little something…">${escapeText(draft)}</textarea></label><button class="chat-send" type="submit" aria-label="${contact.custom || contact.savedGroup ? 'Send message' : 'Send preview'}" ${draft.trim() || selected.length || files.length || saved.length ? '' : 'disabled'}>${icon('send')}</button>${contact.custom || contact.savedGroup ? `<button class="chat-send chat-request-action" type="button" data-chat-stop hidden aria-label="Stop reply"><span aria-hidden="true">■</span></button><button class="chat-send chat-request-action" type="button" data-chat-retry hidden aria-label="Retry reply">${icon('retry')}</button>` : ''}</form>
+      <div class="chat-compose-status"><span class="chat-status-text" role="status">${contact.savedGroup ? 'Each companion replies once, in member order.' : contact.custom ? 'Messages go directly to your configured API.' : 'Preview only · no message will be sent.'}</span></div>
     </section>`;
   }
 

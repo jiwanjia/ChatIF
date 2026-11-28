@@ -90,21 +90,23 @@
     const requestKey = options.key ?? keys.get(profile.id) ?? '';
     const turn = options.toolTurn;
     const imageInput = await window.IFChatImages?.prepare(history, options.currentMessageId);
-    const request = requestFor(profile, history, prompt, requestKey, options.maxTokens ?? 2048, imageInput);
+    const componentEnabled = turn?.tools.some(tool => tool.function?.name === 'create_component');
+    const request = requestFor(profile, history, prompt, requestKey, options.maxTokens ?? (componentEnabled ? 6144 : 2048), imageInput);
     const controller = new AbortController();
     let timedOut = false;
     const cancel = () => controller.abort();
     if (options.signal?.aborted) cancel();
     options.signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
+    const parts = [];
+    const thoughts = [];
+    const usage = [];
+    let partialText = '';
     try {
       window.IFChatImages?.apply(request, profile.provider, imageInput);
       if (options.onUpdate) window.IFChatStream.configure(request, profile.provider);
       turn?.setSignal?.(controller.signal);
       if (turn?.tools.length) window.IFChatToolProtocol.configure(request.body, profile.provider, turn.tools);
-      const parts = [];
-      const thoughts = [];
-      const usage = [];
       let imageFallback = false;
       for (let round = 0; round < 5; round++) {
         if (controller.signal.aborted) throw Error('Stopped.');
@@ -132,6 +134,7 @@
         let data;
         data = window.IFChatStream ? await window.IFChatStream.read(response, profile.provider, update => {
           guardText(update.text);
+          partialText = update.text;
           options.onUpdate?.({text: [...parts, update.text].filter(Boolean).join('\n\n'),
             thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n')});
         }, controller.signal) : await response.json();
@@ -147,6 +150,10 @@
           reply = {text: '', truncated: false};
         }
         if (reply.text) parts.push(guardText(reply.text));
+        partialText = '';
+        if (reply.truncated && calls.some(call => !call.args)) {
+          throw Error('HTML generation reached the output limit before the file was complete. Ask for a smaller component or a more concise version.');
+        }
         const thinking = window.IFChatStream?.texts(profile.provider, data).thinking;
         if (thinking) thoughts.push(thinking);
         if (!calls.length) return {...reply, text: parts.join('\n\n'), thinking: thoughts.join('\n\n'), usage: window.IFChatStream?.sumUsage(usage) || null,
@@ -163,6 +170,12 @@
         window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);
       }
     } catch (error) {
+      if (turn?.files?.some(file => file.type === 'text/html')) {
+        return {text: [...parts, partialText].filter(Boolean).join('\n\n'), thinking: thoughts.join('\n\n'), usage: window.IFChatStream?.sumUsage(usage) || null,
+          stickers:turn.stickers.slice(), files:turn.files.slice(), trace:turn.trace.slice(), incomplete:true,
+          warning: timedOut ? 'The component was saved, but the follow-up reply timed out.' : controller.signal.aborted
+            ? 'The component was saved before the reply stopped.' : `The component was saved, but the follow-up reply ended early. ${error.message}`};
+      }
       if (controller.signal.aborted) throw Error(timedOut ? 'The request timed out. You can retry.' : 'Stopped. You can retry when ready.');
       if (error instanceof TypeError) throw Error('Could not reach the API. Check the network and whether the provider permits direct browser requests (CORS).');
       throw error;

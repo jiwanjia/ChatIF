@@ -16,10 +16,9 @@
     turn.files.push(window.IFFileStore.snapshot(file));
     return {state:'component_saved', file_id:file.id, name:file.name, message:'Saved in Files and attached for preview.'};
   }
-  function mount(container, html) {
+  function mount(container, html, onClose) {
     const source = documentHtml(html);
     if (window.IFAndroidWuxiang?.openComponent) {
-      // Reuse the existing isolated native WebView, but expose no Wuxiang dispatcher.
       const session = crypto.randomUUID();
       const bridge = window.IFWorldbookInterface;
       const previous = {nativeRequest:bridge.nativeRequest, nativeClosed:bridge.nativeClosed, nativeExport:bridge.nativeExport};
@@ -31,12 +30,16 @@
         window.IFAndroidWuxiang.close(session);
         Object.assign(bridge, previous);
       };
-      bridge.nativeRequest = (key) => { if (key !== session) return; };
-      bridge.nativeExport = (key) => { if (key !== session) return; };
-      bridge.nativeClosed = key => { if (key === session) close(); };
+      bridge.nativeRequest = () => {};
+      bridge.nativeExport = () => {};
+      bridge.nativeClosed = key => {
+        if (key !== session) return;
+        close();
+        onClose?.();
+      };
       const observer = new MutationObserver(() => { if (!container.isConnected) close(); });
       observer.observe(document.body, {childList:true, subtree:true});
-      container.textContent = 'Preview opened in the isolated view.';
+      container.textContent = 'Preview is open.';
       window.IFAndroidWuxiang.openComponent(session, source);
       return;
     }

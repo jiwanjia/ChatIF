@@ -140,6 +140,25 @@ test('streaming tool loop executes complete calls and accumulates body/thinking 
   assert.equal(updates.at(-1).text, 'Final reply');
 });
 
+test('completed HTML attachment survives a failed follow-up and receives a component-sized output budget', async () => {
+  const bodies = [];
+  const file = {id: 'b'.repeat(32), name: 'Cart.html', type: 'text/html', size: 1200};
+  const w = fixture(async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    if (bodies.length === 1) return Response.json({choices: [{message: {tool_calls: [{
+      id: 'cart', type: 'function', function: {name: 'create_component', arguments: '{"name":"Cart","html":"<button>Buy</button>"}'}
+    }]}, finish_reason: 'tool_calls'}]});
+    return new Response('provider failed after tool success', {status: 500});
+  });
+  const turn = {tools: [{type: 'function', function: {name: 'create_component'}}], stickers: [], files: [], trace: [],
+    execute: async () => { turn.files.push(file); turn.trace.push('create_component: done'); return {ok: true}; }};
+  const result = await w.IFChatAPI.send(profile('compatible'), [{from: 'me', text: 'Make a cart'}], '', {toolTurn: turn});
+  assert.equal(bodies[0].max_tokens, 6144);
+  assert.equal(result.incomplete, true);
+  assert.equal(result.files[0].name, 'Cart.html');
+  assert.match(result.warning, /component was saved/i);
+});
+
 test('thinking persists in portable messages and stays out of automatic context', () => {
   const w = fixture();
   const contact = w.IFContactsStore.save({name: 'Friend'});

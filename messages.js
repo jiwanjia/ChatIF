@@ -203,12 +203,15 @@
     const history = store.thread(contact.id);
     const roundComplete = contact.savedGroup && contact.lastRoundMessageCount === history.length;
     const retry = !waiting && (contact.savedGroup ? history.length > 0 && !roundComplete : history.at(-1)?.from === 'me');
+    const hasDraft = Boolean(draftFor(contact).trim() || selectedStickers.get(contact.id)?.length || selectedFiles.get(contact.id)?.length || selectedSaved.get(contact.id)?.length);
     root.querySelector('.chat-message-input').disabled = waiting;
-    root.querySelector('.chat-send').disabled = waiting || (!draftFor(contact).trim() && !selectedStickers.get(contact.id)?.length && !selectedFiles.get(contact.id)?.length && !selectedSaved.get(contact.id)?.length);
+    const send = root.querySelector('.chat-send[type=submit]');
+    send.hidden = waiting || (retry && !hasDraft);
+    send.disabled = waiting || !hasDraft;
     root.querySelector('[data-open-attachments]').disabled = waiting;
     root.querySelector('[data-open-stickers]').disabled = waiting;
     root.querySelector('[data-chat-stop]').hidden = !waiting;
-    root.querySelector('[data-chat-retry]').hidden = !retry;
+    root.querySelector('[data-chat-retry]').hidden = waiting || !retry || hasDraft;
     const remember = root.querySelector('[data-remember]');
     if (remember) remember.disabled = waiting || !history.length;
     root.querySelector('.chat-status-text').textContent = store.notice() || (waiting ? outcomes.get(contact.id)?.text || 'Waiting for a reply…' : outcomes.get(contact.id)?.text || (retry ? (contact.savedGroup ? 'Group round unfinished. Retry starts a new pass.' : 'Your last message has no reply yet. Retry when ready.') : contact.savedGroup ? (roundComplete ? 'Group round complete.' : 'Companions may reply or stay quiet.') : 'Messages go directly to your configured API.'));
@@ -298,9 +301,10 @@
           if (controller.signal.aborted) return;
           window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, {...update, author:contact.name});
         }});
-      if (controller.signal.aborted) throw Error('Stopped.');
-      await window.IFChatTools.saveReply(contact.id, contact, reply, {}, controller.signal);
-      outcomes.set(contact.id, { text: [context.warning, reply.trace?.join(' · '), reply.truncated ? 'Reply saved · output limit reached.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
+      if (controller.messageDeleted || (controller.signal.aborted && !reply.incomplete)) throw Error('Stopped.');
+      await window.IFChatTools.saveReply(contact.id, contact, reply, {}, reply.incomplete ? undefined : controller.signal);
+      outcomes.set(contact.id, { text: [context.warning, reply.trace?.join(' · '), reply.warning,
+        reply.truncated ? 'Reply saved · output limit reached.' : reply.incomplete ? 'Completed attachments are visible below.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
     } catch (error) { if (!controller.messageDeleted) outcomes.set(contact.id, { failed: true, text: error.message }); }
     finally {
       window.IFChatResponseView.clear(root && activeContact === contact.id ? root : null, contact.id);
@@ -320,7 +324,9 @@
     input.addEventListener('input', () => {
       drafts[activeContact] = input.value;
       if (store.get(activeContact) || store.getGroup(activeContact)) store.saveDraft(activeContact, input.value);
-      send.disabled = !input.value.trim() && !selectedStickers.get(activeContact)?.length && !selectedFiles.get(activeContact)?.length && !selectedSaved.get(activeContact)?.length;
+      const contact = store.get(activeContact) || store.getGroup(activeContact);
+      if (contact) updateRequestState(contact);
+      else send.disabled = !input.value.trim() && !selectedStickers.get(activeContact)?.length && !selectedFiles.get(activeContact)?.length && !selectedSaved.get(activeContact)?.length;
       resizeInput();
     });
     input.addEventListener('keydown', event => {
@@ -429,12 +435,7 @@
       render(); return;
     }
     if (button.dataset.viewFile) {
-      const overlay = document.createElement('section');
-      overlay.className = 'attachment-panel';
-      overlay.innerHTML = '<button type="button" data-file-view-close>Close preview</button><div></div>';
-      root.querySelector('.chat-thread').append(overlay);
-      window.IFFiles.mount(overlay.querySelector('div'), button.dataset.viewFile);
-      overlay.querySelector('button').onclick = () => { window.IFFiles.unmount(); overlay.remove(); };
+      window.IFFilePreview.open(root.querySelector('.chat-thread'), button.dataset.viewFile);
       return;
     }
     if (button.hasAttribute('data-open-attachments')) {

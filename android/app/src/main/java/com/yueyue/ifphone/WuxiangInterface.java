@@ -3,6 +3,7 @@ package com.yueyue.ifphone;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -71,7 +72,7 @@ final class WuxiangInterface {
             page.getSettings().setBlockNetworkLoads(true);
             page.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
             page.getSettings().setSupportMultipleWindows(false);
-            page.addJavascriptInterface(new PageBridge(key), "IFWuxiangPage");
+            if (!component) page.addJavascriptInterface(new PageBridge(key), "IFWuxiangPage");
             page.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                     return true;
@@ -86,7 +87,9 @@ final class WuxiangInterface {
                 }
                 @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                         FileChooserParams params) {
-                    return files.choose(callback, params);
+                    if (!component) return files.choose(callback, params);
+                    callback.onReceiveValue(null);
+                    return true;
                 }
             });
             layout.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -97,7 +100,21 @@ final class WuxiangInterface {
                 if (notify) callback("nativeClosed", key);
             });
             dialog.show();
-            dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            if (component) {
+                float density = activity.getResources().getDisplayMetrics().density;
+                GradientDrawable background = new GradientDrawable();
+                background.setColor(0xfff6f6ef);
+                background.setCornerRadius(22 * density);
+                layout.setBackground(background);
+                layout.setClipToOutline(true);
+                dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+                dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                dialog.getWindow().setDimAmount(0.45f);
+                dialog.getWindow().setLayout((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.84f));
+            } else {
+                dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            }
             page.loadDataWithBaseURL("https://wuxiang-interface.invalid/", html, "text/html", "UTF-8", null);
         });
     }

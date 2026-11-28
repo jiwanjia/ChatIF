@@ -10,8 +10,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
   .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
   .contacts-file-action,.conversation-import-target select,.notes-search,.notes-entry textarea,
-  .files-row,.files-preview,.files-controls input,.files-controls select,.files-import,
-  .files-preview pre,.files-preview input,.files-preview textarea,
+  .files-row,.file-preview-card,.files-controls input,.files-controls select,.files-import,
+  .file-preview-card pre,.file-preview-card input,.file-preview-card textarea,
   .tools-card,.mcp-server,.tools-mcp,.tools-shell button,.timer-modes,.timer-face > div,.timer-plans,
   .timer-modes button,.timer-actions button,.timer-task-list button,.timer-task-add input,.timer-task-add button,.timer-settings input,
   .our-profile,.profile-name-field input,.profile-actions button,
@@ -63,8 +63,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   .chat-send,.chat-compose-status button,.if-sticker-toggle,.contacts-icon-button,.contacts-primary,
   .contacts-field input,.contacts-field textarea,.contacts-field select,.contacts-secondary,
   .contacts-file-action,.conversation-import-target select,.notes-search,.notes-entry textarea,
-  .files-row,.files-preview,.files-controls input,.files-controls select,.files-import,
-  .files-preview pre,.files-preview input,.files-preview textarea,
+  .files-row,.file-preview-card,.files-controls input,.files-controls select,.files-import,
+  .file-preview-card pre,.file-preview-card input,.file-preview-card textarea,
   .tools-card,.mcp-server,.tools-mcp,.tools-shell button,.timer-modes,.timer-face > div,.timer-plans,
   .timer-modes button,.timer-actions button,.timer-task-list button,.timer-task-add input,.timer-task-add button,.timer-settings input,
   .our-profile,.profile-name-field input,.profile-actions button,
@@ -94,7 +94,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .little-room::-webkit-scrollba
   -webkit-backdrop-filter:none!important;
 }
 [data-shared-glass=true] .chat-thread:has(> .chat-appearance) > :not(.chat-appearance) { visibility:hidden; }
-[data-shared-glass=true] .files-shell:has(> .files-preview:not([hidden])) > :not(.files-preview) { visibility:hidden; }
 [data-shared-glass=true] .tools-shell:has(> .tools-overlay) > :not(.tools-overlay) { visibility:hidden; }
 [data-shared-glass=true] .phone-home :is(.tools-shell,.files-shell,.pomodoro-shell,.back-home,.tools-card summary small,.tools-card summary i,.files-shell header > p,.files-status,.files-empty,.timer-title,.timer-face time,.timer-face span,.timer-face small,.timer-state,.timer-completed,.timer-settings,.timer-plans header > span,.timer-task-start small) { color:rgb(var(--if-ink-rgb,53 78 67)); }
 [data-shared-glass=true] .phone-home :is(input,textarea)::placeholder { color:currentColor; opacity:.6; }
