@@ -1,6 +1,7 @@
 """Check that the APK contains exactly the staged runtime assets, byte for byte."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import zipfile
 
@@ -22,11 +23,20 @@ with zipfile.ZipFile(apk) as package:
             flag = 'true' if audience == 'personal' else 'false'
             expected_config = f'/* Generated audience configuration. */\nwindow.IFEdition = {{personal: {flag}}};\n'
             assert source.read_text(encoding='utf-8') == expected_config, 'Wrong audience configuration'
+        elif name == 'netease-builtin.js':
+            text = source.read_text(encoding='utf-8')
+            assert text.startswith('/* Built-in audience credentials.'), 'Built-in music credentials were not injected'
+            assert 'window.IFNeteaseBuiltin = {v:1' in text, 'Built-in music credential payload is malformed'
+            secrets_file = root / '.local/netease-builtin.json'
+            if secrets_file.exists():
+                builtin_key = json.loads(secrets_file.read_text(encoding='utf-8'))['privateKey']
+                assert builtin_key not in text, 'Plaintext private key packaged'
+                assert builtin_key.split('\n')[0][:40] not in text, 'Private key fragment packaged'
         else:
             assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
         assert not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
         assert not any(part.startswith('.') for part in Path(name).parts), f'Hidden data packaged: {name}'
-    for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
+    for name in ('index.html', 'edition-config.js', 'netease-builtin.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
                  'assets/profile/default-user.svg', 'assets/profile/default-companion.svg', 'assets/profile/public-cover.jpg', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
         assert name in actual, f'Missing core asset: {name}'
     private = {'assets/profile/avatar-yueyue.png', 'assets/profile/avatar-yan.png', 'assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg',

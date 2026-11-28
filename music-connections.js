@@ -8,6 +8,10 @@
     try { return {credentials:store().secret(provider)}; }
     catch { return {unavailable:true, credentials:{}}; }
   }
+  function builtinConnection() {
+    try { return store().neteaseAccess().source === 'builtin'; }
+    catch { return false; }
+  }
   function credentialStatus(name, credentials) {
     if (credentials === null) return 'Storage unavailable · saved data was not cleared';
     if (credentials[name]) return 'Saved on this device';
@@ -25,14 +29,16 @@
   }
   function markup() {
     const connections = store().read().connections;
-    return `<details class="music-connections"><summary>Music connections</summary><p>Connect your own account. Keys stay on this device.</p>${!window.IFAndroidMusic ? '<p>Browser preview · NetEase may block cross-origin access. Native transport needs an APK containing this music update; an older installed APK does not include it.</p>' : ''}${['audius','netease'].map(provider => {
+    const builtin = builtinConnection();
+    return `<details class="music-connections"><summary>Music connections</summary><p>${builtin ? 'Sign in with your own NetEase account. This app already includes its music connection.' : 'Connect your own account. Keys stay on this device.'}</p>${!window.IFAndroidMusic ? '<p>Browser preview · NetEase may block cross-origin access. Native transport needs an APK containing this music update; an older installed APK does not include it.</p>' : ''}${['audius','netease'].map(provider => {
       const saved = connections[provider];
       const snapshot = credentialSnapshot(provider);
       const credentials = snapshot.unavailable ? null : snapshot.credentials;
+      const masked = provider === 'netease' && builtin;
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${snapshot.unavailable ? 'Storage unavailable' : saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected'}</small></summary><form data-music-connection="${provider}">
       ${provider === 'audius' ? `<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key">${savedField('apiKey', credentials)}</label><p>Use an API key, not the backend-only bearer token.</p>`
-        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Optional App secret">${savedField('appSecret', credentials)}</label>`}
-      <p>Saved values stay in these fields and return when you reopen this page. Keys and secrets may appear as dots.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
+        : `<label${masked ? ' hidden' : ''}>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" required autocomplete="off"></label><label${masked ? ' hidden' : ''}>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY"></textarea>${savedField('privateKey', credentials)}</label><label${masked ? ' hidden' : ''}>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Optional App secret">${savedField('appSecret', credentials)}</label>`}
+      <p>${masked ? 'The NetEase connection is built into this app. Use Authorize account to sign in with your own NetEase account.' : 'Saved values stay in these fields and return when you reopen this page. Keys and secrets may appear as dots.'}</p><div class="music-actions"><button type="submit"${masked ? ' hidden' : ''}>Save</button><button type="button" data-music-check>Check connection</button>${provider === 'netease' ? '<button type="button" data-music-authorize>Authorize account</button>' : ''}</div><div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
     }).join('')}</details>`;
   }
   function save(form) {

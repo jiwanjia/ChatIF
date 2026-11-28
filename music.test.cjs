@@ -395,3 +395,59 @@ test('late NetEase responses cannot replace tokens after an account edit', async
   await assert.rejects(pending,/connection changed/);
   assert.equal(w.IFMusicStore.secret('netease').anonymousToken,undefined);
 });
+
+function builtinPayload(value, key = 'fixture-builtin-mask') {
+  const encoder = new TextEncoder();
+  const plain = encoder.encode(JSON.stringify(value));
+  const mask = encoder.encode(key);
+  return {v:1, data:Buffer.from(Uint8Array.from(plain, (byte, index) => byte ^ mask[index % mask.length])).toString('base64'),
+    parts:[key.slice(0,7), key.slice(7,14), key.slice(14)]};
+}
+
+test('a built-in NetEase connection signs requests without saved personal keys', async () => {
+  const {w}=fixture();
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFNeteaseBuiltin=builtinPayload({appId:'builtin-app',privateKey,appSecret:'builtin-secret'});
+  const calls=[];
+  w.IFMusicNetwork={async request(url,options) {
+    const params=new URLSearchParams(options.body); calls.push({url,params});
+    assert.equal(params.get('appId'),'builtin-app');
+    assert.equal(verify('RSA-SHA256',Buffer.from(w.IFMusicNetEase.canonical(Object.fromEntries(params))),keys.publicKey,Buffer.from(params.get('sign'),'base64')),true);
+    if (url.endsWith('/anonymous')) return {code:200,data:{accessToken:'anonymous'}};
+    if (url.includes('search/song')) return {code:200,data:{records:[{id:'builtinID',name:'Builtin',duration:1000,artists:[{name:'A'}],coverImgUrl:'http://p1.music.126.net/c.jpg',visible:true,playFlag:true}]}};
+    return {code:200,data:null};
+  }};
+  let access=w.IFMusicStore.neteaseAccess();
+  assert.equal(access.source,'builtin');
+  assert.equal(access.appId,'builtin-app');
+  assert.equal(access.appSecret,'builtin-secret');
+  assert.equal(w.IFMusicStore.secret('netease').privateKey,undefined);
+  const found=await w.IFMusicNetEase.search('fixture');
+  assert.equal(found[0].title,'Builtin');
+  assert.equal(w.IFMusicStore.secret('netease').anonymousToken,'anonymous');
+  assert.equal(w.IFMusicStore.secret('netease').privateKey,undefined);
+  assert.ok(calls.filter(call=>call.url.includes('search')).every(call=>call.params.get('accessToken')==='anonymous'));
+  w.IFMusicStore.saveConnection('netease',{appId:'personal-app'},{privateKey:'personal-key'});
+  access=w.IFMusicStore.neteaseAccess();
+  assert.equal(access.source,'saved');
+  assert.equal(access.appId,'personal-app');
+  assert.equal(access.privateKey,'personal-key');
+});
+
+test('music forms hide personal key inputs when the build carries a built-in connection', () => {
+  const {w,context}=fixture();
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+  w.IFNeteaseBuiltin=builtinPayload({appId:'builtin-app',privateKey,appSecret:'builtin-secret'});
+  w.IFMessagesView={escapeText:value=>String(value)};
+  vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
+  const markup=w.IFMusicConnections.markup();
+  assert.match(markup,/<label hidden>App ID/);
+  assert.match(markup,/<label hidden>Private key/);
+  assert.match(markup,/<label hidden>App secret/);
+  assert.match(markup,/<button type="submit" hidden>Save<\/button>/);
+  assert.match(markup,/The NetEase connection is built into this app/);
+  assert.match(markup,/data-music-authorize/);
+  assert.doesNotMatch(markup,/builtin-app|builtin-secret/);
+  assert.doesNotMatch(markup,/Connect your own account/);
+});

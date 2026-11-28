@@ -32,6 +32,33 @@
     try { return JSON.parse(window.IFCredentials.get('music', provider) || '{}'); }
     catch { throw Error('Music credential storage is unavailable or could not be read. Saved data was not cleared.'); }
   }
+  let builtinAccess;
+  function builtin() {
+    if (builtinAccess !== undefined) return builtinAccess;
+    builtinAccess = null;
+    try {
+      const blob = window.IFNeteaseBuiltin;
+      if (blob?.v === 1 && typeof blob.data === 'string' && Array.isArray(blob.parts)) {
+        const key = new TextEncoder().encode(blob.parts.join(''));
+        const sealed = Uint8Array.from(atob(blob.data), character => character.charCodeAt(0));
+        const value = JSON.parse(new TextDecoder().decode(sealed.map((byte, index) => byte ^ key[index % key.length])));
+        if (typeof value?.appId === 'string' && value.appId && typeof value.privateKey === 'string' && value.privateKey) builtinAccess = value;
+      }
+    } catch { builtinAccess = null; }
+    return builtinAccess;
+  }
+  function neteaseAccess() {
+    const connection = read().connections.netease;
+    const credentials = secret('netease');
+    const defaults = builtin();
+    return {
+      appId: connection?.appId || defaults?.appId || '',
+      privateKey: credentials.privateKey || defaults?.privateKey || '',
+      appSecret: credentials.appSecret || defaults?.appSecret || '',
+      device: connection?.device,
+      source: credentials.privateKey ? 'saved' : defaults ? 'builtin' : 'none'
+    };
+  }
   function saveConnection(provider, metadata, credentials) {
     if (!providers.includes(provider)) throw Error('Unknown music provider.');
     const before = window.IFCredentials.get('music', provider);
@@ -113,7 +140,7 @@
       return id;
     });
   }
-  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, create, rename, destroy, add, remove, exportPlaylist, importPlaylist,
+  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, neteaseAccess, create, rename, destroy, add, remove, exportPlaylist, importPlaylist,
     markConnected(provider, connected) { change(state => { if (state.connections[provider]) state.connections[provider].connected = connected; }); },
     deviceId() { return change(state => state.deviceId); }};
 })();

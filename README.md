@@ -20,9 +20,11 @@ The shared top Home/app-title row has been removed. The bottom bar is now a work
 
 ## Latest test APKs · 0.8.15 / code 47
 
-[Personal](.tmp/android/IF-0.8.15-personal-test.apk) · [General](.tmp/android/IF-0.8.15-general-test.apk). Includes the November 27 Wuxiang/Notes/Home changes, November 28 controls and screenshot corrections, and the isolated native custom-interface bridge. Get starter's HTML is now included in the APK. Own IF format only; no default SillyTavern import. This delivery supersedes the older source-preview and latest-APK notes below.
+[Personal](.tmp/android/IF-0.8.15-personal-test.apk) · [General](.tmp/android/IF-0.8.15-general-test.apk). Includes the November 27 Wuxiang/Notes/Home changes, November 28 controls and screenshot corrections, the isolated native custom-interface bridge, and the built-in NetEase connection (below). Get starter's HTML is now included in the APK. Own IF format only; no default SillyTavern import. This delivery supersedes the older source-preview and latest-APK notes below.
 
-Offline dual build passed; 174/165 runtime files match current source and staged assets byte-for-byte, including native Wuxiang/music DEX markers. General private-asset checks pass. Original package IDs and certificate retained; local downloads HTTP200. No phone installation or real-device custom WebView/keyboard verification claimed. [Scope and evidence](docs/2026-11-27-wuxiang-interface.md).
+**Built-in NetEase connection.** Both test packages now carry Yueyue's NetEase App ID and sealed private key, so testers no longer type any key: Music shows Check connection and Authorize account only, and each person authorizes their own NetEase account by QR. Key material is XOR-sealed with a per-build random mask and never appears in plaintext in the APK; saved personal credentials still take priority when present. The seal resists casual unpacking, not dedicated reverse engineering; rotating the key pair on the NetEase console invalidates leaked builds. One App ID means one shared quota for all testers.
+
+Offline dual build passed; 180/171 runtime files match current source and staged assets byte-for-byte, including native Wuxiang/music DEX markers and the injected credential file. General private-asset checks pass. Original package IDs and certificate retained; local downloads HTTP200. Personal SHA256 `9d125e04b153ac0b290caac681ae69ce9f3dd4e54c0512d182bcae0ca183ffd1` (16,123,622 bytes); General SHA256 `4897da4eef839ec77e0bdf0f332b82391cba9ccaf1443b926faebefcebe5e244` (9,389,346 bytes). No phone installation or real-device custom WebView/keyboard verification claimed. [Scope and evidence](docs/2026-11-28-builtin-netease-credentials.md).
 
 ## 無相 · November 28 interface preview (current)
 

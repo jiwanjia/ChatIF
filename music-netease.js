@@ -14,11 +14,11 @@
   };
   const operations = {anonymous:'guest authorization', login:'account authorization', poll:'authorization check',
     refresh:'token renewal', profile:'profile check', search:'song search', lyrics:'lyrics lookup', stream:'playback URL'};
-  function responseError(response, method, credentials, params) {
+  function responseError(response, method, access, credentials, params) {
     const code = Number.isFinite(Number(response.code)) ? Number(response.code) : 'unknown';
     let detail = [response.message, response.msg, response.errorMsg, response.debugInfo].find(value => typeof value === 'string' && value.trim()) || '';
-    const secrets = [...Object.values(credentials), params.sign];
-    if (credentials.privateKey) secrets.push(credentials.privateKey.replace(/-----[^-]+-----/g, '').replace(/\s/g, ''));
+    const secrets = [access.privateKey, access.appSecret, ...Object.values(credentials), params.sign];
+    if (access.privateKey) secrets.push(access.privateKey.replace(/-----[^-]+-----/g, '').replace(/\s/g, ''));
     for (const value of secrets.filter(value => typeof value === 'string' && value)) {
       const variants = [value, encodeURIComponent(value), new URLSearchParams({value}).toString().slice(6), JSON.stringify(value).slice(1,-1)];
       for (const variant of variants) detail = detail.split(variant).join('[redacted]');
@@ -81,40 +81,40 @@
     return value;
   }
   async function request(method, biz, signal, token, retry = true) {
-    const connection = store().read().connections.netease;
+    const access = store().neteaseAccess();
     const credentials = store().secret('netease');
-    if (!connection?.appId || !credentials.privateKey) throw Error('Save your NetEase App ID and private key first.');
+    if (!access.appId || !access.privateKey) throw Error('Save your NetEase App ID and private key first.');
     if (signal?.aborted) throw new DOMException('Stopped.','AbortError');
-    const requestDevice = device(connection.device);
-    const params = {appId:connection.appId, signType:'RSA_SHA256', timestamp:String(Date.now()),
+    const requestDevice = device(access.device);
+    const params = {appId:access.appId, signType:'RSA_SHA256', timestamp:String(Date.now()),
       device:JSON.stringify(requestDevice), bizContent:JSON.stringify(biz)};
     const accessToken = token ?? credentials.accessToken ?? credentials.anonymousToken;
     if (accessToken) params.accessToken = accessToken;
-    params.sign = await sign(params, credentials.privateKey);
+    params.sign = await sign(params, access.privateKey);
     const response = await window.IFMusicNetwork.request('https://openapi.music.163.com' + paths[method], {
       signal, body:new URLSearchParams(params).toString(), headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}
     });
-    const latest = store().read().connections.netease;
+    const latestAccess = store().neteaseAccess();
     const latestSecret = store().secret('netease');
-    if (latest?.appId !== connection.appId || latestSecret.privateKey !== credentials.privateKey
-        || JSON.stringify(device(latest.device)) !== JSON.stringify(requestDevice)
+    if (latestAccess.appId !== access.appId || latestAccess.privateKey !== access.privateKey
+        || JSON.stringify(device(latestAccess.device)) !== JSON.stringify(requestDevice)
         || method !== 'anonymous' && (latestSecret.accessToken !== credentials.accessToken || latestSecret.refreshToken !== credentials.refreshToken)) {
       throw Error('NetEase connection changed during the request. Try again.');
     }
-    if (Number(response.code) === 1406 && retry && credentials.refreshToken && credentials.appSecret && token === undefined) {
-      const fresh = await request('refresh', {clientId:connection.appId, clientSecret:credentials.appSecret, refreshToken:credentials.refreshToken}, signal, '', false);
+    if (Number(response.code) === 1406 && retry && credentials.refreshToken && access.appSecret && token === undefined) {
+      const fresh = await request('refresh', {clientId:access.appId, clientSecret:access.appSecret, refreshToken:credentials.refreshToken}, signal, '', false);
       store().setSecret('netease', {accessToken:fresh.accessToken, refreshToken:fresh.refreshToken});
       return request(method,biz,signal,undefined,false);
     }
     if (Number(response.code) !== 200) {
-      throw responseError(response, method, credentials, params);
+      throw responseError(response, method, access, credentials, params);
     }
     return response.data;
   }
   async function anonymous(signal) {
     const saved = store().secret('netease').anonymousToken;
     if (saved) return saved;
-    const result = await request('anonymous', {clientId:store().read().connections.netease.appId}, signal, '');
+    const result = await request('anonymous', {clientId:store().neteaseAccess().appId}, signal, '');
     if (!result?.accessToken) throw Error('NetEase did not return an anonymous token.');
     store().setSecret('netease', {anonymousToken:result.accessToken});
     return result.accessToken;
@@ -134,7 +134,7 @@
   }
   async function pollLogin(key, signal) {
     const token = await anonymous(signal);
-    const result = await request('poll',{key, clientId:store().read().connections.netease.appId},signal,token);
+    const result = await request('poll',{key, clientId:store().neteaseAccess().appId},signal,token);
     if (result.status === 803) {
       const auth = result.accessToken;
       if (!auth?.accessToken || auth.accessToken === 'null') throw Error('Authorization returned no user token.');
