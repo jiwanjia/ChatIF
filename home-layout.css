@@ -58,6 +58,13 @@
 .music-progress { height: 2px; background: #ffffff4d; }
 .music-progress i { width: 0; background: #fff9e7; }
 .is-playing .music-progress i { width: 22%; }
+.music-waveform { display:none; }
+.music-progress.has-waveform { height:18px; background:none; }
+.music-progress.has-waveform > .music-progress-fill { display:none; }
+.has-waveform .music-waveform { display:flex; align-items:center; gap:2px; width:100%; height:18px; color:inherit; }
+.music-waveform b { position:relative; display:block; flex:1; min-width:0; max-width:3px; border-radius:2px; overflow:hidden; }
+.music-waveform b::before,.music-waveform b::after { content:''; position:absolute; inset:0; background:currentColor; opacity:.23; }
+.music-waveform b::after { right:auto; width:var(--heard,0%); opacity:.9; }
 .music-controls { margin-top: 5px; color: inherit; font-size: 6px; }
 .music-toggle { width: 44px; height: 44px; font-size: 29px; color: #f9f6e8; }
 .home-bottom { margin-top: 0; gap: 4px; padding: 8px 0 0; flex-shrink: 0; }

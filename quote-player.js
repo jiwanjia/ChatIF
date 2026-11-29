@@ -16,13 +16,35 @@
   let playing = false;
   let index = -1;
   let timer;
+  let waveformLevels;
+
+  function showWaveform(state) {
+    const progress = player.querySelector('.music-progress');
+    const waveform = progress.querySelector('.music-waveform');
+    const levels = window.IFMusicWaveform?.snapshot().levels;
+    progress.classList.toggle('has-waveform', !!levels);
+    progress.setAttribute('aria-label', levels ? 'Song waveform and playback progress' : 'Playback progress');
+    progress.title = levels ? 'Whole-song waveform' : 'Playback progress';
+    if (levels !== waveformLevels) {
+      waveformLevels = levels;
+      waveform.replaceChildren(...(levels || []).map(level => {
+        const bar = document.createElement('b');
+        bar.style.height = `${2 + level * 16}px`;
+        return bar;
+      }));
+    }
+    const position = state.duration ? Math.max(0,Math.min(1,state.position / state.duration)) : 0;
+    [...waveform.children].forEach((bar,index) => {
+      bar.style.setProperty('--heard', `${Math.max(0,Math.min(1,position * levels.length - index)) * 100}%`);
+    });
+  }
 
   function showNext() {
     previous.textContent = '';
     index = (index + 1) % lines.length;
     current.textContent = lines[index];
     player.querySelector('.music-controls span:last-child').textContent = `${index + 1} / ${lines.length}`;
-    player.querySelector('.music-progress i').style.width = `${(index + 1) / lines.length * 100}%`;
+    player.querySelector('.music-progress-fill').style.width = `${(index + 1) / lines.length * 100}%`;
     for (const line of [previous, current]) {
       line.getAnimations().forEach(animation => animation.cancel());
       if (!reducedMotion.matches) {
@@ -65,7 +87,8 @@
     player.querySelector('.music-state').textContent = state.message || state.current.artist;
     player.querySelector('.music-controls span:first-child').textContent = state.current.provider;
     player.querySelector('.music-controls span:last-child').textContent = `${Math.floor(state.position / 60)}:${String(Math.floor(state.position % 60)).padStart(2,'0')}`;
-    player.querySelector('.music-progress i').style.width = `${state.duration ? Math.min(100,state.position / state.duration * 100) : 0}%`;
+    player.querySelector('.music-progress-fill').style.width = `${state.duration ? Math.min(100,state.position / state.duration * 100) : 0}%`;
+    showWaveform(state);
     const image = player.querySelector('[data-music-cover]');
     const cover = state.current.cover;
     if (image.getAttribute('src') !== cover) { image.hidden = !cover; if (cover) image.src = cover; else image.removeAttribute('src'); }
@@ -76,6 +99,7 @@
   player.querySelector('[data-music-cover]').addEventListener('error', event => { event.target.hidden = true; });
   window.addEventListener('if-music-change',showMusic);
   window.addEventListener('if-music-time',showMusic);
+  window.addEventListener('if-music-waveform',showMusic);
   const observer = new MutationObserver(schedule);
   observer.observe(room, { attributes: true, attributeFilter: ['data-phase'] });
   observer.observe(home, { attributes: true, attributeFilter: ['class'] });

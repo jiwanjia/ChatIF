@@ -22,6 +22,7 @@
     const version = ++revision;
     audio.pause(); audio.removeAttribute('src'); audio.load();
     current = window.IFMusicStore.track(song);
+    window.IFMusicWaveform?.clear();
     queue = (songs.length ? songs : [song]).map(window.IFMusicStore.track);
     lyrics = window.IFMusicLyrics.parse();
     loading = true; playing = false; trial = null; message = 'Loading song…'; emit();
@@ -36,6 +37,7 @@
       const result = await window.IFMusicProviders.stream(current, request.signal);
       if (version !== revision || request.signal.aborted) return;
       trial = result.trial; audio.src = result.url;
+      window.IFMusicWaveform?.load(result.url, {signal:request.signal, duration:current.duration});
       loading = false; message = trial ? 'Preview · platform access limit' : '';
       emit();
       await audio.play();
