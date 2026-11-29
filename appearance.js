@@ -92,7 +92,7 @@
     panel.querySelector('[data-blur-value]').value = `${state.blur ?? 16} px`;
     panel.querySelector('[name="theme-color"]').value = state.color;
     panel.querySelectorAll('[data-preset-color]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.presetColor === state.color)));
-    panel.querySelector('[name="cover-layout"]').value = state.layout;
+    panel.querySelectorAll('[name="cover-layout"]').forEach(input => { input.checked = input.value === state.layout; });
     panel.querySelectorAll('[data-cover-preview]').forEach((image, index) => { image.src = state.images[index] || defaults[index]; });
     panel.querySelector('[data-background-preview]').src = state.background || 'assets/mint-room-soft-v6.png';
   }
@@ -197,7 +197,7 @@
   function markup() {
     return `<section class="appearance-settings"><h3>Home screen</h3><label class="appearance-layout">Floating frame<input type="checkbox" name="home-floating"></label><label class="appearance-layout">Shared background &amp; glass<input type="checkbox" name="home-shared-glass"></label><label class="appearance-layout">Background blur <output data-blur-value></output><input type="range" name="home-blur" min="0" max="40" step="1"></label><h3>Theme color</h3><div class="color-presets">${presets.map(([name, color]) => `<button type="button" data-preset-color="${color}" style="--swatch:${color}" aria-pressed="false"><i aria-hidden="true"></i>${name}</button>`).join('')}</div><label class="appearance-color">Custom color <input type="color" name="theme-color" aria-label="Custom theme color"></label><button type="button" class="appearance-reset-color">Restore default color</button>
       <h3>Background</h3><div class="cover-uploads"><label><img data-background-preview alt="Background preview"><span>Change background</span><input type="file" data-background-upload accept="image/png,image/jpeg,image/webp"></label></div><button type="button" class="appearance-reset-background appearance-reset-color">Restore original background</button><p class="contacts-footnote">The original room has a sky that changes with the time. Your own photo fills the background.</p>
-      <h3>Cover photos</h3><label class="appearance-layout">Layout <select name="cover-layout"><option value="double">Two images</option><option value="single">Single image</option></select></label><div class="cover-uploads">${[0, 1].map(index => `<label><img data-cover-preview="${index}" alt="Cover ${index + 1} preview"><span>Change image ${index + 1}</span><input type="file" data-cover-upload="${index}" accept="image/png,image/jpeg,image/webp"></label>`).join('')}</div><button type="button" class="appearance-reset">Restore original cover</button><p class="appearance-status" role="status"></p></section>`;
+      <h3>Cover photos</h3><div class="appearance-layout"><span>Layout</span><div class="music-segments" role="radiogroup" aria-label="Cover layout"><label><input type="radio" name="cover-layout" value="double"><span>Two images</span></label><label><input type="radio" name="cover-layout" value="single"><span>Single image</span></label></div></div><div class="cover-uploads">${[0, 1].map(index => `<label><img data-cover-preview="${index}" alt="Cover ${index + 1} preview"><span>Change image ${index + 1}</span><input type="file" data-cover-upload="${index}" accept="image/png,image/jpeg,image/webp"></label>`).join('')}</div><button type="button" class="appearance-reset">Restore original cover</button><p class="appearance-status" role="status"></p></section>`;
   }
   function bind(panel) {
     binding++;
@@ -211,7 +211,11 @@
     panel.querySelector('.appearance-reset-color').addEventListener('click', () => { state.color = defaultColor; save(panel); refresh(panel); });
     panel.querySelector('[data-background-upload]').addEventListener('change', event => { changeImage(event.target.files[0], 2, panel, binding); event.target.value = ''; });
     panel.querySelector('.appearance-reset-background').addEventListener('click', () => { imageVersions[2]++; state.background = null; save(panel); refresh(panel); });
-    panel.querySelector('[name="cover-layout"]').addEventListener('change', event => { state.layout = event.target.value; save(panel); });
+    panel.querySelectorAll('[name="cover-layout"]').forEach(input => input.addEventListener('change', event => {
+      if (!event.target.checked) return;
+      state.layout = event.target.value;
+      save(panel);
+    }));
     panel.querySelectorAll('[data-cover-upload]').forEach(input => input.addEventListener('change', () => { changeImage(input.files[0], Number(input.dataset.coverUpload), panel, binding); input.value = ''; }));
     panel.querySelector('.appearance-reset').addEventListener('click', () => { binding++; state.layout = window.IFEdition.personal ? 'double' : 'single'; state.images = [null, null]; save(panel); refresh(panel); });
   }

@@ -35,3 +35,7 @@
 .appearance-layout [name=home-blur] { grid-column:1 / -1; width:100%; min-width:0; margin:0; accent-color:rgb(var(--if-accent-rgb,113 139 114)); }
 .appearance-layout :is([name=home-floating],[name=home-shared-glass]) { accent-color:rgb(var(--if-accent-rgb,113 139 114)); width:18px; height:18px; }
 .appearance-layout output { font-size:10px; opacity:.65; }
+.appearance-settings .music-segments { --music-ink:rgb(var(--if-ink-rgb,62 86 75)); --music-fill:#8080800b; --music-line:#8b9b8b40; }
+.appearance-settings .music-segments label { display:block; position:relative; margin:0; min-width:0; text-align:center; }
+.appearance-settings .music-segments input { position:absolute; inset:-5px 0; width:100%; height:calc(100% + 10px); opacity:0; margin:0; cursor:pointer; }
+.appearance-settings .music-segments span { font:11px/1.3 system-ui,sans-serif; }

@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 0.8.21-test · latest Personal package
+
+[Personal APK](.tmp/android/IF-0.8.21-personal-test.apk), code 53, includes the November 30 UI/background notification changes, static Home waveform, restored faded quote line and spacing, compression Notes save/retry/recovery, plus the Music search focus correction and segmented Settings Cover photos layout. Original Personal package ID and signing configuration retained. General remains at 0.8.20.
+
+Offline build, signature verification and 189 packaged runtime-asset comparisons passed; existing local download returns HTTP200. No additional functional regression or browser matrix was run; real-device behavior is for Yueyue to try. [Package evidence](docs/2026-11-30-package-0.8.21.md).
+
 ## 0.8.20-test · latest dual package
 
 Personal and General **code 52** include Claude multi-window/DeepSeek share import, inline HTML display, live Chatty speaker/sentence rendering, paged choice cards and native keyboard avoidance. Existing compact World diagrams and small switches are retained. Packages: [Personal](.tmp/android/IF-0.8.20-personal-test.apk) · [General](.tmp/android/IF-0.8.20-general-test.apk). Both keep their original package IDs and signing certificate.
