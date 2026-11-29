@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-50'
-apk = root / f'.tmp/android/IF-0.8.18-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-52'
+apk = root / f'.tmp/android/IF-0.8.20-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -52,7 +52,7 @@ with zipfile.ZipFile(apk) as package:
     html = package.read('assets/index.html').decode('utf-8')
     assert 'netease-builtin.js' in html, 'Runtime does not load the built-in credential file'
     for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-providers.js', 'music-lyrics.js',
-                 'music-player.js', 'music-connections.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
+                 'music-player.js', 'music-connections.js', 'music-view.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
         assert name in actual, f'Missing music asset: {name}'
     dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
     for name in ('action-icons.js', 'worldbook-controls.js', 'worldbook-app.js', 'worldbook-view.js',
@@ -64,6 +64,12 @@ with zipfile.ZipFile(apk) as package:
         assert any(marker in dex for dex in dex_files), f'Missing native Wuxiang bridge: {marker.decode()}'
     for marker in (b'Lcom/yueyue/ifphone/MusicTransport;', b'IFAndroidMusic', b'IFMusicNativeResult'):
         assert any(marker in dex for dex in dex_files), f'Missing native music bridge: {marker.decode()}'
+    for name in ('conversation-import.js', 'share-import.js', 'chat-choices.js', 'chat-choices.css',
+                 'chat-components.js', 'chat-rich-text.js', 'chat-response-view.js', 'keyboard-viewport.js'):
+        assert name in actual and name in html, f'Missing chat/import entry-point dependency: {name}'
+    for marker in (b'Lcom/yueyue/ifphone/ShareImport;', b'IFAndroidShareImport',
+                   b'Lcom/yueyue/ifphone/KeyboardLayout;'):
+        assert any(marker in dex for dex in dex_files), f'Missing native import/keyboard support: {marker.decode()}'
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert reference in actual, f'Missing entry-point dependency: {reference}'
 print(f'APK runtime assets verified: {len(expected)} files')

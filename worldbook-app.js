@@ -49,7 +49,7 @@
     const custom = window.IFWorldbookInterface.active();
     const library = books();
     const editor = draft ? view().editor(draft) : '';
-    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? (draft ? editor : view().wheel(library)) : view().bookList(library,draft?.id,editor)}`;
+    const content = custom ? '<div class="worldbook-custom-frame"></div>' : `${view().navigation(kind)}${kind === 'world' ? view().wheel(library,draft?.id) + editor : view().bookList(library,draft?.id,editor)}`;
     root.innerHTML = `<section class="worldbook-shell contacts-shell" data-world-overview="${!custom && kind === 'world' && !draft}"><header class="worldbook-heading"><span>無相</span><div>${custom ? '' : actions()}${custom ? '<button type="button" data-interface-action="default">Default interface</button>' : ''}<button type="button" data-interface-toggle aria-expanded="${interfaceOpen}">Interface</button></div></header><div class="contacts-scroll">${window.IFWorldbookInterface.markup(interfaceOpen)}${content}</div><p class="worldbook-status contacts-status" role="status">${esc(store().notice())}</p></section>`;
     root.querySelectorAll('.worldbook-advanced').forEach(panel => {panel.open = openPanels.has(panel.querySelector('summary').textContent);});
     root.querySelector('.contacts-scroll').scrollTop = scrollTop;

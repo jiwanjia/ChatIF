@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 0.8.20-test · latest dual package
+
+Personal and General **code 52** include Claude multi-window/DeepSeek share import, inline HTML display, live Chatty speaker/sentence rendering, paged choice cards and native keyboard avoidance. Existing compact World diagrams and small switches are retained. Packages: [Personal](.tmp/android/IF-0.8.20-personal-test.apk) · [General](.tmp/android/IF-0.8.20-general-test.apk). Both keep their original package IDs and signing certificate.
+
+Offline builds and 186/177 runtime-asset comparisons passed, including new Java DEX markers and General private-asset exclusion. This supersedes the source-only delivery status in earlier sections; real-device keyboard, native share networking and live-model behavior still await trial. [Package evidence](docs/2026-11-29-package-0.8.20.md).
+
 ## Choice cards and DeepSeek links · latest source preview
 
 Companions can use `ask_questions` to present one to five question pages in a rounded, dimmed dialog. Each page offers numbered choices and a custom answer. Choosing advances to the next page; the final answer sends the whole group once. One-page cards send on the first choice. Back/close/reopen keep page drafts for the current session; failed sends retain answers, and the original composer draft/attachments/quote remain separate. Question definitions persist in messages and JSON exports; an answered card can be reviewed from its chat entry. Contacts → Profile tools includes a per-companion Choice cards switch. `chat-choices.js` owns validation/dialog drafts and `chat-choices.css` its appearance; ordinary Send remains the delivery path. Available in private and group chats with tool-capable models.

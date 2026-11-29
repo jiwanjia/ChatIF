@@ -2,6 +2,13 @@
 
 ## Authorized scope
 
+### Confirmed correction — keep the compact diagram above the editor
+
+后续收口：本节既有修改在0.8.20双包前完成390/320紧凑图/编辑同时显示与开关定向验证，源文件随该次打包精确提交。打包回执只维护在2026-11-29-package-0.8.20.md。
+
+- 月月确认“上面的还是要”指编辑上方的小世界线图：恢复该图，点初始大图中的线一次就缩图并展开对应编辑，绝非先缩图再点一次。点空白仍不改变入口状态；每条prompt独立启停等上一轮改动保持。
+- 最小改动仅worldbook-app.js恢复wheel(library,draft?.id)+editor渲染，现有CSS以draft有无区分大小/旋转，现有同线开收/跨线切换/草稿保持复用。README/本计划/DEVLOG/Memo追加更正，定向CLI验390/320一次点线同时有小图和对应表单、切线/开收/空白、独立开关不回退；Node回归，精确本地提交，不打包。
+
 ### Latest correction — per-prompt enable and direct World editor
 
 - 月月明确取消World总开关，每条prompt各自启停；Always/Keyword是独立触发方式，不充当启停。World名字右不再有开关，prompt标题右放原生扁滑启停，触发选择另列在同一prompt框内，不加写prompt位置。保存World时总enabled固定true，避免已撤下的旧总禁用状态成为隐藏阻断；各entry.enabled独立捕获/保存，未编辑库不批量迁移，Character及分配/运行时规则不改。
