@@ -17,7 +17,7 @@
 .phone-home { --app-size: clamp(48px,14cqw,58px); overflow: clip; padding-bottom: 4px; }
 .home-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: clip; }
 .music-area { display: flex; flex-direction: column; flex-shrink: 0; height: calc(var(--app-size) * 2 + 48px); margin-top: auto; }
-.lyrics-space { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 4px 0 12px; text-align: center; color: #fff; font: italic clamp(9px,2.7cqw,11px)/1.8 Georgia,"Songti SC",SimSun,serif; }
+.lyrics-space { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 4px 0 12px; text-align: center; color: #fff; font: italic clamp(9px,2.7cqw,11px)/1.8 Georgia,"Songti SC",SimSun,serif; transform:translateY(-6px); }
 .lyrics-space > span { display: block; min-height: 1.8em; white-space: nowrap; }
 .quote-previous { opacity: .38; }
 .quote-current { opacity: 1; }

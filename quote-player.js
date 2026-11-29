@@ -40,7 +40,7 @@
   }
 
   function showNext() {
-    previous.textContent = '';
+    previous.textContent = current.textContent;
     index = (index + 1) % lines.length;
     current.textContent = lines[index];
     player.querySelector('.music-controls span:last-child').textContent = `${index + 1} / ${lines.length}`;
