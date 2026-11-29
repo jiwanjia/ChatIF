@@ -55,5 +55,48 @@
     frame.srcdoc = source;
     container.replaceChildren(frame);
   }
-  window.IFChatComponents = {create, mount, documentHtml};
+  function inlineMarkup(html) {
+    const native = Boolean(window.IFAndroidFiles || window.IFAndroidCredentials);
+    const key = crypto.randomUUID();
+    const resize = `<script>(()=>{const report=()=>parent.postMessage({kind:'if-html-size',key:'${key}',height:Math.ceil(Math.max(document.body.scrollHeight,document.body.offsetHeight)+32)},'*');new ResizeObserver(report).observe(document.body);addEventListener('load',report);report()})()</script>`;
+    const escape = window.IFMessagesView.escapeText;
+    const source = escape(documentHtml(html) + (native ? '' : resize));
+    return `<div class="chat-inline-component"><iframe class="chat-inline-html" data-html-size="${key}" title="HTML message" sandbox="${native ? '' : 'allow-scripts'}" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'" srcdoc="${source}"></iframe>${native ? `<button type="button" data-open-inline-component data-component-html="${escape(html)}">Open interactive preview</button>` : ''}</div>`;
+  }
+  function bindInline(container) {
+    container.querySelectorAll('[data-open-inline-component]:not([data-component-bound])').forEach(button => {
+      button.dataset.componentBound = '';
+      button.addEventListener('click', () => {
+      const dialog = document.createElement('section');
+      dialog.className = 'file-preview-modal';
+      dialog.setAttribute('role','dialog');
+      dialog.setAttribute('aria-modal','true');
+      dialog.setAttribute('aria-label','HTML preview');
+      dialog.innerHTML = '<div class="file-preview-card"><button type="button" data-close-component>Close preview</button><div class="chat-component-preview"></div></div>';
+      (container.closest('.app-panel') || container).append(dialog);
+      const close = () => { dialog.remove(); if (button.isConnected) button.focus({preventScroll:true}); };
+      dialog.querySelector('[data-close-component]').addEventListener('click',close);
+      mount(dialog.querySelector('.chat-component-preview'),button.dataset.componentHtml,close);
+      });
+    });
+  }
+  window.addEventListener?.('message', event => {
+    const data = event.data;
+    if (data?.kind !== 'if-html-size' || typeof data.key !== 'string' || !Number.isFinite(data.height)) return;
+    const frame = [...document.querySelectorAll('iframe.chat-inline-html')].find(item => item.contentWindow === event.source && item.dataset.htmlSize === data.key);
+    if (frame) frame.style.height = `${Math.min(1200, Math.max(80, data.height))}px`;
+  });
+  async function showInlineFiles(root) {
+    bindInline(root);
+    await Promise.all([...root.querySelectorAll('[data-inline-html-file]')].map(async container => {
+      try {
+        const blob = await window.IFFileStore.blob(container.dataset.inlineHtmlFile);
+        const html = await blob.text();
+        if (container.isConnected) { container.innerHTML = inlineMarkup(html); bindInline(container); }
+      } catch {
+        if (container.isConnected) container.textContent = 'HTML unavailable on this device. Open the file to retry.';
+      }
+    }));
+  }
+  window.IFChatComponents = {create, mount, documentHtml, inlineMarkup, showInlineFiles};
 })();

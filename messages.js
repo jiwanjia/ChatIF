@@ -109,6 +109,7 @@
       scrollToLatest();
       window.IFStickers.showImages(root);
       window.IFChatImages.show(root);
+      window.IFChatComponents.showInlineFiles(root);
       window.IFChatVoice.showMessages(root, autoVoice);
       return;
     }
@@ -299,7 +300,7 @@
       const reply = await window.IFChatAPI.send(contact, context.history, prompt, {signal: controller.signal, toolTurn, currentMessageId,
         onUpdate(update) {
           if (controller.signal.aborted) return;
-          window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, {...update, author:contact.name});
+          window.IFChatResponseView.update(root && activeContact === contact.id ? root : null, contact.id, {...update, author:contact.name,authorId:contact.id});
         }});
       if (controller.messageDeleted || (controller.signal.aborted && !reply.incomplete)) throw Error('Stopped.');
       await window.IFChatTools.saveReply(contact.id, contact, reply, {}, reply.incomplete ? undefined : controller.signal);

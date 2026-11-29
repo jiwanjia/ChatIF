@@ -11,3 +11,6 @@ verification/
 /YIMO.jpg
 /糯叽机.jpg
 /燕.jpg
+
+# Private conversation export used for local import verification
+/conversations.json

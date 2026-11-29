@@ -46,6 +46,9 @@
 .contacts-preset-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; font:inherit; padding:8px; background:#8080800c; }
 .chat-component-preview iframe { display:block; width:100%; height:min(52vh,420px); border:1px solid #8b9b8b66; border-radius:12px; background:#fff; }
 .file-preview-card .chat-component-preview { width:100%; }
+.chat-inline-html { display:block; box-sizing:border-box; width:100%; min-width:0; height:320px; min-height:80px; max-height:55vh; border:0; border-radius:10px; background:#fff; }
+.chat-html-bubble,.chat-html-attachment { width:100%; min-width:0; }
+.chat-html-attachment > .chat-file-reference { width:100%; margin-top:4px; font-size:10px; }
 .voice-row { display:grid; grid-template-columns:minmax(0,1fr) 20px; align-items:start; gap:5px; }
 .chat-voice-note { max-width:100%; min-width:0; }
 .phone-home .chat-voice-note .chat-voice-bar { grid-column:1; grid-row:1; display:flex; align-items:center; gap:8px; width:190px; max-width:100%; padding:6px 0; background:none; color:inherit; }

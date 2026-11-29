@@ -44,7 +44,7 @@
       const member = store.get(id);
       if (!member) { errors.push('A group member is unavailable.'); continue; }
       onStatus(`${member.name} is replying…`);
-      onUpdate?.({author: member.name, text: '', thinking: '', expanded: false, start:true});
+      onUpdate?.({author: member.name, authorId:member.id, text: '', thinking: '', expanded: false, start:true});
       try {
         if (!window.IFChatAPI.hasKey(id)) throw Error('Choose this companion’s API connection in Contacts; manage its key in Settings.');
         const toolTurn = await createTurn(member, group.id, signal);
@@ -60,7 +60,7 @@
         const limit = window.IFToolSettings.settings(member).contextWindow;
         if (limit > 0 && window.IFSessionMemory.estimate(history) + window.IFSessionMemory.estimate(prompt) + window.IFSessionMemory.estimate(toolTurn.tools) + 2048 >= limit) throw Error('The shared group context exceeds this companion’s configured window. Lower the summary threshold or choose a larger-window model.');
         const result = await window.IFChatAPI.send(member, history, prompt, {signal, toolTurn, currentMessageId,
-          onUpdate: update => onUpdate?.({...update, author: member.name})});
+          onUpdate: update => onUpdate?.({...update, author: member.name,authorId:member.id})});
         if (signal.aborted && !result.incomplete) break;
         if (result.silent) { quiet.push(member.name); onSaved?.(); continue; }
         await window.IFChatTools.saveReply(group.id, member, result, {author: member.name, authorId: id}, result.incomplete ? undefined : signal);

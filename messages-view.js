@@ -58,17 +58,18 @@
     const stickers = (message.stickers || []).filter(item => window.IFStickers?.validId(item.id)).slice(0, 8);
     const files = (message.files || []).filter(item => window.IFFileStore?.validId(item.id)).slice(0, 8);
     const attachments = files.map(file => {
+      if (file.type === 'text/html') return `<section class="chat-html-attachment"><div data-inline-html-file="${file.id}" role="group" aria-label="HTML attachment">Loading HTML…</div><button type="button" class="chat-file-reference" data-view-file="${file.id}">${escapeText(file.name)} · Open file</button></section>`;
       if (file.type.startsWith('image/')) return `<div class="chat-bubble"><button type="button" class="chat-photo" data-view-file="${file.id}"><img data-chat-photo="${file.id}" alt="${escapeText(file.name)}"></button></div>`;
       if (file.type.startsWith('audio/')) return `<div class="chat-bubble">${window.IFChatVoiceView.markup(file)}</div>`;
       return `<button type="button" class="chat-file-reference chat-attachment-card" data-view-file="${file.id}"><span class="chat-file-heading"><span aria-hidden="true">▧</span><strong>${escapeText(file.name)}</strong><span aria-hidden="true">↗</span></span><span class="chat-file-action">${file.type === 'text/html' ? 'Open interactive preview' : 'Open file'}</span><small title="${escapeText(window.IFFileStore.sourceLabel(file.source))}">${escapeText(window.IFFileStore.sourceLabel(file.source))}</small></button>`;
     }).join('');
     const style = window.IFChatAppearance.get(contact.id);
-    const chunks = message.text ? (style.mode === 'chatty' ? window.IFChatAppearance.sentences(message.text) : [message.text]) : [];
+    const chunks = message.text ? window.IFChatRichText.messageParts(message.text, style.mode === 'chatty') : [];
     const quote = Number.isInteger(message.quoteIndex) ? quoteCard(history[message.quoteIndex], contact) : '';
     const thinking = message.from === 'them' ? window.IFChatResponseView.thinking(message.thinking,false,message.thinkingLabel) : '';
     const outsideThinking = style.mode === 'chatty' ? thinking : '';
     const insideThinking = style.mode === 'chatty' ? '' : thinking;
-    const text = chunks.map((part, offset) => `<div class="chat-bubble">${offset === 0 ? quote + insideThinking : ''}<div class="chat-rich-text">${window.IFChatRichText ? window.IFChatRichText.render(part) : escapeText(part)}</div></div>`).join('');
+    const text = chunks.map((part, offset) => `<div class="chat-bubble${part.html !== undefined ? ' chat-html-bubble' : ''}">${offset === 0 ? quote + insideThinking : ''}<div class="chat-rich-text">${part.html !== undefined ? window.IFChatComponents.inlineMarkup(part.html) : window.IFChatRichText.render(part.text)}</div></div>`).join('');
     const extra = !chunks.length ? quote + insideThinking : '';
     const profile = message.from === 'me' ? window.IFOurProfiles.get('yueyue') : message.authorId ? window.IFContactsStore.get(message.authorId) || contact : contact;
     const speaker = message.author || profile.name || contact.name || 'Companion';

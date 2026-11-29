@@ -100,3 +100,42 @@ test('message edits retain attachments, roll back failed storage, and reject sta
   assert.equal(w.IFContactsStore.editMessage(profile.id,0,current,'Failed'),false);
   assert.equal(w.IFContactsStore.thread(profile.id)[0].text,'After');
 });
+
+test('HTML blocks stay intact in Chatty while surrounding Markdown and literal code keep their roles', () => {
+  const {w} = fixture();
+  w.IFChatAppearance = {sentences:text => text.split('\n').filter(Boolean)};
+  const widget = '<div><div>Nested.</div><button onclick="this.textContent=2">1</button></div>';
+  const source = 'Before.\n```html\n' + widget + '\n```\nAfter.\n```js\nconst x = "<div>literal</div>";\n```';
+  const parts = w.IFChatRichText.messageParts(source,true);
+  assert.equal(parts.filter(part => part.html !== undefined).length,1);
+  assert.equal(parts.find(part => part.html !== undefined).html,widget);
+  assert.equal(parts[0].text,'Before.');
+  assert.ok(parts.some(part => part.text?.includes('literal')));
+  assert.equal(w.IFChatRichText.parts('`<button>literal</button>`')[0].html,undefined);
+  assert.equal(w.IFChatRichText.parts('```html\n<div>Incomplete')[0].html,undefined);
+  const raw = '<style>button{color:red}</style>\n\n' + widget;
+  assert.equal(w.IFChatRichText.parts(raw).length,1);
+  assert.equal(w.IFChatRichText.parts(raw)[0].html,raw.replace('\n\n','\n'));
+  assert.equal(w.IFChatRichText.parts('<!doctype html>\n<html><body>Hello</body></html>')[0].html,'<!doctype html>\n<html><body>Hello</body></html>');
+});
+
+test('inline HTML keeps executable markup entirely inside a restricted iframe source', () => {
+  const {w} = fixture();
+  const markup = w.IFChatComponents.inlineMarkup('<button onclick="this.textContent=2">1</button><script>parent.pwned=1</script>');
+  assert.match(markup,/sandbox="allow-scripts"/);
+  assert.doesNotMatch(markup,/allow-same-origin|<script>|<button/);
+  assert.match(markup,/&lt;button/);
+  assert.match(markup,/connect-src/);
+  assert.match(markup,/referrerpolicy="no-referrer"/);
+});
+
+test('Android inline HTML cannot run scripts in the host WebView and offers its separate interactive preview', () => {
+  const {w} = fixture();
+  w.IFAndroidFiles = {};
+  const markup = w.IFChatComponents.inlineMarkup('<button onclick="IFAndroidFiles.exportConversation(1)">Click</button>');
+  assert.match(markup,/sandbox=""/);
+  assert.doesNotMatch(markup,/allow-scripts|if-html-size/);
+  assert.match(markup,/data-open-inline-component/);
+  assert.match(markup,/Open interactive preview/);
+  assert.match(markup,/&lt;button/);
+});

@@ -25,24 +25,46 @@
       element = document.createElement('article');
       element.className = 'chat-message chat-response-preview';
       element.dataset.responsePreview = '';
-      element.innerHTML = '<div class="chat-message-content"><div class="chat-bubble"><strong class="chat-message-author"></strong>' + thinking('', true, state.label) + '<p class="chat-response-text"></p></div></div>';
+      element.innerHTML = '<span class="chat-message-face"></span><div class="chat-message-content"><strong class="chat-message-author"></strong>' + thinking('', true, state.label) + '</div>';
       const details = element.querySelector('details');
       details.open = !!state.expanded;
-      details.addEventListener('toggle', () => { state.expanded = details.open; });
+      details.addEventListener('toggle', () => { const current = previews.get(id); if (current) current.expanded = details.open; });
       root.querySelector('.chat-message-list').append(element);
     }
     const author = element.querySelector('strong');
     author.textContent = state.author || '';
     author.hidden = !state.author;
+    const profile = window.IFContactsStore.get(state.authorId || id) || {name:state.author || 'Companion', custom:true, portrait:'chat-portrait-custom'};
+    const face = element.querySelector('.chat-message-face');
+    const avatar = window.IFMessagesView.avatar(profile,true);
+    if (face.innerHTML !== avatar) face.innerHTML = avatar;
     const details = element.querySelector('details');
     details.querySelector('summary').textContent = state.label;
-    const bubble = element.querySelector('.chat-bubble');
-    if (root.querySelector('.chat-thread')?.dataset.mode === 'chatty') {
-      element.querySelector('.chat-message-content').insertBefore(details,bubble);
-    } else if (details.parentElement !== bubble) bubble.insertBefore(details,bubble.querySelector('p'));
+    const content = element.querySelector('.chat-message-content');
+    const chatty = root.querySelector('.chat-thread')?.dataset.mode === 'chatty';
+    const chunks = window.IFChatRichText.messageParts(state.text || '',chatty).map(part => part.text ?? part.html);
+    if (!chatty && !chunks.length) chunks.push('');
+    const bubbles = [...element.querySelectorAll('[data-stream-chunk]')];
+    chunks.forEach((text,index) => {
+      let bubble = bubbles[index];
+      if (!bubble) {
+        bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        bubble.dataset.streamChunk = '';
+        bubble.innerHTML = '<div class="chat-response-text chat-rich-text"></div>';
+        content.append(bubble);
+      }
+      const target = bubble.querySelector('.chat-response-text');
+      const markup = window.IFChatRichText.render(text);
+      if (target.innerHTML !== markup) target.innerHTML = markup;
+    });
+    if (chatty) content.insertBefore(details,content.querySelector('[data-stream-chunk]'));
+    else {
+      const bubble = content.querySelector('[data-stream-chunk]');
+      bubble.insertBefore(details,bubble.firstChild);
+    }
+    bubbles.slice(chunks.length).forEach(bubble => bubble.remove());
     element.querySelector('.chat-thinking-text').textContent = state.thinking || '';
-    element.querySelector('.chat-response-text').textContent = state.text || '';
-    element.querySelector('.chat-response-text').hidden = !state.text;
     element.querySelector('details').hidden = !!state.text && !state.thinking;
     element.querySelector('details').classList.toggle('is-thinking', !state.text);
     if (follow) scroller.scrollTop = scroller.scrollHeight;
@@ -51,6 +73,10 @@
     const previous = update.start ? {} : previews.get(id) || {};
     if (!previous.label) previous.label = moods[mood++ % moods.length];
     previews.set(id, Object.assign(previous, update));
+    if (update.start) {
+      const details = root?.querySelector('[data-response-preview] details');
+      if (details) details.open = false;
+    }
     show(root, id);
   }
   function clear(root, id) { previews.delete(id); show(root, id); }

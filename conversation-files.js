@@ -88,8 +88,11 @@
     panel.querySelector('[data-import-confirm]')?.addEventListener('click', () => {
       if (!pending) return;
       try {
-        const targets = [...preview.querySelectorAll('[data-import-target]')].map(select => select.value);
-        const result = store.importConversations(pending, targets);
+        const rows = [...preview.querySelectorAll('.conversation-import-summary > li')];
+        const selected = rows.map((row,index) => ({row,index})).filter(({row}) => row.querySelector('[data-import-selected]').checked);
+        if (!selected.length) throw Error('Select at least one conversation to import.');
+        const targets = selected.map(({row}) => row.querySelector('[data-import-target]').value);
+        const result = store.importConversations(selected.map(({index}) => pending[index]), targets);
         if (!result) { status.textContent = store.notice(); return; }
         pending = undefined;
         preview.hidden = true;
@@ -108,7 +111,8 @@
         let data;
         try { data = JSON.parse(await file.text()); }
         catch { throw Error('This file could not be read as JSON. Nothing was imported.'); }
-        const conversations = validate(data);
+        const parsed = window.IFConversationImport.parse(data);
+        const conversations = validate(parsed.data);
         if (!status.isConnected || current !== revision) return;
         pending = conversations;
         const summary = panel.querySelector('.conversation-import-summary');
@@ -117,11 +121,16 @@
           const row = document.createElement('li');
           const name = document.createElement('strong');
           name.textContent = item.name;
+          const choice = document.createElement('input');
+          choice.type = 'checkbox';
+          choice.checked = true;
+          choice.dataset.importSelected = '';
+          choice.setAttribute('aria-label', `Select ${item.name}`);
           const count = document.createElement('span');
           count.textContent = `${item.messages.length} ${item.messages.length === 1 ? 'message' : 'messages'}`;
           const heading = document.createElement('div');
           heading.className = 'conversation-import-heading';
-          heading.append(name, count);
+          heading.append(choice, name, count);
           const label = document.createElement('label');
           label.className = 'conversation-import-target';
           label.textContent = 'Import into';
@@ -143,7 +152,7 @@
           return row;
         }));
         preview.hidden = false;
-        status.textContent = 'Review the names and message counts, then confirm.';
+        status.textContent = [...parsed.notices,'Select windows and destinations, then confirm.'].join('\n');
         panel.querySelector('[data-import-confirm]').focus();
       } catch (error) { if (status.isConnected && current === revision) status.textContent = error.message; }
     });

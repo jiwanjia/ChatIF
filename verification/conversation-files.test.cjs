@@ -11,7 +11,7 @@ function context() {
   const runtime = vm.createContext({ window, crypto: { randomUUID: () => `fixture-${++id}` }, localStorage: {
     getItem: key => saved.get(key) || null, setItem: (key, value) => { if (failWrites) throw Error('Full'); saved.set(key, value); }
   } });
-  for (const name of ['contacts-store.js', 'conversation-files.js']) vm.runInContext(fs.readFileSync(name, 'utf8'), runtime);
+  for (const name of ['contacts-store.js', 'conversation-import.js', 'conversation-files.js']) vm.runInContext(fs.readFileSync(name, 'utf8'), runtime);
   return {store: window.IFContactsStore, validate: window.IFConversationFiles.validate, saved, window, fail: value => { failWrites = value; }};
 }
 
@@ -144,4 +144,38 @@ test('storage failure rolls back new contacts and appended history; retry commit
   assert.equal(store.importConversations(conversations, [contact.id, '']).added, 1);
   assert.equal(store.list().length, 2);
   assert.equal(store.thread(contact.id).length, 2);
+});
+
+test('Claude windows preserve text, thinking, dates and isolated IDs; reimport skips duplicates', () => {
+  const {window,validate,store} = context();
+  const messages = [
+    {uuid:'a',sender:'human',text:'Original text',content:[{type:'text',text:'Different projection'}],created_at:'2026-01-01T00:00:00Z'},
+    {uuid:'b',sender:'assistant',text:'Reply',parent_message_uuid:'a',content:[{type:'thinking',thinking:'Thought'},{type:'tool_use',name:'do-not-execute'}],files:[{file_name:'missing.png'}]},
+    {uuid:'c',sender:'assistant',text:'Alternate',parent_message_uuid:'a',content:[]}
+  ];
+  const source = [{uuid:'window-1',name:'First',account:{private:'not imported'},chat_messages:messages},
+    {uuid:'window-2',name:'',chat_messages:[{uuid:'a',sender:'human',content:[{type:'text',text:'Fallback'}]}]}];
+  const before=JSON.stringify(source);
+  const parsed=window.IFConversationImport.parse(source);
+  const conversations=validate(parsed.data);
+  assert.equal(conversations.length,2);
+  assert.equal(conversations[0].messages[0].text,'Original text');
+  assert.equal(conversations[0].messages[1].thinking,'Thought');
+  assert.equal(conversations[0].messages[0].createdAt,messages[0].created_at);
+  assert.equal(conversations[1].messages[0].text,'Fallback');
+  assert.notEqual(conversations[0].messages[0].id,conversations[1].messages[0].id);
+  assert.match(parsed.notices.join(' '),/retry branch|tool activity|file reference/);
+  assert.doesNotMatch(JSON.stringify(parsed.data),/not imported|do-not-execute|missing.png/);
+  assert.equal(JSON.stringify(source),before);
+  const contact=store.save({name:'Existing'});
+  assert.equal(store.importConversations(conversations,[contact.id,contact.id]).added,4);
+  assert.equal(store.importConversations(conversations,[contact.id,contact.id]).skipped,4);
+});
+
+test('Claude unknown roles and content reject before any import', () => {
+  const {window,validate,store} = context();
+  const convert=message=>validate(window.IFConversationImport.parse([{uuid:'a',name:'Test',chat_messages:[message]}]).data);
+  assert.throws(()=>convert({uuid:'b',sender:'system',text:'No'}),/unsupported message/);
+  assert.throws(()=>convert({uuid:'b',sender:'human',content:[{type:'unknown'}]}),/unsupported content/);
+  assert.equal(store.list().length,0);
 });

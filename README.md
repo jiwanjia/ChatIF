@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## History import and live Chatty · current source preview
+
+Contacts → Import conversations now accepts Claude `conversations.json` as well as IF JSON. Each window has a selection checkbox and New/existing companion destination. Message text, available thinking, source IDs and timestamps are retained; retry variants keep export order. The preview reports tool metadata and file references that cannot be restored as executable tools or attachment bytes. `conversation-import.js` owns external conversion; `conversation-files.js` retains validation and confirmation. The private sample is ignored by Git.
+
+Chatty now uses sentence bubbles and the actual speaker's avatar/name during streaming, including the unfinished last sentence. Appearance visibility choices remain effective. Normal stays one bubble; thinking disclosure remains open across updates. Completed HTML blocks and HTML attachments expand directly in chat. Browser widgets are interactive in opaque sandbox frames with bounded content height. Android displays HTML without scripts inline and opens interaction through the existing separate unprivileged WebView; its main WebView's native bridges must not be exposed to executable imported markup. Device behavior awaits explicitly requested packaging/testing.
+
+DeepSeek share-link import remains pending: the supplied public page returned HTTP403 in the available browser, so no working share parser or complete import is claimed. Source only; no APK/version update. [Scope and verification](docs/2026-11-29-history-import-and-inline-html.md). This supersedes the older escaped-HTML-only description below.
+
 ## IF-1128 · current source preview
 
 Voice messages now come only from the companion's `voice_message` tool, with independent speech text, automatic playback after reply completion, decoded amplitude bars, duration/playhead, replay and a right-hand transcript disclosure. Reopening history does not auto-play. Voice remains an opt-in tool and uses each companion's configured service. Earlier audio falls back to its saved description when a full transcript was never stored.

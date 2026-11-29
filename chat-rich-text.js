@@ -28,5 +28,65 @@
     }
     return result.join('');
   }
-  window.IFChatRichText = {render};
+  function parts(value) {
+    const lines = String(value).split('\n');
+    const result = [];
+    let markdown = [];
+    const flush = () => {
+      if (markdown.length) result.push({text:markdown.join('\n')});
+      markdown = [];
+    };
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
+      const fence = line.match(/^\s*(`{3,}|~{3,})(\w*)\s*$/);
+      if (fence) {
+        const end = lines.findIndex((candidate, offset) => offset > index && candidate.trim() === fence[1]);
+        if (end < 0) { markdown.push(...lines.slice(index)); break; }
+        if (fence[2].toLowerCase() === 'html') {
+          flush();
+          result.push({html:lines.slice(index + 1, end).join('\n')});
+        } else markdown.push(...lines.slice(index, end + 1));
+        index = end;
+        continue;
+      }
+      const root = line.match(/^\s*(?:<!doctype html>\s*)?<(html|head|body|style|script|div|section|article|main|details|table|form|button|p|span|ul|ol|h[1-6]|svg)\b/i);
+      if (root || /^\s*<!doctype html>\s*$/i.test(line)) {
+        const tag = root?.[1] || 'html';
+        const remaining = lines.slice(index).join('\n');
+        const tags = new RegExp(`<\\/?${tag}\\b[^>]*>`, 'gi');
+        let depth = 0;
+        let end = -1;
+        for (const match of remaining.matchAll(tags)) {
+          depth += match[0].startsWith('</') ? -1 : 1;
+          if (depth === 0) { end = match.index + match[0].length; break; }
+        }
+        if (end >= 0) {
+          flush();
+          result.push({html:remaining.slice(0, end)});
+          const consumed = remaining.slice(0, end).split('\n').length;
+          const rest = lines[index + consumed - 1].slice(remaining.slice(0, end).split('\n').at(-1).length);
+          if (rest.trim()) {
+            const tail = parts(rest);
+            result.push(...tail);
+          }
+          index += consumed - 1;
+          continue;
+        }
+      }
+      markdown.push(line);
+    }
+    flush();
+    const joined = [];
+    for (const part of result) {
+      const previous = joined.at(-1);
+      if (part.html !== undefined && previous?.html !== undefined) previous.html += '\n' + part.html;
+      else if (part.text?.trim() || part.html !== undefined) joined.push(part);
+    }
+    return joined;
+  }
+  function messageParts(value, chatty) {
+    return parts(value).flatMap(part => part.html !== undefined ? [part]
+      : (chatty ? window.IFChatAppearance.sentences(part.text) : [part.text]).filter(text => text.trim()).map(text => ({text})));
+  }
+  window.IFChatRichText = {render, parts, messageParts};
 })();
