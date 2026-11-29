@@ -656,3 +656,9 @@ Long conversation audit: summaries retain original messages and conversation_sea
 ## 0.7.17-test Personal
 
 Message action labels now use consistent dark text. A conversation photo covers the full Messages chat and matching Phone call viewport; leaving detail restores the list background. Hold either app photo card for 500ms to restore its default forest; tap still changes the photo. Includes the Mind/Voice connection entries, reserved Image entry, and native backgrounds with Shared background & glass off. Liquid Glass refinement is deferred. Personal APK only, code 27.
+
+## Native keyboard avoidance · latest source preview
+
+`KeyboardLayout.java` now keeps the main WebView above the keyboard using actual IME overlap, with a visible-window fallback for older/OEM systems. It accounts for space already removed by `adjustResize` and prevents WebView from applying the same keyboard space twice. `MainActivity` mounts this container; `keyboard-viewport.js` retains browser input visibility handling. Existing status-bar layout, focus and drafts are preserved.
+
+Java compilation, 18 native geometry assertions using Android API fixtures, and eight 390/320 chat layout simulations passed. This addresses a general gap associated with the DVD-AN80 report; **source only, no APK or real-device confirmation**. [Scope and verification](docs/2026-11-29-keyboard-avoidance.md).

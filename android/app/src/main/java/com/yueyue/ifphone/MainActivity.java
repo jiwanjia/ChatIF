@@ -36,7 +36,11 @@ public final class MainActivity extends Activity {
             | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         web = new WebView(this);
         web.setBackgroundColor(0xffb4c7bc);
-        setContentView(web);
+        KeyboardLayout content = new KeyboardLayout(this);
+        content.addView(web, new android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(content);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
