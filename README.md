@@ -2,6 +2,14 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Choice cards and DeepSeek links · latest source preview
+
+Companions can use `ask_questions` to present one to five question pages in a rounded, dimmed dialog. Each page offers numbered choices and a custom answer. Choosing advances to the next page; the final answer sends the whole group once. One-page cards send on the first choice. Back/close/reopen keep page drafts for the current session; failed sends retain answers, and the original composer draft/attachments/quote remain separate. Question definitions persist in messages and JSON exports; an answered card can be reviewed from its chat entry. Contacts → Profile tools includes a per-companion Choice cards switch. `chat-choices.js` owns validation/dialog drafts and `chat-choices.css` its appearance; ordinary Send remains the delivery path. Available in private and group chats with tool-capable models.
+
+Contacts also accepts a DeepSeek public share link using the site's read-only `api/v0/share/content` endpoint, learned from [dsh-share-link-import](https://github.com/FarSunShine/dsh-share-link-import). The supplied real link returned two readable messages including thinking. Read link opens the existing destination/confirmation preview; reading alone does not import. `share-import.js` owns endpoint validation and conversion; Android `ShareImport.java` provides a bounded anonymous read of this fixed endpoint with no credentials or redirects. Plain browser access can still be blocked by provider CORS; use an updated APK or the JSON importer in that case. No proxy service or DSH dependency was added. This supersedes the earlier pending-DeepSeek note below.
+
+Source preview only, no new APK or device test. [Question-card scope](docs/2026-11-29-chat-choice-cards.md) · [DeepSeek evidence](docs/2026-11-29-history-import-and-inline-html.md).
+
 ## History import and live Chatty · current source preview
 
 Contacts → Import conversations now accepts Claude `conversations.json` as well as IF JSON. Each window has a selection checkbox and New/existing companion destination. Message text, available thinking, source IDs and timestamps are retained; retry variants keep export order. The preview reports tool metadata and file references that cannot be restored as executable tools or attachment bytes. `conversation-import.js` owns external conversion; `conversation-files.js` retains validation and confirmation. The private sample is ignored by Git.

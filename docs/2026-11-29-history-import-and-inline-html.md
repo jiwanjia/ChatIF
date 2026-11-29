@@ -34,3 +34,17 @@
 - HOME地图/架构/索引无本轮稳定路由变化；IF职责说明留README；现有World/打包任务与反馈图保留。DeepSeek公开分享仍HTTP403，链接导入未实现，等待可读取样本/用户端打开状态。
 - 月月确认手机可打开分享页；普通HTTP GET另返回202/空body，同样没有分享数据。不改网络、凭据或访问限制。需要可读取分享页样本才能核对真实解析契约，DeepSeek仍明确未完成。
 - 最终相关Node39/39通过，JS语法及diff检查通过。Memo开发清单1756355856保存本轮用户级需求及DeepSeek待办；本轮源码精确提交到IF本地main，无remote。原World/0.8.19打包任务dirty未混入，不能宣称整个工作树干净。
+
+## DeepSeek follow-up — verified endpoint
+
+- 月月要求参考开源项目继续排查。已读FarSunShine/dsh-share-link-import的share.js和README，学习只读接口契约，不安装插件、不复制其DSH会话实现。实际匿名GET https://chat.deepseek.com/api/v0/share/content?share_id=zti6n4qj68a01h4c52 返回200/code=0/biz_code=0，2条消息，USER REQUEST与ASSISTANT THINK/RESPONSE；样本仅.tmp保存不提交。
+- 实现share-import.js独立负责链接校验、有限请求与DeepSeek格式转换；保留接口导出顺序/正文/公开thinking/时间/稳定身份，报告不可恢复的其他片段与文件。未知角色/不完整消息明确拒绝，不把空体或业务错误当成功，不截断正文。
+- Contacts导入处加DeepSeek分享链接输入和Read link，复用原逐窗口/目标预览确认。取回成功不自动写聊天，失败/取消保留链接；并发/迟到读取不能覆盖新选择。
+- Android新增ShareImport.java窄只读适配，仅接收已校验share id，拼接固定HTTPS接口；无登录、Cookie、Authorization、第三方代理或任意URL，拒绝重定向，8MB/超时限制，随Activity释放。MainActivity只接线/关闭IFAndroidShareImport。浏览器尝试匿名fetch，若CORS拦截明确提示APK/JSON路径，不新增代理服务。
+- 按必要范围修改conversation-files.js/contacts.css/index.html及上述适配，新增定向测试、Java编译/实际JSON/浏览器模拟链路验证；不打包，不修改既有World/打包dirty。
+
+### Follow-up results
+
+- 固定公开接口实际200/code0/biz_code0已读取；按真实2条消息转IF合同，正文与361字符thinking保持；读取/预览不落聊天，选已有小机确认后追加，重复读取确认跳过，原prompt不变，取消/失败保留链接，390/320布局通过。网络真实读取由Windows匿名HTTP完成，浏览器UI使用该真实payload与模拟原生回调，未宣称浏览器绕过CORS或真机请求已验。
+- ShareImport.java与全部原生源码用现有JDK17/android35编译通过；固定域名+路径、无重定向/账号凭据、8MB与超时边界。share-import定向测试覆盖业务错误/202空体/非JSON/未完成消息/URL限制/UTF8原生回调。源码路径可用，原有APK尚不含本次适配。
+- 本轮新增分享输入不清空；文件导入与链接读取复用同一预览函数及revision，晚到读取不能覆盖更新选择。真实样本只留.tmp，不进入Git；未安装依赖、未引入开源项目源码/运行包或代理服务。README最新小节取代先前待办状态。

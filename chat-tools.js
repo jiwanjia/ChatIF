@@ -69,6 +69,7 @@
       ...(reply.stickers?.length ? {stickers: reply.stickers} : {}), ...(reply.files?.length ? {files: reply.files} : {}),
       ...(reply.thinking ? {thinking: reply.thinking, thinkingLabel:window.IFChatResponseView?.label(conversationId) || 'thinking'} : {}),
       ...(reply.usage ? {usage: reply.usage} : {}),
+      ...(reply.questions ? {questions:window.IFChatChoices.validate(reply.questions)} : {}),
       time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), ...extra};
     if (message.files?.length) await window.IFFileStore.share(message.files, {conversationId, chatName: window.IFContactsStore.getGroup(conversationId)?.name || profile.name,
       messageId: message.id, senderId: profile.id, senderName: profile.name, at: message.createdAt});

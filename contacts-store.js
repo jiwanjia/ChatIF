@@ -136,7 +136,7 @@
   function messageContent(message) {
     return JSON.stringify(canonical({from: message.from, text: message.text, time: message.time,
       createdAt: message.createdAt || '', thinking: message.thinking || '', usage: message.usage || null, author: message.author || '',
-      quoteIndex: message.quoteIndex ?? null, stickers: message.stickers || [], files: message.files || []}));
+      quoteIndex: message.quoteIndex ?? null, stickers: message.stickers || [], files: message.files || [],questions:message.questions || []}));
   }
   function appendImported(history, incoming, counts) {
     const merged = [...history];
@@ -216,7 +216,7 @@
     },
     save, remove, thread, append, removeMessage, editMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({ ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking, ...(message.thinkingLabel ? {thinkingLabel:message.thinkingLabel} : {})} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({...(message.questions ? {questions: clone(message.questions)} : {}), ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.from === 'them' && message.thinking ? {thinking: message.thinking, ...(message.thinkingLabel ? {thinkingLabel:message.thinkingLabel} : {})} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
     importConversations,
     global: () => state.globalPrompt,

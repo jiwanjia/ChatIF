@@ -4,6 +4,7 @@
   let servers = [];
   try { servers = JSON.parse(localStorage.getItem(key) || '[]'); if (!Array.isArray(servers)) servers = []; } catch { /* Keep storage intact. */ }
   const defaults = {time: true, timer: true, stickers: true, files: true, search: true, notebook: true, music: true, component: true, voice: false, autoCompact: true, threshold: 250000, contextWindow: 0, servers: []};
+  defaults.questions = true;
   function settings(profile) { return {...defaults, ...profile?.toolSettings}; }
   function persist(next) { localStorage.setItem(key, JSON.stringify(next)); servers = next; }
   function endpoint(value) {

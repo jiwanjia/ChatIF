@@ -146,7 +146,7 @@
         let reply;
         try { reply = responseText(profile.provider, data); }
         catch (error) {
-          if (!calls.length && !turn?.stickers.length && !turn?.files?.length) throw error;
+          if (!calls.length && !turn?.stickers.length && !turn?.files?.length && !turn?.questions) throw error;
           reply = {text: '', truncated: false};
         }
         if (reply.text) parts.push(guardText(reply.text));
@@ -167,6 +167,9 @@
           results.push(result);
           if (turn.silent) return {text: '', stickers: [], silent: true, truncated: false};
         }
+        if (turn.questions) return {text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),truncated:false,
+          usage:window.IFChatStream?.sumUsage(usage) || null,questions:turn.questions,
+          stickers:turn.stickers.slice(),files:turn.files?.slice() || [],trace:turn.trace?.slice() || []};
         window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);
       }
     } catch (error) {

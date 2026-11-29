@@ -17,6 +17,7 @@
         parameters: {type: 'object', properties: {}, required: []},
       }}],
       stickers: base?.stickers || [], files: base?.files || [], trace: base?.trace || [], silent: false, group: true,
+      get questions() { return base?.questions; },
       setSignal(signal) { base?.setSignal(signal); },
       async execute(name, args) {
         if (name === 'group_silence') {

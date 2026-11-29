@@ -87,6 +87,9 @@
 .contacts-file-note, .conversation-file-status { font-size: 10px !important; line-height: 1.8; color: rgb(var(--if-muted-rgb, 138 150 132)); overflow-wrap: anywhere; }
 .conversation-file-status:empty { display: none; }
 .conversation-file-status { white-space:pre-line; }
+.conversation-share-import { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; margin:14px 0; }
+.conversation-share-import label { display:grid; gap:6px; font-size:11px; }
+.conversation-share-import input { box-sizing:border-box; width:100%; min-width:0; padding:10px; border:1px solid #8b9b8b66; border-radius:12px; background:#ffffff90; color:inherit; font:inherit; }
 .conversation-import-heading [data-import-selected] { flex:none; width:16px; height:16px; margin:0; accent-color:rgb(var(--if-accent-rgb,115 142 121)); }
 .conversation-import-heading strong { flex:1; }
 .conversation-import-preview[hidden] { display: none; }

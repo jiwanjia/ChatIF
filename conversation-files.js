@@ -35,6 +35,10 @@
           files = message.files.map(window.IFFileStore.snapshot);
         }
         const identity = {};
+        if (message.questions !== undefined) {
+          if (message.from !== 'them') throw Error('Question cards must belong to a companion reply.');
+          identity.questions = window.IFChatChoices.validate(message.questions);
+        }
         if (message.quoteIndex !== undefined) {
           if (!Number.isInteger(message.quoteIndex) || message.quoteIndex < 0 || message.quoteIndex >= index) throw Error('Invalid message quote. Nothing was imported.');
           identity.quoteIndex = message.quoteIndex;
@@ -53,7 +57,7 @@
   }
   function markup(contact) {
     if (contact) return `<section class="contacts-paper conversation-files"><span class="contacts-section-label">CONVERSATION</span><button type="button" class="contacts-file-action" data-conversation-export><span aria-hidden="true">↓</span> Export conversation</button><p class="contacts-file-note">JSON includes this contact’s name and messages only, without API settings, prompts or photos. Sticker references are included; their images stay on this device.</p><p class="conversation-file-status" role="status"></p></section>`;
-    return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Choose a new or existing companion for each conversation. Imported messages are appended; existing history and companion settings are kept. Confirmed duplicates are skipped.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
+    return `<section class="conversation-files contacts-import"><label class="contacts-file-action"><span aria-hidden="true">↑</span> Import conversations<input type="file" data-conversation-import accept="application/json,.json" aria-label="Import conversations JSON"></label><div class="conversation-share-import"><label>DeepSeek share link<input type="url" data-share-link placeholder="https://chat.deepseek.com/share/…"></label><button type="button" class="contacts-file-action" data-read-share>Read link</button></div><div class="conversation-import-preview contacts-paper" hidden><h3>Before you bring them in.</h3><ul class="conversation-import-summary"></ul><p>Choose a new or existing companion for each conversation. Imported messages are appended; existing history and companion settings are kept. Confirmed duplicates are skipped.</p><div class="contacts-import-actions"><button type="button" class="contacts-primary" data-import-confirm>Confirm import</button><button type="button" class="contacts-text-button" data-import-cancel>Cancel</button></div></div><p class="conversation-file-status" role="status"></p></section>`;
   }
   function bind(panel, contact, onImported) {
     const status = panel.querySelector('.conversation-file-status');
@@ -99,19 +103,7 @@
         onImported(`Added ${result.added} message(s) · ${result.skipped} duplicate(s) skipped · ${result.created} new companion(s).`);
       } catch (error) { status.textContent = error.message; }
     });
-    panel.querySelector('[data-conversation-import]')?.addEventListener('change', async event => {
-      const file = event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-      const current = ++revision;
-      pending = undefined;
-      preview.hidden = true;
-      if (file.size > maxBytes) { status.textContent = 'Choose a JSON file under 8 MB.'; return; }
-      try {
-        let data;
-        try { data = JSON.parse(await file.text()); }
-        catch { throw Error('This file could not be read as JSON. Nothing was imported.'); }
-        const parsed = window.IFConversationImport.parse(data);
+    function showPreview(parsed, current) {
         const conversations = validate(parsed.data);
         if (!status.isConnected || current !== revision) return;
         pending = conversations;
@@ -154,7 +146,32 @@
         preview.hidden = false;
         status.textContent = [...parsed.notices,'Select windows and destinations, then confirm.'].join('\n');
         panel.querySelector('[data-import-confirm]').focus();
+    }
+    panel.querySelector('[data-conversation-import]')?.addEventListener('change', async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const current = ++revision;
+      pending = undefined;
+      preview.hidden = true;
+      if (file.size > maxBytes) { status.textContent = 'Choose a JSON file under 8 MB.'; return; }
+      try {
+        let data;
+        try { data = JSON.parse(await file.text()); }
+        catch { throw Error('This file could not be read as JSON. Nothing was imported.'); }
+        showPreview(window.IFConversationImport.parse(data),current);
       } catch (error) { if (status.isConnected && current === revision) status.textContent = error.message; }
+    });
+    const readShare = panel.querySelector('[data-read-share]');
+    readShare?.addEventListener('click', async () => {
+      const current = ++revision;
+      pending = undefined;
+      preview.hidden = true;
+      readShare.disabled = true;
+      status.textContent = 'Reading the public share…';
+      try { showPreview(await window.IFShareImport.read(panel.querySelector('[data-share-link]').value),current); }
+      catch (error) { if (status.isConnected && current === revision) status.textContent = error.message; }
+      finally { readShare.disabled = false; }
     });
   }
   window.IFConversationFiles = { markup, bind, validate };

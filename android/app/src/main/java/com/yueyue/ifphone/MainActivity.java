@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ConversationFiles files;
     private McpTransport mcp;
+    private ShareImport shareImport;
     private MusicTransport music;
     private WuxiangInterface wuxiang;
     private PermissionRequest microphoneRequest;
@@ -51,6 +52,8 @@ public final class MainActivity extends Activity {
         wuxiang = new WuxiangInterface(this, web, files);
         web.addJavascriptInterface(wuxiang, "IFAndroidWuxiang");
         web.addJavascriptInterface(files, "IFAndroidFiles");
+        shareImport = new ShareImport(web);
+        web.addJavascriptInterface(shareImport, "IFAndroidShareImport");
         web.addJavascriptInterface(new CredentialStore(this), "IFAndroidCredentials");
         web.addJavascriptInterface(new BreakReminder.Bridge(this), "IFAndroidReminder");
         mcp = new McpTransport(web);
@@ -134,6 +137,8 @@ public final class MainActivity extends Activity {
         if (microphoneRequest != null) microphoneRequest.deny();
         microphoneRequest = null;
         files.close();
+        shareImport.close();
+        web.removeJavascriptInterface("IFAndroidShareImport");
         mcp.close();
         music.close();
         wuxiang.dispose();

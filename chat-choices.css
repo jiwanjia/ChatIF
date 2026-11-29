@@ -1,0 +1,23 @@
+.chat-question-reference { display:grid; gap:8px; width:100%; padding:14px; border:1px solid #8b9b8b66; border-radius:17px; background:rgb(var(--bubble-color,255 253 245) / .7); color:inherit; text-align:left; font:inherit; cursor:pointer; }
+.chat-question-reference small { opacity:.65; font-size:10px; }
+.chat-choice-overlay { position:absolute; z-index:45; inset:0; display:grid; place-items:center; padding:14px; background:#14201988; backdrop-filter:blur(3px); }
+.chat-choice-card { box-sizing:border-box; width:100%; max-width:410px; max-height:100%; overflow:auto; border-radius:25px; padding:20px; background:var(--chat-surface,#f7f8f3); color:var(--chat-surface-ink,#344f42); box-shadow:0 20px 70px #0004; }
+.chat-choice-card header,.chat-choice-card footer { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.chat-choice-card header small { font-size:11px; opacity:.6; }
+.chat-choice-card button { font:inherit; color:inherit; cursor:pointer; }
+.chat-choice-card header button { border:0; background:none; font-size:24px; padding:0 4px; }
+.chat-choice-card h3 { margin:16px 0; font:500 16px/1.6 system-ui; overflow-wrap:anywhere; }
+.chat-choice-options { display:grid; }
+.chat-choice-options button { display:flex; align-items:center; gap:14px; padding:18px 0; border:0; border-bottom:1px solid #8b9b8b44; background:none; text-align:left; }
+.chat-choice-options button > span { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; background:#8b9b8b14; font-size:12px; }
+.chat-choice-options strong { font-weight:400; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.chat-choice-options button:hover:not(:disabled) { background:#8b9b8b12; }
+.chat-choice-options button[aria-pressed=true] { background:#8b9b8b22; }
+.chat-choice-custom { display:flex; align-items:flex-end; gap:8px; margin-top:16px; }
+.chat-choice-custom textarea { box-sizing:border-box; flex:1; min-width:0; min-height:44px; max-height:130px; padding:10px; border:1px solid #8b9b8b44; border-radius:12px; background:transparent; color:inherit; resize:vertical; font:13px/1.5 system-ui; }
+.chat-choice-custom button { width:38px; height:38px; flex:none; border:0; border-radius:12px; background:#8b9b8b22; font-size:23px; }
+.chat-choice-card footer { margin-top:14px; }
+.chat-choice-card footer button { border:0; background:none; font-size:11px; padding:5px 0; }
+.chat-choice-card footer p { margin:0; font:10px/1.5 system-ui; opacity:.65; text-align:right; }
+.chat-choice-card button:disabled { opacity:.45; cursor:default; }
+.chat-choice-card :is(button,textarea):focus-visible { outline:2px solid currentColor; outline-offset:3px; }

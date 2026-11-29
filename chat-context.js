@@ -6,10 +6,12 @@
       .replace(/\[\s*sticker\s*:[^\]\r\n]*\]/gi, '');
   }
   function quoteText(message) {
-    return [message.text, ...(message.files || []).map(file => file.name), ...(message.stickers || []).map(sticker => sticker.name)].filter(Boolean).join('\n');
+    return [message.text, ...(message.questions || []).map(item => item.question), ...(message.files || []).map(file => file.name), ...(message.stickers || []).map(sticker => sticker.name)].filter(Boolean).join('\n');
   }
   function text(message, history = []) {
-    const body = message.from === 'them' ? clean(message.text) : String(message.text || '');
+    const prose = message.from === 'them' ? clean(message.text) : String(message.text || '');
+    const questions = (message.questions || []).map(item => `${item.question}\n${item.options.map((option,index) => `${index + 1}. ${option}`).join('\n')}`).join('\n\n');
+    const body = [prose,questions].filter(Boolean).join('\n\n');
     const quoted = Number.isInteger(message.quoteIndex) ? history[message.quoteIndex] : null;
     if (!quoted) return body;
     const speaker = quoted.author || (quoted.from === 'me' ? 'You' : 'Companion');
@@ -21,6 +23,7 @@
     return history.map(message => {
       const projected = {...message, text: text(message, history)};
       delete projected.quoteIndex;
+      delete projected.questions;
       return projected;
     });
   }

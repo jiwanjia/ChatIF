@@ -55,6 +55,12 @@
       index: property('integer', {minimum: 0, maximum: 19, description: 'For play: index from the latest search. Default: 0.'}),
     }, ['action']),
   };
+  definitions.questions = tool('ask_questions', 'When a choice would help the user reply, present one to five question cards. The user can choose an option or type their own answer on every page. This ends your reply and waits for all answers together. Use only when helpful; do not repeat the questions as prose or answer for the user.', {
+    questions:property('array',{minItems:1,maxItems:5,items:{type:'object',additionalProperties:false,required:['question','options'],properties:{
+      question:property('string',{minLength:1,maxLength:300}),
+      options:property('array',{minItems:2,maxItems:6,items:property('string',{minLength:1,maxLength:200})})
+    }}})
+  }, ['questions']);
   const requiredByAction = {
     stickers: {read: ['sticker_id'], send: ['sticker_id'], remove: ['sticker_id'], add: ['file_id', 'name', 'description'], edit: ['sticker_id', 'name', 'description']},
     files: {read: ['file_id']}, search: {search: ['query'], read: ['message_index']}, music: {search: ['query']},
@@ -66,6 +72,7 @@
     for (const [name, value] of Object.entries(args)) {
       const rule = schema.properties[name];
       if (!rule) throw Error('Unknown tool argument.');
+      if (kind === 'questions' && name === 'questions') { window.IFChatChoices.validate(value); continue; }
       if (rule.type === 'integer' ? !Number.isInteger(value) : typeof value !== rule.type) throw Error(`Invalid ${name}.`);
       if (rule.enum && !rule.enum.includes(value)) throw Error(`Invalid ${name}.`);
       if (typeof value === 'number' && (value < (rule.minimum ?? -Infinity) || value > (rule.maximum ?? Infinity))) throw Error(`Invalid ${name}.`);
@@ -106,6 +113,11 @@
       provider: state.current?.provider || song.provider, message: state.message || ''};
   }
   async function execute(kind, args, turn) {
+    if (kind === 'questions') {
+      if (turn.questions) throw Error('This reply already has question cards.');
+      turn.questions = window.IFChatChoices.validate(args.questions);
+      return {state:'questions_ready',message:'The reply ends here. Wait for the user to answer all question cards.'};
+    }
     if (kind === 'music') return musicTool(args, turn);
     if (kind === 'time') {
       const now = new Date();

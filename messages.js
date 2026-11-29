@@ -50,6 +50,7 @@
 
   function render(autoVoice = []) {
     if (!root) return;
+    window.IFChatChoices?.close();
     window.IFChatAppearance.close();
     window.IFMessageActions.close();
     window.IFChatNoteSelection.detach();
@@ -336,23 +337,22 @@
         if (!send.disabled) root.querySelector('.chat-composer').requestSubmit();
       }
     });
-    root.querySelector('.chat-composer').addEventListener('submit', async event => {
-      event.preventDefault();
+    const submitMessage = async (choiceText) => {
+      const choice = typeof choiceText === 'string';
       const contactId = activeContact;
-      const text = input.value.trim();
-      const stickers = selectedStickers.get(activeContact) || [];
-      const files = selectedFiles.get(activeContact) || [];
-      const saved = selectedSaved.get(activeContact) || [];
-      if (pending.has(contactId) || saving.has(contactId) || (!text && !stickers.length && !files.length && !saved.length)) return;
+      const text = choice ? choiceText : input.value.trim();
+      const stickers = choice ? [] : selectedStickers.get(activeContact) || [];
+      const files = choice ? [] : selectedFiles.get(activeContact) || [];
+      const saved = choice ? [] : selectedSaved.get(activeContact) || [];
+      if (pending.has(contactId) || saving.has(contactId) || (!text && !stickers.length && !files.length && !saved.length)) return false;
       const sharedText = window.IFNotebookStore.attachmentText(saved, window.IFOurProfiles.get('yueyue').name);
       const message = {id: crypto.randomUUID(), createdAt: new Date().toISOString(), from: 'me', text: [text, sharedText].filter(Boolean).join('\n\n'),
         ...(files.length ? {files} : {}), ...(stickers.length ? {stickers} : {}), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
       const contact = store.get(activeContact) || store.getGroup(activeContact);
       const quoteIndex = window.IFMessageActions.selected(contactId, historyFor(contact || allContacts().find(item => item.id === contactId)));
-      if (Number.isInteger(quoteIndex)) message.quoteIndex = quoteIndex;
-      if (contact && !store.append(activeContact, message)) { root.querySelector('.chat-status-text').textContent = store.notice(); return; }
-      selectedSaved.delete(contactId);
-      window.IFMessageActions.clear(contactId);
+      if (!choice && Number.isInteger(quoteIndex)) message.quoteIndex = quoteIndex;
+      if (contact && !store.append(activeContact, message)) { root.querySelector('.chat-status-text').textContent = store.notice(); return false; }
+      if (!choice) { selectedSaved.delete(contactId); window.IFMessageActions.clear(contactId); }
       window.IFHistoryWindow?.reset(contactId);
       if (contact && (files.length || stickers.length)) {
         saving.add(contactId);
@@ -373,11 +373,13 @@
         saving.delete(contactId);
       }
       if (!contact) messages[contactId].push(message);
-      drafts[contactId] = '';
-      selectedStickers.delete(contactId);
-      selectedFiles.delete(contactId);
+      if (!choice) {
+        drafts[contactId] = '';
+        selectedStickers.delete(contactId);
+        selectedFiles.delete(contactId);
+      }
       if (contact) {
-        store.saveDraft(contactId, '');
+        if (!choice) store.saveDraft(contactId, '');
         if (!text && stickers.length && !files.length && !saved.length) {
           if (contact.savedGroup) store.completeGroupRound(contactId);
           outcomes.set(contactId, {text: 'Sticker sent.'});
@@ -389,7 +391,7 @@
         }
         if (contact.savedGroup) requestGroupReply(contact);
         else requestReply(contact);
-        return;
+        return true;
       }
       input.value = '';
       resizeInput();
@@ -397,7 +399,16 @@
       root.querySelector('.chat-status-text').textContent = 'Added to preview · not sent.';
       render();
       root.querySelector('.chat-message-input').focus({ preventScroll: true });
+      return true;
+    };
+    root.querySelector('.chat-composer').addEventListener('submit', event => {
+      event.preventDefault(); submitMessage();
     });
+    const choiceContact = activeContact;
+    const contact = allContacts().find(item => item.id === choiceContact);
+    if (contact) window.IFChatChoices?.bind(root,{id:choiceContact,history:historyFor(contact),
+      busy:() => activeContact !== choiceContact || pending.has(choiceContact) || saving.has(choiceContact),
+      send:text => activeContact === choiceContact ? submitMessage(text) : false});
   }
 
   function back() {
@@ -536,6 +547,7 @@
   }
 
   function unmount() {
+    window.IFChatChoices?.close();
     window.IFChatAppearance.pageBackground(root);
     window.IFChatNoteSelection.cancel();
     window.IFChatCollections.detach();
