@@ -80,7 +80,7 @@
   }
   function close() { controller?.abort(); sheet?.remove(); sheet = undefined; }
   function select(name, title, options, value) {
-    return `<label class="chat-style-field"><span>${title}</span><select name="${name}">${options.map(([id,label]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+    return `<div class="chat-style-field"><span>${title}</span><div class="music-segments" role="radiogroup" aria-label="${title}">${options.map(([id,label]) => `<label><input type="radio" name="${name}" value="${id}" ${value === id ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div>`;
   }
   function mount(root, contact, onClose) {
     close();
@@ -132,6 +132,7 @@
       preview();
     }
     panel.querySelectorAll('select, input:not([type=file])').forEach(input => input.addEventListener('input', () => {
+      if (input.type === 'radio' && !input.checked) return;
       value[input.name] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
       persist();
     }, {signal}));

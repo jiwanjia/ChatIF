@@ -69,12 +69,14 @@
       ...(reply.stickers?.length ? {stickers: reply.stickers} : {}), ...(reply.files?.length ? {files: reply.files} : {}),
       ...(reply.thinking ? {thinking: reply.thinking, thinkingLabel:window.IFChatResponseView?.label(conversationId) || 'thinking'} : {}),
       ...(reply.usage ? {usage: reply.usage} : {}),
+      ...(reply.trace?.length ? {toolTrace:reply.trace.slice()} : {}),
       ...(reply.questions ? {questions:window.IFChatChoices.validate(reply.questions)} : {}),
       time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), ...extra};
     if (message.files?.length) await window.IFFileStore.share(message.files, {conversationId, chatName: window.IFContactsStore.getGroup(conversationId)?.name || profile.name,
       messageId: message.id, senderId: profile.id, senderName: profile.name, at: message.createdAt});
     if (signal?.aborted) throw Error('Stopped.');
     if (!window.IFContactsStore.append(conversationId, message)) throw Error(window.IFContactsStore.notice());
+    window.IFBackgroundReplies?.saved(profile.name);
   }
   window.IFChatTools = {createTurn, saveReply, recent: () => recent.slice()};
 })();

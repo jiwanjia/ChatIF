@@ -136,7 +136,7 @@
           guardText(update.text);
           partialText = update.text;
           options.onUpdate?.({text: [...parts, update.text].filter(Boolean).join('\n\n'),
-            thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n')});
+            thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n'),toolTrace:turn?.trace?.slice() || []});
         }, controller.signal) : await response.json();
         if (controller.signal.aborted) throw Error('Stopped.');
         const reportedUsage = window.IFChatStream?.usage(profile.provider, data) || null;
@@ -165,6 +165,7 @@
           const result = await turn.execute(call.name, call.args);
           if (controller.signal.aborted) throw Error('Stopped.');
           results.push(result);
+          options.onUpdate?.({text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),toolTrace:turn.trace?.slice() || []});
           if (turn.silent) return {text: '', stickers: [], silent: true, truncated: false};
         }
         if (turn.questions) return {text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),truncated:false,

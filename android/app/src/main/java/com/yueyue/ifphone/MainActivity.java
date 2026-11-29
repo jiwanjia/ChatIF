@@ -22,6 +22,8 @@ public final class MainActivity extends Activity {
     private ShareImport shareImport;
     private MusicTransport music;
     private WuxiangInterface wuxiang;
+    private InlineComponents inline;
+    private ReplyNotifications replies;
     private PermissionRequest microphoneRequest;
     private static final int MICROPHONE = 20;
 
@@ -41,6 +43,10 @@ public final class MainActivity extends Activity {
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(content);
+        inline = new InlineComponents(this, web, content);
+        web.addJavascriptInterface(inline, "IFAndroidInline");
+        replies = new ReplyNotifications(this);
+        web.addJavascriptInterface(replies, "IFAndroidReplies");
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
@@ -123,24 +129,30 @@ public final class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("(() => { if (document.querySelector('.little-room')?.dataset.phase !== 'open') return false; document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'})); return true; })()",
-            handled -> { if (!"true".equals(handled)) super.onBackPressed(); });
+            handled -> { if (!"true".equals(handled)) moveTaskToBack(true); });
     }
 
     @Override protected void onPause() {
         web.evaluateJavascript("window.IFChatVoice?.close()", null);
-        web.onPause();
+        replies.background(true);
+        if (!replies.active()) web.onPause();
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (replies != null) replies.background(false);
     }
 
     @Override protected void onDestroy() {
         if (microphoneRequest != null) microphoneRequest.deny();
         microphoneRequest = null;
         files.close();
+        inline.dispose();
+        replies.dispose();
+        web.removeJavascriptInterface("IFAndroidInline");
+        web.removeJavascriptInterface("IFAndroidReplies");
         shareImport.close();
         web.removeJavascriptInterface("IFAndroidShareImport");
         mcp.close();

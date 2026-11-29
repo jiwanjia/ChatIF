@@ -21,7 +21,7 @@
   const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
   let reminder;
   function scheduleReminder() {
-    if (state.status === 'running' && state.mode !== 'focus') window.IFAndroidReminder?.schedule(state.deadline);
+    if (state.status === 'running') window.IFAndroidReminder?.schedule(state.deadline, state.mode);
     else window.IFAndroidReminder?.cancel();
   }
   function dismissReminder() {
@@ -59,7 +59,6 @@
         state.deadline = null;
         if (state.mode === 'focus') state.completed++;
         if (state.mode !== 'focus') state.breakReminder = true;
-        if (!document.hidden) window.IFAndroidReminder?.cancel();
         save();
         const message = `${names[state.mode]} complete. ${state.mode === 'focus' ? 'Time for a break.' : 'Return to IF to focus, or lock your screen.'}`;
         if (window.IFHomeLayoutNotice) window.IFHomeLayoutNotice(message, true);
@@ -131,7 +130,7 @@
       <div class="timer-actions"><button type="button" class="timer-toggle">Start</button><button type="button" class="timer-reset">Reset</button></div>
       <section class="timer-plans"><header><h3>A little plan</h3><span>ONE STEP AT A TIME</span></header><ul class="timer-task-list"></ul><form class="timer-task-add"><input name="task" maxlength="120" placeholder="Something you want to do" aria-label="New task" required><button aria-label="Add task">＋</button></form><p class="timer-task-status" role="status"></p></section>
       <details class="timer-settings"><summary>Session lengths</summary>${Object.entries(names).map(([mode, label]) => `<label>${label}<input type="number" name="${mode}" min="1" max="180" step="1" value="${state.durations[mode]}"><span>min</span></label>`).join('')}</details>
-      <p class="timer-completed"></p><p class="panel-note">Keeps time when you switch IF apps. If the phone suspends IF, the result appears when you return; Android can show a break reminder when notifications are allowed. System sleep may delay it.</p></section>`;
+      <p class="timer-completed"></p><p class="panel-note">Focus and break reminders can notify you outside IF when Android notifications are allowed. System sleep may delay reminders.</p></section>`;
     function renderTasks() {
       root.querySelector('.timer-task-list').innerHTML = state.tasks.map((task, index) => `<li><input type="checkbox" data-task="${index}" aria-label="Complete task: ${esc(task.text)}" ${task.done ? 'checked' : ''}><button type="button" class="timer-task-start" data-focus-task="${index}"><span>${esc(task.text)}</span><small>Tap to focus</small></button><button type="button" data-remove-task="${index}" aria-label="Remove task">×</button></li>`).join('');
     }
@@ -222,7 +221,7 @@
     } else if (args.action === 'cancel') { reset(); }
     else if (args.action !== 'status') throw Error('Choose status, start or cancel.');
     return {mode: state.mode, status: state.status, remaining_seconds: Math.ceil(state.remaining / 1000), completed: state.completed,
-      title: state.title, tasks: state.tasks, persistence: notice || 'saved', background_alarm: false};
+      title: state.title, tasks: state.tasks, persistence: notice || 'saved', background_alarm: Boolean(window.IFAndroidReminder)};
   }
   window.IFPomodoro = {mount, unmount() { root = undefined; }, tick, tool, focusTask};
 })();

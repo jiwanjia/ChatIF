@@ -3,6 +3,11 @@
   const previews = new Map();
   const moods = ['thinking', 'dreaming', 'sleeping', 'swimming', 'playing'];
   let mood = 0;
+  function tools(trace) {
+    if (!Array.isArray(trace) || !trace.length) return '';
+    const esc = window.IFMessagesView.escapeText;
+    return `<details class="chat-used-tools"><summary><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m14 6 4 4 3-3a6 6 0 0 1-7 8l-7 7a2.1 2.1 0 0 1-3-3l7-7a6 6 0 0 1 8-7z"/></svg><span>Used ${trace.length} ${trace.length === 1 ? 'tool' : 'tools'}</span><span class="chat-tools-chevron">›</span></summary>${trace.map(item => `<p>${esc(item)}</p>`).join('')}</details>`;
+  }
   function thinking(text, busy = false, label = 'thinking') {
     if (!text && !busy) return '';
     return `<details class="chat-thinking${busy ? ' is-thinking' : ''}"><summary>${moods.includes(label) ? label : 'thinking'}</summary><div class="chat-thinking-text">${window.IFMessagesView.escapeText(text || '')}</div></details>`;
@@ -42,10 +47,10 @@
     details.querySelector('summary').textContent = state.label;
     const content = element.querySelector('.chat-message-content');
     const chatty = root.querySelector('.chat-thread')?.dataset.mode === 'chatty';
-    const chunks = window.IFChatRichText.messageParts(state.text || '',chatty).map(part => part.text ?? part.html);
-    if (!chatty && !chunks.length) chunks.push('');
+    const chunks = window.IFChatRichText.messageParts(state.text || '',chatty);
+    if (!chatty && !chunks.length) chunks.push({text:''});
     const bubbles = [...element.querySelectorAll('[data-stream-chunk]')];
-    chunks.forEach((text,index) => {
+    chunks.forEach((part,index) => {
       let bubble = bubbles[index];
       if (!bubble) {
         bubble = document.createElement('div');
@@ -55,7 +60,11 @@
         content.append(bubble);
       }
       const target = bubble.querySelector('.chat-response-text');
-      const markup = window.IFChatRichText.render(text);
+      bubble.classList.toggle('chat-html-bubble',part.html !== undefined);
+      const source = part.html ?? part.text;
+      if (target.dataset.source === source) return;
+      target.dataset.source = source;
+      const markup = part.html !== undefined ? window.IFChatComponents.inlineMarkup(part.html) : window.IFChatRichText.render(part.text);
       if (target.innerHTML !== markup) target.innerHTML = markup;
     });
     if (chatty) content.insertBefore(details,content.querySelector('[data-stream-chunk]'));
@@ -64,6 +73,15 @@
       bubble.insertBefore(details,bubble.firstChild);
     }
     bubbles.slice(chunks.length).forEach(bubble => bubble.remove());
+    let toolLog = element.querySelector('.chat-live-tools');
+    if (!toolLog) {
+      toolLog = document.createElement('div');
+      toolLog.className = 'chat-live-tools';
+      content.append(toolLog);
+    }
+    const toolMarkup = tools(state.toolTrace);
+    if (toolLog.innerHTML !== toolMarkup) toolLog.innerHTML = toolMarkup;
+    window.IFChatComponents.bindInline?.(element);
     element.querySelector('.chat-thinking-text').textContent = state.thinking || '';
     element.querySelector('details').hidden = !!state.text && !state.thinking;
     element.querySelector('details').classList.toggle('is-thinking', !state.text);
@@ -80,5 +98,5 @@
     show(root, id);
   }
   function clear(root, id) { previews.delete(id); show(root, id); }
-  window.IFChatResponseView = {thinking, usage, show, update, clear, label: id => previews.get(id)?.label || 'thinking'};
+  window.IFChatResponseView = {thinking, tools, usage, show, update, clear, label: id => previews.get(id)?.label || 'thinking'};
 })();

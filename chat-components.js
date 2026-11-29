@@ -2,7 +2,7 @@
 (() => {
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
   function documentHtml(html) {
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{color-scheme:light dark}body{font:14px/1.5 system-ui;margin:16px;overflow-wrap:anywhere}*{box-sizing:border-box;max-width:100%}</style></head><body>${html}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{color-scheme:light dark}body{font:14px/1.5 system-ui;margin:0;display:flow-root;overflow-wrap:anywhere}*{box-sizing:border-box;max-width:100%}</style></head><body>${html}</body></html>`;
   }
   async function create(args, turn) {
     if (turn.files.length >= 8) throw Error('Use up to eight attachments per reply.');
@@ -58,12 +58,14 @@
   function inlineMarkup(html) {
     const native = Boolean(window.IFAndroidFiles || window.IFAndroidCredentials);
     const key = crypto.randomUUID();
-    const resize = `<script>(()=>{const report=()=>parent.postMessage({kind:'if-html-size',key:'${key}',height:Math.ceil(Math.max(document.body.scrollHeight,document.body.offsetHeight)+32)},'*');new ResizeObserver(report).observe(document.body);addEventListener('load',report);report()})()</script>`;
+    const resize = `<script>(()=>{const report=()=>parent.postMessage({kind:'if-html-size',key:'${key}',height:Math.ceil(document.body.getBoundingClientRect().height+parseFloat(getComputedStyle(document.body).marginTop)+parseFloat(getComputedStyle(document.body).marginBottom))},'*');new ResizeObserver(report).observe(document.body);addEventListener('load',report);report()})()</script>`;
     const escape = window.IFMessagesView.escapeText;
+    if (window.IFAndroidInline) return `<div class="chat-inline-component chat-inline-native" data-native-html="${escape(documentHtml(html))}" data-html-size="${key}" role="group" aria-label="Interactive HTML message"></div>`;
     const source = escape(documentHtml(html) + (native ? '' : resize));
-    return `<div class="chat-inline-component"><iframe class="chat-inline-html" data-html-size="${key}" title="HTML message" sandbox="${native ? '' : 'allow-scripts'}" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'" srcdoc="${source}"></iframe>${native ? `<button type="button" data-open-inline-component data-component-html="${escape(html)}">Open interactive preview</button>` : ''}</div>`;
+    return `<div class="chat-inline-component"><iframe class="chat-inline-html" data-html-size="${key}" title="HTML message" sandbox="${native ? '' : 'allow-scripts'}" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'" srcdoc="${source}"></iframe></div>`;
   }
   function bindInline(container) {
+    window.IFInlineLayout?.bind(container);
     container.querySelectorAll('[data-open-inline-component]:not([data-component-bound])').forEach(button => {
       button.dataset.componentBound = '';
       button.addEventListener('click', () => {
@@ -84,7 +86,7 @@
     const data = event.data;
     if (data?.kind !== 'if-html-size' || typeof data.key !== 'string' || !Number.isFinite(data.height)) return;
     const frame = [...document.querySelectorAll('iframe.chat-inline-html')].find(item => item.contentWindow === event.source && item.dataset.htmlSize === data.key);
-    if (frame) frame.style.height = `${Math.min(1200, Math.max(80, data.height))}px`;
+    if (frame) frame.style.height = `${Math.min(32000, Math.max(1, data.height))}px`;
   });
   async function showInlineFiles(root) {
     bindInline(root);
@@ -98,5 +100,5 @@
       }
     }));
   }
-  window.IFChatComponents = {create, mount, documentHtml, inlineMarkup, showInlineFiles};
+  window.IFChatComponents = {create, mount, documentHtml, inlineMarkup, bindInline, showInlineFiles};
 })();

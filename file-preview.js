@@ -2,6 +2,7 @@
 (() => {
   let closeActive;
   const esc = value => window.IFMessagesView.escapeText(value ?? '');
+  const closeButton = '<button type="button" class="preview-close" data-file-preview-close aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>';
 
   function mediaMarkup(item, url, text) {
     if (item.type === 'text/html') return '<div class="chat-component-preview"></div>';
@@ -51,7 +52,7 @@
       if (closed) return close;
       if (!['text/plain', 'text/html'].includes(item.type)) objectUrl = URL.createObjectURL(blob);
       const card = dialog.querySelector('.file-preview-card');
-      card.innerHTML = `<header><button type="button" data-file-preview-close aria-label="Close preview">‹</button><div><small>FILE PREVIEW</small><h3>${esc(item.name)}</h3></div></header>
+      card.innerHTML = `${closeButton}<h3 hidden>${esc(item.name)}</h3>
         <div class="file-preview-content">${mediaMarkup(item, objectUrl, text)}</div>
         <p class="file-preview-source">${esc(window.IFFileStore.sourceLabel(item.source))}</p>
         ${shares.length ? `<details><summary>Shared in ${shares.length} message(s)</summary>${shares.map(share => `<p>${esc(window.IFFileStore.sourceLabel(share))}</p>`).join('')}</details>` : ''}
@@ -77,7 +78,7 @@
       card.querySelector('[data-file-preview-close]').focus({preventScroll:true});
     } catch (error) {
       if (!closed) {
-        dialog.querySelector('.file-preview-card').innerHTML = `<button type="button" data-file-preview-close>Close</button><p role="alert">${esc(error.message)}</p>`;
+        dialog.querySelector('.file-preview-card').innerHTML = `${closeButton}<p role="alert">${esc(error.message)}</p>`;
         dialog.querySelector('[data-file-preview-close]').addEventListener('click', close);
       }
     }

@@ -229,6 +229,7 @@
     const startIndex = store.thread(group.id).length;
     const controller = new AbortController();
     pending.set(group.id, controller);
+    window.IFBackgroundReplies?.begin(group.id);
     outcomes.delete(group.id);
     if (root && activeContact === group.id) render();
     try {
@@ -254,6 +255,7 @@
     finally {
       window.IFChatResponseView.clear(root && activeContact === group.id ? root : null, group.id);
       pending.delete(group.id);
+      window.IFBackgroundReplies?.end(group.id);
       if (root && activeContact === group.id) render(newVoiceFiles(group.id, startIndex));
     }
   }
@@ -287,6 +289,7 @@
     const startIndex = store.thread(contact.id).length;
     const controller = new AbortController();
     pending.set(contact.id, controller);
+    window.IFBackgroundReplies?.begin(contact.id);
     outcomes.delete(contact.id);
     if (root && activeContact === contact.id) render();
     try {
@@ -305,12 +308,13 @@
         }});
       if (controller.messageDeleted || (controller.signal.aborted && !reply.incomplete)) throw Error('Stopped.');
       await window.IFChatTools.saveReply(contact.id, contact, reply, {}, reply.incomplete ? undefined : controller.signal);
-      outcomes.set(contact.id, { text: [context.warning, reply.trace?.join(' · '), reply.warning,
+      outcomes.set(contact.id, { text: [context.warning, reply.warning,
         reply.truncated ? 'Reply saved · output limit reached.' : reply.incomplete ? 'Completed attachments are visible below.' : 'Reply saved on this device.'].filter(Boolean).join(' · ') });
     } catch (error) { if (!controller.messageDeleted) outcomes.set(contact.id, { failed: true, text: error.message }); }
     finally {
       window.IFChatResponseView.clear(root && activeContact === contact.id ? root : null, contact.id);
       pending.delete(contact.id);
+      window.IFBackgroundReplies?.end(contact.id);
       if (root && activeContact === contact.id) render(newVoiceFiles(contact.id, startIndex));
     }
   }

@@ -62,7 +62,7 @@ final class WuxiangInterface {
             export.setText("Export settings");
             export.setOnClickListener(view -> callback("nativeExport", key));
             if (!component) toolbar.addView(export);
-            layout.addView(toolbar);
+            if (!component) layout.addView(toolbar);
             page = new WebView(activity);
             page.setBackgroundColor(Color.TRANSPARENT);
             page.getSettings().setJavaScriptEnabled(true);
@@ -93,7 +93,26 @@ final class WuxiangInterface {
                 }
             });
             layout.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-            dialog.setContentView(layout);
+            android.widget.FrameLayout overlay = new android.widget.FrameLayout(activity);
+            overlay.addView(layout, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (component) {
+                float density = activity.getResources().getDisplayMetrics().density;
+                android.widget.TextView close = new android.widget.TextView(activity);
+                close.setText("×");
+                close.setTextSize(24);
+                close.setTextColor(0xff43564c);
+                close.setGravity(android.view.Gravity.CENTER);
+                close.setContentDescription("Close preview");
+                GradientDrawable circle = new GradientDrawable();
+                circle.setColor(0xeef6f6ef);
+                circle.setShape(GradientDrawable.OVAL);
+                close.setBackground(circle);
+                close.setOnClickListener(view -> { if (dialog != null) dialog.dismiss(); });
+                android.widget.FrameLayout.LayoutParams position = new android.widget.FrameLayout.LayoutParams((int)(32*density),(int)(32*density),android.view.Gravity.TOP | android.view.Gravity.END);
+                position.setMargins((int)(10*density),(int)(10*density),(int)(10*density),0);
+                overlay.addView(close,position);
+            }
+            dialog.setContentView(overlay);
             dialog.setOnDismissListener(value -> {
                 boolean notify = notifyDismiss;
                 releasePage();

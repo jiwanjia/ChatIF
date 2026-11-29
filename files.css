@@ -49,6 +49,9 @@
 .voice-panel p { font-size: 12px; line-height: 1.8; }
 .voice-panel label { display: grid; gap: 10px; font-size: 12px; }
 .voice-panel select { padding: 12px; background: #fffa; border: 0; border-radius: 12px; color: inherit; }
+.file-preview-card { position:relative; }
+.file-preview-card .preview-close { position:sticky; z-index:4; top:0; display:grid; place-items:center; width:30px; height:30px; margin:0 0 -30px auto; padding:6px; border:1px solid #8b9b8b55; border-radius:50%; background:rgb(var(--if-panel-rgb,246 246 239) / .92); color:rgb(var(--if-ink-rgb,52 79 66)); box-shadow:0 2px 8px #0001; }
+.preview-close svg { width:18px; height:18px; }
 .voice-panel audio { display: block; width: 100%; margin-block: 18px; }
 .voice-panel [hidden], .chat-voice-play[hidden] { display: none; }
 .chat-voice-play { border: 0; background: transparent; color: #6c8072; font-size: 10px; padding: 5px 12px 12px; }

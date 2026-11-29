@@ -50,8 +50,8 @@
 .app-grid { grid-template-rows: auto; gap: 0 7px; margin: 21px -4px 0; flex-shrink: 0; }
 .app-grid .app, .dock .app { gap: 8px; font-size: 10px; letter-spacing: 0; }
 .app-grid .app-icon, .dock .app-icon { width: var(--app-size); height: var(--app-size); border-radius: 17px; }
-.music-widget { display: grid; grid-template-columns: 65px minmax(0,1fr) 44px; grid-template-rows: auto; column-gap: 13px; align-items: center; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; margin: 0; flex-shrink: 0; min-height: 70px; }
-.music-widget .cd-disc { width: 65px; height: 65px; }
+.music-widget { display: grid; grid-template-columns: 59px minmax(0,1fr) 44px; grid-template-rows: auto; column-gap: 13px; align-items: center; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; margin: 0; flex-shrink: 0; min-height: 64px; }
+.music-widget .cd-disc { width: 59px; height: 59px; }
 .music-details { min-width: 0; color: rgb(var(--if-ink-rgb, 62 86 75) / 1); }
 .music-name { display: block; font: italic 17px/1.2 Georgia,serif; margin: 0 0 6px; color: inherit; }
 .music-state { display: block; font-size: 6px; color: inherit; opacity: .7; margin-bottom: 11px; white-space: nowrap; }
@@ -103,8 +103,8 @@
   .companion-card { --portrait-size: 50px; height: clamp(130px,calc(100cqh - 510px),192px); }
   .cover-caption { top: 17px; }
   .app-grid { margin-top: 10px; }
-  .music-widget { margin-top: 0; min-height: 54px; grid-template-columns: 54px minmax(0,1fr) 44px; column-gap: 10px; }
-  .music-widget .cd-disc { width: 54px; height: 54px; }.music-name { font-size: 15px; }
+  .music-widget { margin-top: 0; min-height: 49px; grid-template-columns: 49px minmax(0,1fr) 44px; column-gap: 10px; }
+  .music-widget .cd-disc { width: 49px; height: 49px; }.music-name { font-size: 15px; }
   .home-bottom { margin-top: 0; }.dock { padding-block: 8px; }
 }
 @media (max-height:660px) {
@@ -116,7 +116,7 @@
   .shared-avatars figcaption { font-size: 9px; margin-top: 4px; }
   .app-grid { margin-top: 6px; }
   .app-grid .app-icon, .dock .app-icon { border-radius: 13px; }
-  .music-widget { min-height: 44px; grid-template-columns: 44px minmax(0,1fr) 44px; }.music-widget .cd-disc { width: 44px; height: 44px; }
+  .music-widget { min-height: 40px; grid-template-columns: 40px minmax(0,1fr) 44px; }.music-widget .cd-disc { width: 40px; height: 40px; }
   .music-name { font-size: 13px; margin-bottom: 4px; }
   .music-state { margin-bottom: 5px; }
 }

@@ -1,5 +1,9 @@
 /* Some mobile browsers resize only the visual viewport when the keyboard opens. */
 (() => {
+  const statusBar = document.querySelector('.phone-home > .status-bar');
+  const alignHeader = () => statusBar?.parentElement.style.setProperty('--chat-status-bottom', `${statusBar.offsetTop + statusBar.offsetHeight}px`);
+  if (statusBar) new ResizeObserver(alignHeader).observe(statusBar);
+  alignHeader();
   const viewport = window.visualViewport;
   if (!viewport) return;
   let frame;

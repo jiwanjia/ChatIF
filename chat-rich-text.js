@@ -14,10 +14,12 @@
     const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
-      if (line.startsWith('```')) {
+      const fence = line.match(/^\s*(`{3,}|~{3,})([^\s]*)\s*$/);
+      if (fence) {
         const code = [];
-        while (++index < lines.length && !lines[index].startsWith('```')) code.push(lines[index]);
-        result.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
+        const closing = new RegExp(`^\\s*${fence[1][0]}{${fence[1].length},}\\s*$`);
+        while (++index < lines.length && !closing.test(lines[index])) code.push(lines[index]);
+        result.push(`<div class="chat-code-block"><button type="button" data-copy-code aria-label="Copy code" title="Copy code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg></button><span class="chat-code-status" role="status"></span><pre><code>${escape(code.join('\n'))}</code></pre></div>`);
       } else if (line.includes('|') && lines[index + 1]?.includes('|') && cells(lines[index + 1]).every(cell => /^:?-{3,}:?$/.test(cell))) {
         const header = cells(line);
         const rows = [];
@@ -85,8 +87,34 @@
     return joined;
   }
   function messageParts(value, chatty) {
-    return parts(value).flatMap(part => part.html !== undefined ? [part]
-      : (chatty ? window.IFChatAppearance.sentences(part.text) : [part.text]).filter(text => text.trim()).map(text => ({text})));
+    return parts(value).flatMap(part => {
+      if (part.html !== undefined || !chatty) return [part];
+      const result = [];
+      const lines = part.text.split('\n');
+      for (let index = 0; index < lines.length; index++) {
+        const fence = lines[index].match(/^\s*(`{3,}|~{3,})/);
+        if (fence) {
+          const code = [lines[index]];
+          const closing = new RegExp(`^\\s*${fence[1][0]}{${fence[1].length},}\\s*$`);
+          while (++index < lines.length) {
+            code.push(lines[index]);
+            if (closing.test(lines[index])) break;
+          }
+          result.push({text:code.join('\n')});
+        } else result.push(...window.IFChatAppearance.sentences(lines[index]).map(text => ({text})));
+      }
+      return result;
+    }).filter(part => part.html !== undefined || part.text?.trim());
   }
+  globalThis.document?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-copy-code]');
+    if (!button) return;
+    const block = button.closest('.chat-code-block');
+    const status = block.querySelector('[role=status]');
+    try {
+      await window.IFMessageActions.copy(block.querySelector('code').textContent);
+      status.textContent = 'Copied';
+    } catch (error) { status.textContent = error.message; }
+  });
   window.IFChatRichText = {render, parts, messageParts};
 })();

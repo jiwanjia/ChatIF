@@ -46,7 +46,11 @@
 .contacts-preset-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; font:inherit; padding:8px; background:#8080800c; }
 .chat-component-preview iframe { display:block; width:100%; height:min(52vh,420px); border:1px solid #8b9b8b66; border-radius:12px; background:#fff; }
 .file-preview-card .chat-component-preview { width:100%; }
-.chat-inline-html { display:block; box-sizing:border-box; width:100%; min-width:0; height:320px; min-height:80px; max-height:55vh; border:0; border-radius:10px; background:#fff; }
+.chat-inline-html { display:block; box-sizing:border-box; width:100%; min-width:0; height:1px; border:0; border-radius:10px; background:transparent; }
+.chat-inline-native { width:100%; height:1px; }
+.chat-message:has(.chat-inline-component) { width:90%; }
+.chat-message:has(.chat-inline-component) > .chat-message-content { flex:1; }
+.chat-html-bubble { padding:0; border:0; background:none!important; box-shadow:none!important; }
 .chat-html-bubble,.chat-html-attachment { width:100%; min-width:0; }
 .chat-html-attachment > .chat-file-reference { width:100%; margin-top:4px; font-size:10px; }
 .voice-row { display:grid; grid-template-columns:minmax(0,1fr) 20px; align-items:start; gap:5px; }
@@ -70,3 +74,35 @@
 .phone-home:has(.chat-thread) > .status-bar::before { content:''; position:absolute; z-index:-1; inset:calc(-1 * env(safe-area-inset-top)) -40px 0; background:var(--chat-edge); }
 .little-room .phone-home:has(.chat-thread) .app-panel > .app-home { background:var(--chat-edge)!important; color:var(--chat-edge-ink)!important; }
 .little-room .phone-home .chat-thread .chat-composer :is(button,textarea) { color:var(--chat-surface-ink)!important; }
+
+.chat-code-block { position:relative; max-width:100%; padding-top:27px; background:#80808012; border-radius:9px; }
+.chat-code-block pre { margin:0; padding:8px 10px 12px; }
+.chat-code-block pre code { background:none; padding:0; }
+.phone-home .chat-thread [data-copy-code] { position:absolute; top:3px; right:3px; display:grid; place-items:center; width:27px; height:27px; padding:5px; background:none; color:inherit; }
+.chat-thread [data-copy-code] svg { width:16px; height:16px; }
+.chat-code-status { display:block; padding:0 34px 0 9px; font:10px/1.4 system-ui,sans-serif; }
+.chat-code-status:empty { display:none; }
+.chat-used-tools { max-width:100%; margin:8px 0; font:12px/1.5 system-ui,sans-serif; opacity:.7; }
+.chat-used-tools summary { display:flex; align-items:center; gap:7px; cursor:pointer; list-style:none; }
+.chat-used-tools summary::-webkit-details-marker { display:none; }
+.chat-thread .chat-used-tools svg { width:16px; height:16px; }
+.chat-tools-chevron { font-size:20px; transition:transform .15s; }
+.chat-used-tools[open] .chat-tools-chevron { transform:rotate(90deg); }
+.chat-used-tools p { margin:5px 0 0 23px; font:11px/1.5 system-ui,sans-serif; overflow-wrap:anywhere; }
+
+/* Use the same 3px shell / 7px labels as Music's segmented controls. */
+.chat-appearance { --music-ink:var(--chat-surface-ink); --music-fill:#8080800b; --music-line:#8b9b8b40; }
+.chat-style-field:has(.music-segments) { gap:8px; flex-wrap:wrap; }
+.chat-appearance .music-segments label { display:block; position:relative; margin:0; min-width:0; text-align:center; }
+.chat-appearance .music-segments label input { position:absolute; inset:-5px 0; width:100%; height:calc(100% + 10px); opacity:0; margin:0; cursor:pointer; }
+.chat-appearance .music-segments span { font:11px/1.3 system-ui,sans-serif; }
+.chat-appearance .music-segments input:checked + span { background:var(--chat-surface-ink); color:var(--chat-surface)!important; }
+.chat-style-switches input { appearance:none; width:30px; height:16px; margin:0; border:1px solid #8b9b8b66; border-radius:999px; background:#80808020; position:relative; }
+.chat-style-switches input::after { content:''; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:var(--chat-surface-ink); opacity:.5; transition:transform .15s; }
+.chat-style-switches input:checked { background:rgb(var(--if-accent-rgb,126 153 118) / .4); }
+.chat-style-switches input:checked::after { transform:translateX(14px); opacity:1; }
+.chat-appearance input[type=range] { height:4px; }
+
+/* Follow the measured status bar when the IME changes the viewport. */
+.phone-home:has(.chat-thread) > .app-panel { top:var(--chat-status-bottom,42px); }
+.phone-home:has(.chat-thread) > .status-bar { overflow:visible; }

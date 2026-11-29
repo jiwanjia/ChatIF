@@ -20,7 +20,7 @@
     handle.setAttribute('aria-valuetext', `${Math.round(height)} pixels. One app row per step, up to the available edge.`);
   }
   function measure() {
-    if (card.hidden) return;
+    if (card.hidden || card.closest('.phone-home').classList.contains('is-app-open')) return;
     card.style.removeProperty('height');
     card.classList.remove('is-compact-card');
     const naturalHeight = card.offsetHeight;
@@ -74,5 +74,7 @@
   });
   window.addEventListener('resize', measure);
   document.addEventListener('if-home-layout-change', measure);
+  new ResizeObserver(measure).observe(content);
+  new MutationObserver(() => requestAnimationFrame(measure)).observe(card.closest('.phone-home'), {attributes:true, attributeFilter:['class']});
   measure();
 })();

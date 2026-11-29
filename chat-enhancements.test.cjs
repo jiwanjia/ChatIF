@@ -129,13 +129,39 @@ test('inline HTML keeps executable markup entirely inside a restricted iframe so
   assert.match(markup,/referrerpolicy="no-referrer"/);
 });
 
-test('Android inline HTML cannot run scripts in the host WebView and offers its separate interactive preview', () => {
+test('older Android fallback remains scriptless without the unwanted preview label', () => {
   const {w} = fixture();
   w.IFAndroidFiles = {};
   const markup = w.IFChatComponents.inlineMarkup('<button onclick="IFAndroidFiles.exportConversation(1)">Click</button>');
   assert.match(markup,/sandbox=""/);
   assert.doesNotMatch(markup,/allow-scripts|if-html-size/);
-  assert.match(markup,/data-open-inline-component/);
-  assert.match(markup,/Open interactive preview/);
+  assert.doesNotMatch(markup,/data-open-inline-component|Open interactive preview/);
   assert.match(markup,/&lt;button/);
+});
+
+test('Android inline adapter receives escaped content without an executable host iframe', () => {
+  const {w} = fixture();
+  w.IFAndroidInline = {};
+  const markup = w.IFChatComponents.inlineMarkup('<button onclick="this.textContent=2">1</button>');
+  assert.match(markup,/data-native-html=/);
+  assert.match(markup,/&lt;button/);
+  assert.doesNotMatch(markup,/<iframe|<script|Open interactive preview/);
+});
+
+test('Chatty keeps fenced multiline code and unfinished streaming code in one copyable block', () => {
+  const {w} = fixture();
+  w.IFChatAppearance = {sentences:text => text.split(/(?<=[.!])/).filter(Boolean)};
+  for (const fence of ['```','~~~~']) {
+    for (const closed of [false,true]) {
+      const code = 'ffmpeg -i in.mp4 -c:v libx264 out.mp4\nconst text = "Hello. Next!";';
+      const parts = w.IFChatRichText.messageParts('Before.\n'+fence+'js\n'+code+(closed ? '\n'+fence+'\nAfter.' : ''),true);
+      const block = parts.find(part => part.text?.startsWith(fence));
+      assert.ok(block);
+      assert.ok(block.text.includes(code));
+      const markup = w.IFChatRichText.render(block.text);
+      assert.equal((markup.match(/<pre>/g)||[]).length,1);
+      assert.match(markup,/data-copy-code/);
+      assert.doesNotMatch(markup,/<p>/);
+    }
+  }
 });

@@ -668,3 +668,12 @@ Message action labels now use consistent dark text. A conversation photo covers 
 `KeyboardLayout.java` now keeps the main WebView above the keyboard using actual IME overlap, with a visible-window fallback for older/OEM systems. It accounts for space already removed by `adjustResize` and prevents WebView from applying the same keyboard space twice. `MainActivity` mounts this container; `keyboard-viewport.js` retains browser input visibility handling. Existing status-bar layout, focus and drafts are preserved.
 
 Java compilation, 18 native geometry assertions using Android API fixtures, and eight 390/320 chat layout simulations passed. This addresses a general gap associated with the DVD-AN80 report; **source only, no APK or real-device confirmation**. [Scope and verification](docs/2026-11-29-keyboard-avoidance.md).
+
+
+## November 30 UI and background replies · source preview
+
+Chat uses a small wrench and expandable Used N tools log; new tool history survives JSON export/import. Chatty preserves complete and unfinished fenced code blocks with SVG Copy controls. HTML cards follow their own content height, without the extra interactive-preview text line. Browsers retain opaque sandbox frames; Android now uses independent inline WebViews with no host bridges, clipped to the chat and released on navigation. Files previews use a circular top-right close control with no toolbar.
+
+Appearance uses Music-sized segmented options and flat switches. The header follows the measured status bar when the keyboard opens, and Home remeasures the companion card after returning from an app. Music search uses a theme-colored outline magnifier; Tomato Clock draws its leaves above the clock. Home and Music CDs are about ten percent smaller, retaining the 84% cover and translucent rim.
+
+Android source now keeps user-started private/group replies running with a bounded dataSync foreground service while the task stays in the background, then posts a notification after a reply is saved. The service ends on completion, failure or Stop; returning to the Android desktop does not finish the Activity. Notifications omit message content. Focus and break deadlines both use the existing native reminder. Notifications require device permission; force-stop, process loss and system alarm delays remain outside this guarantee. No APK/version update or real-device validation in this delivery. [Scope and evidence](docs/2026-11-30-ui-and-notifications.md).
