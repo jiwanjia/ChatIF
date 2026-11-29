@@ -14,10 +14,11 @@
     if (!note || note.profileId !== profileId) throw Error('This note is outside this companion’s notebook.');
     return clone(note);
   }
-  async function add(profileId, {title, text, author = 'companion', source = null, dedupeKey = ''}, signal) {
+  async function add(profileId, {title, text, author = 'companion', source = null, dedupeKey = '', kind = '', at}, signal) {
     if (!(author === 'user' && !profileId && !source) && !window.IFContactsStore.get(profileId)) throw Error('This companion is unavailable.');
+    const textLimit = kind === 'compression' && author === 'companion' ? 16000 : 8000;
     if (!['user', 'companion'].includes(author) || typeof title !== 'string' || !title.trim() || title.length > 120
-      || typeof text !== 'string' || !text.trim() || text.length > 8000) throw Error('Use a title up to 120 and note up to 8,000 characters.');
+      || typeof text !== 'string' || !text.trim() || text.length > textLimit) throw Error(`Use a title up to 120 and note up to ${textLimit.toLocaleString()} characters.`);
     let verifiedSource = null;
     if (source) {
       const group = window.IFContactsStore.getGroup(source.conversationId);
@@ -32,7 +33,8 @@
       if (previous) return clone(previous);
     }
     const note = {id: crypto.randomUUID(), profileId, profileName: window.IFContactsStore.get(profileId)?.name || '', title: title.trim(), text: text.trim(), author,
-      source: verifiedSource, at: new Date().toISOString(), revisions: [], dedupeKey};
+      source: verifiedSource, at: kind === 'compression' && Number.isFinite(Date.parse(at)) ? at : new Date().toISOString(), revisions: [], dedupeKey,
+      ...(kind === 'compression' ? {kind} : {})};
     if (signal?.aborted) throw Error('Note stopped.');
     await window.IFFileStore.put('notes', note);
     return clone(note);

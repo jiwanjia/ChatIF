@@ -76,7 +76,7 @@
     return {
       complete: !signal.aborted && !errors.length,
       text: signal.aborted ? 'Group replies stopped. Saved replies remain.'
-        : [...errors, ...(quiet.length ? [quiet.join(', ') + ' chose to stay quiet.'] : [])].join(' · ') || 'Group round complete. Saved on this device.',
+        : [commonContext.warning, ...errors, ...(quiet.length ? [quiet.join(', ') + ' chose to stay quiet.'] : [])].filter(Boolean).join(' · ') || 'Group round complete. Saved on this device.',
     };
   }
   window.IFGroupChat = {reply};

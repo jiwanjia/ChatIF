@@ -25,3 +25,5 @@
 - 本轮没有真实服务商、付费合成、真机升级/大容量/OOM验收。后续原文增量保存/真正数据库分页/备份需要独立明确范围，音乐后置。
 - 最终0.7.13-test/code23双包离线构建通过：Personal135/General126运行资产与最终源码逐字节一致；General私人素材/同哈希排除通过；两包沿原签名SHA256 2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538。Personal15967371 bytes/SHA256 7099a6a5c5b79e01b6a843bb271b5a7cacf7a69fcb2765c17f377407c98bf44a；General9233095 bytes/SHA256 5ef5bfb7bbeca690201cfa809938c0ede8be54799aaea0585d03f56ff516c461。已知窗口尾部超限保护在首次构建后补齐，最终已重新打包/核验。
 - README职责/使用与限制已更新，HOME导航/架构/文件索引仅复核无新HOME边界；本机DEVLOG沿既有忽略规则只记短结果。Memo保留原始六条反馈并追加已完成/待真机/原文容量遗留与音乐后置，不关闭整个反馈。精确提交IF本地main，无remote；原docs/chatdiscribtion.txt保持未跟踪。
+
+2026-11-30 更正：按月月明确的三个保存时机，压缩正文现必须存入对应小机Notes，替代本文件原先的可选note行为；失败补写与最新检查点恢复见[当前修复计划](2026-11-30-compression-notes.md)。

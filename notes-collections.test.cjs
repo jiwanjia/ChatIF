@@ -103,10 +103,11 @@ test('group summary defaults to earliest created member, persists selection with
   storage.setItem = write;
   assert.equal(w.IFNoteSummary.profileFor(w.IFContactsStore.getGroup(group.id)).id, other.id);
   const prepare = [], replies = [];
-  w.IFSessionMemory.prepare = async (selected, history, _prompt, options) => { prepare.push({selected, options}); return {history}; };
+  w.IFSessionMemory.prepare = async (selected, history, _prompt, options) => { prepare.push({selected, options}); return {history, warning: 'Notes pending: fixture disk failure.'}; };
   w.IFChatAPI.send = async (member, history) => { replies.push({member, history}); return {text: 'Reply'}; };
   const result = await w.IFGroupChat.reply(w.IFContactsStore.getGroup(group.id), {signal: new AbortController().signal, onStatus() {}});
   assert.equal(result.complete, true);
+  assert.match(result.text, /Notes pending: fixture disk failure/);
   assert.equal(prepare.length, 1);
   assert.equal(prepare[0].selected.id, other.id);
   assert.equal(prepare[0].options.shared, true);

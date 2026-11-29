@@ -111,7 +111,10 @@ test('voice is opt-in, generated once and committed with scoped sharing; activit
 });
 
 test('summary reduces active history while originals stay searchable, and reopen reuses the checkpoint', async () => {
-  const {window: w, storage} = fixture(base);
+  const {window: w, storage} = fixture([...base, 'notebook-store']);
+  const notes = new Map();
+  w.IFFileStore = {read: async (table, id) => id ? notes.get(id) : [...notes.values()],
+    put: async (table, note) => { notes.set(note.id, structuredClone(note)); return note; }};
   const profile = w.IFContactsStore.save({name: 'One', toolSettings: {threshold: 4000}});
   for (let i = 0; i < 38; i++) w.IFContactsStore.append(profile.id, {from: i % 2 ? 'them' : 'me', text: `unique-${i} ` + '原文'.repeat(700)});
   let calls = 0;
@@ -128,6 +131,7 @@ test('summary reduces active history while originals stay searchable, and reopen
   const before = calls;
   await w.IFSessionMemory.prepare({...profile, toolSettings: {autoCompact: false}}, original, '');
   assert.equal(calls, before);
+  assert.equal(notes.size, 1);
   assert.equal(storage.get('if.context.v1.' + profile.id + ':' + profile.id), checkpoint);
 });
 

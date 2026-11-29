@@ -687,3 +687,9 @@ The Home Music strip now shows 48 static vertical bars derived from the selected
 
 
 Home quote correction: Favorite words again retains the preceding phrase in a faded line above the current phrase, starting with the second phrase. The two-line lyrics/quote area is 6px higher to slightly reduce its gap from the apps. The whole-song waveform remains unchanged. Twelve targeted browser checks passed; source-only, no APK. [Scope](docs/2026-11-30-home-lyrics-spacing.md).
+
+## Compression Notes correction · source preview
+
+Every successful conversation compression now saves its actual summary in the summarizing companion's Notes, independently of the Notebook tool switch. This replaces the older optional-note behavior described above. Companion-initiated notes and Make a note remain available. Failed Notes writes keep a pending checkpoint for retry when preparing a reply or opening Notes, without generating the summary again or duplicating it. Pending copies are preserved before another compression; replies can continue within the configured model window.
+
+Opening Notes can also recover the device's latest valid legacy checkpoint, labelled Recovered conversation summary. Earlier checkpoints already overwritten by an old version cannot be recovered this way. Group summaries retain their actual author's notebook and source conversation; old group checkpoints without an author use the group's current summary companion. Originals remain stored locally. Forty-four related Node tests and thirteen browser checks passed, including 390/320 layouts. Source only; no APK or device update. [Scope and evidence](docs/2026-11-30-compression-notes.md).

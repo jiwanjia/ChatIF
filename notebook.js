@@ -5,6 +5,7 @@
   let pickerOpen = false;
   let onSource = () => {};
   let shown = 20;
+  let recovery = Promise.resolve('');
   const esc = value => window.IFContactsView.escape(value);
   const notebook = () => window.IFNotebookStore;
   async function owners() {
@@ -59,6 +60,7 @@
     if (!root) return;
     const current = ++generation;
     try {
+      const recoveryWarning = await recovery;
       const profiles = await owners();
       if (!profiles.some(profile => profile.id === profileId)) profileId = profiles[0]?.id || '';
       const profile = profiles.find(item => item.id === profileId);
@@ -85,6 +87,7 @@
       root.innerHTML = `<section class="notes-shell contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? '<button type="button" class="contacts-text-button" data-notes-new>New private note</button>' : ''}</header>
         <div class="contacts-scroll">${selected || editing ? '' : picker}${editing ? editor(note) : note ? entry(note) : `<label class="notes-search">${window.IFMessagesView.icon('search')}<input name="noteQuery" type="search" maxlength="200" value="${esc(query)}" aria-label="Search notes"></label><div class="notes-list">${notes.map(item => entry(item,true)).join('') || '<p class="contacts-footnote">Nothing here yet.</p>'}</div>${more ? '<button type="button" class="contacts-text-button" data-notes-more>More notes</button>' : ''}`}</div><p class="notes-status contacts-status" role="status"></p>
         <nav class="notes-bottom" aria-label="Notebooks"><button type="button" data-note-author="companion" aria-pressed="${!human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">✧</span>Companion</button><button type="button" data-note-author="user" aria-pressed="${human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">${window.IFMessagesView.icon('heart')}</span>My notes</button></nav></section>`;
+      status(recoveryWarning);
       root.querySelector('[name=noteProfile]')?.addEventListener('change', event => { profileId = event.target.value; selected = undefined; shown = 20; render(); });
       root.querySelector('[name=noteQuery]')?.addEventListener('change', event => { query = event.target.value; shown = 20; render(); });
       root.querySelectorAll('[data-inline-note]').forEach(form => form.addEventListener('submit', async event => {
@@ -141,6 +144,6 @@
     }
   }
   function unmount() { generation++; root?.removeEventListener('click', click); root = undefined; }
-  function mount(container, openSource) { unmount(); root = container; onSource = openSource; conversationId = ''; pickerOpen = false; selected = undefined; editing = false; root.addEventListener('click', click); render(); }
+  function mount(container, openSource) { unmount(); root = container; onSource = openSource; conversationId = ''; pickerOpen = false; selected = undefined; editing = false; root.addEventListener('click', click); recovery = window.IFSessionMemory.recoverNotes().catch(error => error.message); render(); }
   window.IFNotebook = {mount, unmount};
 })();

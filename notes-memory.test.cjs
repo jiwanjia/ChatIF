@@ -98,14 +98,15 @@ test('notebook tool enforces current permission and scopes group notes to their 
   assert.equal((await turn.execute('notebook', {action: 'search'})).ok, false);
 });
 
-test('successful compression can save a separate note once; cancelled work saves neither note nor checkpoint', async () => {
+test('successful compression saves its actual summary once; cancelled work publishes neither note nor checkpoint', async () => {
   const {w, notes, values} = fixture();
   const profile = w.IFContactsStore.save({name: 'One'});
   const history = Array.from({length: 40}, () => ({from: 'me', text: 'Original '.repeat(1000)}));
   w.IFChatAPI = {send: async () => ({text: JSON.stringify({summary: 'Compact summary.', note: {title: 'Worth keeping', text: 'An independent short thought.'}})})};
   await w.IFSessionMemory.prepare(profile, history, '', {force: true});
   assert.equal(notes.size, 1);
-  assert.ok((await w.IFNotebookStore.overview(profile.id)).includes('An independent short thought.'));
+  assert.ok((await w.IFNotebookStore.overview(profile.id)).includes('Compact summary.'));
+  assert.equal([...notes.values()][0].kind, 'compression');
   const checkpoint = values.get(`if.context.v1.${profile.id}:${profile.id}`);
   await w.IFSessionMemory.prepare(profile, history, '', {force: true});
   assert.equal(notes.size, 1);
@@ -115,4 +116,114 @@ test('successful compression can save a separate note once; cancelled work saves
   await assert.rejects(w.IFSessionMemory.prepare(profile, next, '', {force: true, signal: controller.signal}), /Stopped/);
   assert.equal(notes.size, 1);
   assert.equal(values.get(`if.context.v1.${profile.id}:${profile.id}`), checkpoint);
+});
+
+function longConversation(w, profile) {
+  for (let index = 0; index < 40; index++) w.IFContactsStore.append(profile.id, {from: index % 2 ? 'them' : 'me', text: `${index}:` + 'Original '.repeat(1000)});
+  return w.IFContactsStore.thread(profile.id);
+}
+
+test('JSON note:null and plain text summaries enter Notes even with the notebook tool disabled', async () => {
+  for (const response of [JSON.stringify({summary: 'Saved summary.', note: null}), 'Saved summary.']) {
+    const {w, notes} = fixture();
+    const profile = w.IFContactsStore.save({name: 'One', toolSettings: {notebook: false}});
+    const history = longConversation(w, profile);
+    w.IFChatAPI = {send: async () => ({text: response})};
+    await w.IFSessionMemory.prepare(profile, history, '', {force: true});
+    const note = [...notes.values()][0];
+    assert.equal(note.text, 'Saved summary.');
+    assert.equal(note.author, 'companion');
+    assert.equal(note.profileId, profile.id);
+    assert.equal(note.source.conversationId, profile.id);
+    assert.ok(history.some(message => message.id === note.source.messageId));
+    assert.equal((await w.IFNotebookStore.userNotes()).length, 0);
+    assert.equal(JSON.stringify(w.IFContactsStore.thread(profile.id)), JSON.stringify(history));
+  }
+});
+
+test('failed Notes writes retain pending checkpoint, allow replies without replacement, then retry without generation', async () => {
+  const {w, notes, values} = fixture();
+  const profile = w.IFContactsStore.save({name: 'One'});
+  const history = longConversation(w, profile);
+  let calls = 0;
+  w.IFChatAPI = {send: async () => { calls++; return {text: 'Keep this summary.'}; }};
+  const put = w.IFFileStore.put;
+  w.IFFileStore.put = async () => { throw Error('Disk full'); };
+  const result = await w.IFSessionMemory.prepare(profile, history, '', {force: true});
+  assert.match(result.warning, /could not be saved to Notes/);
+  const key = `if.context.v1.${profile.id}:${profile.id}`;
+  const pending = values.get(key);
+  assert.equal(JSON.parse(pending).noteSaved, false);
+  const previousCalls = calls;
+  const retry = await w.IFSessionMemory.prepare(profile, [...history, ...history], '', {force: true});
+  assert.match(retry.warning, /Disk full/);
+  assert.equal(retry.history[0].derivedSummary, true);
+  await assert.rejects(w.IFSessionMemory.prepare({...profile, toolSettings: {contextWindow: 4000}}, history, '', {force: true}), /model window/);
+  assert.equal(values.get(key), pending);
+  assert.equal(calls, previousCalls);
+  assert.match(await w.IFSessionMemory.recoverNotes(), /Disk full/);
+  w.IFFileStore.put = put;
+  assert.equal(await w.IFSessionMemory.recoverNotes(), '');
+  assert.equal(notes.size, 1);
+  assert.equal(JSON.parse(values.get(key)).noteSaved, true);
+  await w.IFSessionMemory.prepare(profile, history, '');
+  await w.IFSessionMemory.recoverNotes();
+  assert.equal(notes.size, 1);
+  assert.equal(calls, previousCalls);
+});
+
+test('legacy latest checkpoints recover only validated summaries, preserving original date and long text', async () => {
+  const {w, notes, values} = fixture();
+  const profile = w.IFContactsStore.save({name: 'One'});
+  const history = longConversation(w, profile);
+  const summary = '长'.repeat(9000);
+  w.IFChatAPI = {send: async () => ({text: JSON.stringify({summary, note: null})})};
+  await w.IFSessionMemory.prepare(profile, history, '', {force: true});
+  assert.equal([...notes.values()][0].text, summary);
+  const key = `if.context.v1.${profile.id}:${profile.id}`;
+  const entry = JSON.parse(values.get(key));
+  delete entry.noteSaved;
+  delete entry.profileId;
+  values.set(key, JSON.stringify(entry));
+  notes.clear(); // Simulate an old version's checkpoint without its Notes copy.
+  w.IFChatAPI.send = async () => { throw Error('Recovery must not call the model'); };
+  await Promise.all([w.IFSessionMemory.recoverNotes(), w.IFSessionMemory.recoverNotes()]);
+  assert.equal(notes.size, 1);
+  const recovered = [...notes.values()][0];
+  assert.equal(recovered.title, 'Recovered conversation summary');
+  assert.equal(recovered.text, summary);
+  assert.equal(recovered.at, entry.at);
+  assert.ok((await w.IFNotebookStore.overview(profile.id)).length < 2600);
+  await assert.rejects(w.IFNotebookStore.add(profile.id, {title: 'Normal note', text: summary}), /8,000/);
+  values.set(key, JSON.stringify({...entry, hash: 'invalid'}));
+  assert.equal(await w.IFSessionMemory.recoverNotes(), '');
+  assert.equal(notes.size, 1);
+});
+
+test('shared checkpoints keep the actual summary author and group source on recovery', async () => {
+  const {w, notes, values} = fixture();
+  const one = w.IFContactsStore.save({name: 'One'});
+  const two = w.IFContactsStore.save({name: 'Two'});
+  const group = w.IFContactsStore.saveGroup('Group', [one.id, two.id]);
+  for (let index = 0; index < 40; index++) w.IFContactsStore.append(group.id, {from: 'me', text: 'Group '.repeat(1000)});
+  const history = w.IFContactsStore.thread(group.id);
+  w.IFChatAPI = {send: async () => ({text: 'Shared summary.'})};
+  await w.IFSessionMemory.prepare(two, history, '', {force: true, conversationId: group.id, shared: true});
+  const key = `if.context.v1.${group.id}:shared`;
+  const entry = JSON.parse(values.get(key));
+  assert.equal(entry.profileId, two.id);
+  assert.equal([...notes.values()][0].source.conversationId, group.id);
+  assert.equal((await w.IFNotebookStore.list(one.id)).notes.length, 0);
+  notes.clear();
+  values.set(key, JSON.stringify({...entry, noteSaved: false}));
+  w.IFNoteSummary = {profileFor: () => one};
+  await w.IFSessionMemory.recoverNotes();
+  assert.equal([...notes.values()][0].profileId, two.id);
+  notes.clear();
+  delete entry.profileId;
+  delete entry.noteSaved;
+  values.set(key, JSON.stringify(entry));
+  await w.IFSessionMemory.recoverNotes();
+  assert.equal([...notes.values()][0].profileId, one.id);
+  assert.equal([...notes.values()][0].title, 'Recovered conversation summary');
 });
