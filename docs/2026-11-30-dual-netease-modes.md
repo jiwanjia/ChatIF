@@ -81,3 +81,4 @@
 - **测试**：`node --test music.test.cjs` 27/27 通过（新增直连登录/搜索/歌词/播放、表单可见性、外部媒体桥、index.html 断言；删除内置凭据相关 3 条）；`feedback-ui.test.cjs` 通过；全部改动 JS `node --check` 通过；`verify-apk.py` py_compile 通过；Android `compilePersonalDebugJavaWithJavac` 离线编译 **BUILD SUCCESSFUL**（仅原有 MainActivity 过期 API 提示）。
 - **未做**：未打包 APK；未真机验证（月月手机验收：不填凭据扫码登录→搜索→播放→歌词；填凭据走官方流程）；未发真实网易云请求；未处理网易云 weapi 协议未来变更。
 - **已知边界**：直连模式仅 APK 内可用（浏览器预览受跨域限制）；官方模式对非开发者账号的平台限制依旧存在，不在本任务范围。
+- **UI 简化（月月验收后追加）**：网易云连接卡片默认只显示一个按钮——未登录「Sign in」、已登录「Sign out」；点击 Sign in 出授权链接后**自动轮询检查**（3 秒间隔，成功自动清空链接并显示「Signed in · 昵称」）；官方三件套（App ID / Private key / App secret + Save + Authorize account + Check connection）收进「I have my own developer App ID」折叠内。music.test.cjs 同步更新，27/27 通过。
