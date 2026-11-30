@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-56'
-apk = root / f'.tmp/android/IF-0.8.24-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-59'
+apk = root / f'.tmp/android/IF-0.8.27-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -44,7 +44,7 @@ with zipfile.ZipFile(apk) as package:
     assert 'netease-builtin.js' not in html, 'Runtime still loads a built-in credential file'
     assets = {name: package.read('assets/' + name) for name in actual}
     for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-netease-local.js', 'music-external.js',
-                 'music-providers.js', 'music-lyrics.js', 'music-player.js', 'music-connections.js', 'music-view.js',
+                 'home-paging.js', 'appearance.js', 'music-providers.js', 'music-lyrics.js', 'music-player.js', 'music-connections.js', 'music-view.js',
                  'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
         assert name in actual, f'Missing music asset: {name}'
     secrets_file = root / '.local/netease-builtin.json'
@@ -63,7 +63,7 @@ with zipfile.ZipFile(apk) as package:
         assert name in actual, f'Missing Wuxiang runtime asset: {name}'
     for marker in (b'Lcom/yueyue/ifphone/WuxiangInterface;', b'IFAndroidWuxiang', b'IFWuxiangPage'):
         assert any(marker in dex for dex in dex_files), f'Missing native Wuxiang bridge: {marker.decode()}'
-    for marker in (b'Lcom/yueyue/ifphone/MusicTransport;', b'IFAndroidMusic', b'IFMusicNativeResult'):
+    for marker in (b'Lcom/yueyue/ifphone/MusicTransport;', b'Lcom/yueyue/ifphone/NetEaseSignIn;', b'IFAndroidMusic', b'IFMusicNativeResult'):
         assert any(marker in dex for dex in dex_files), f'Missing native music bridge: {marker.decode()}'
     for name in ('conversation-import.js', 'share-import.js', 'chat-choices.js', 'chat-choices.css',
                  'chat-components.js', 'chat-rich-text.js', 'chat-response-view.js', 'keyboard-viewport.js'):

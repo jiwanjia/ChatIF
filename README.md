@@ -2,6 +2,12 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## 0.8.27-test · Personal and General
+
+[Personal APK](.tmp/android/IF-0.8.27-personal-test.apk) · [General APK](.tmp/android/IF-0.8.27-general-test.apk), code 59. Includes the committed Android 12 icon/background fallbacks, Direct NetEase raw RSA/CSRF and diagnostic fixes, finger-following Home paging and neutral grayscale palette calculation. Fixed warm-colored app artwork is intentionally unchanged. This package supersedes the source-only delivery status below.
+
+Three actual Java weapi encryption vectors matched independent Node crypto for both AES layers and raw RSA, including Unicode, CSRF and form round trips; three targeted Direct music tests passed. Both offline builds, original package IDs/certificates, 191/182 source-to-APK runtime assets, General private-asset exclusion and download HEAD checks passed. These checks do not prove acceptance of a real account, network or song by NetEase. [Verification evidence](docs/2026-11-30-package-0.8.27.md).
+
 ## Home paging · source update
 
 Home pages now follow horizontal finger movement, reveal the neighboring page and settle forward/back or rebound on release. Short/cancelled drags do not navigate; the player and dock stay fixed. Long-press icon arrangement keeps edge-hold paging and exact saved slots. Runtime detection normalizes legacy WebView CSS zoom rectangles for edge/slot hit testing, while modern coordinates are left unchanged. Three focused paging tests and three existing layout-state tests passed, plus Chromium touch checks for follow/rebound/cancel, edge-held icon transfer and reload persistence, including a 1.09x full-screen trial. These are source/browser checks, not Android 12 device acceptance. No APK/version update. Scope: docs/2026-11-30-home-paging.md.
