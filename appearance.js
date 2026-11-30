@@ -56,7 +56,7 @@
     const max = Math.max(...rgb), min = Math.min(...rgb), delta = max - min;
     let hue = 0;
     if (delta) hue = 60 * (max === rgb[0] ? ((rgb[1] - rgb[2]) / delta + 6) % 6 : max === rgb[1] ? (rgb[2] - rgb[0]) / delta + 2 : (rgb[0] - rgb[1]) / delta + 4);
-    const saturation = Math.min(.4, Math.max(.06, delta / Math.max(.01, 1 - Math.abs(max + min - 1))));
+    const saturation = delta === 0 ? 0 : Math.min(.4, Math.max(.06, delta / Math.max(.01, 1 - Math.abs(max + min - 1))));
     room.style.setProperty('--chat-day-rgb', tone(hue,saturation,.94));
     room.style.setProperty('--chat-night-rgb', tone(hue,saturation,.16));
     room.style.setProperty('--chat-night-ink-rgb', tone(hue,saturation,.9));
