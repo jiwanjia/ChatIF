@@ -2,9 +2,35 @@
 (() => {
   const esc = value => window.IFMessagesView.escapeText(value);
   let root, binding, request;
+  let directPoll = null, directPollBusy = false;
   const logins = new Map();
   const store = () => window.IFMusicStore;
   const direct = () => window.IFMusicDirect;
+  function stopDirectPoll() { if (directPoll) { clearInterval(directPoll); directPoll = null; } directPollBusy = false; }
+  function startDirectPoll(form, key) {
+    stopDirectPoll();
+    const status = form.querySelector('.music-connection-status');
+    const tick = async () => {
+      if (directPollBusy || !form.isConnected) return;
+      directPollBusy = true;
+      try {
+        const result = await direct().pollLogin(key);
+        if (!form.isConnected) { stopDirectPoll(); return; }
+        if (result.startsWith('Signed in')) {
+          stopDirectPoll();
+          const box = form.querySelector('.music-login');
+          if (box) box.innerHTML = '';
+          status.textContent = result;
+          refreshDirectState(form);
+        } else if (result.startsWith('Confirm authorization')) status.textContent = result;
+      } catch (error) {
+        stopDirectPoll();
+        if (form.isConnected) status.textContent = error.message;
+      } finally { directPollBusy = false; }
+    };
+    directPoll = setInterval(tick, 3000);
+    tick();
+  }
   function credentialSnapshot(provider) {
     try { return {credentials:store().secret(provider)}; }
     catch { return {unavailable:true, credentials:{}}; }
@@ -29,11 +55,20 @@
     }
   }
   function directStateText() {
-    return directSignedIn() ? 'Signed in on this device' : 'Not signed in';
+    try {
+      if (!directSignedIn()) return 'Not signed in';
+      const name = direct()?.nickname?.() || '';
+      return name ? `Signed in · ${name}` : 'Signed in';
+    } catch { return 'Not signed in'; }
   }
   function refreshDirectState(form) {
     const node = form.querySelector('[data-music-direct-state]');
     if (node) node.textContent = directStateText();
+    const signed = directSignedIn();
+    const loginButton = form.querySelector('[data-music-direct-login]');
+    const logoutButton = form.querySelector('[data-music-direct-logout]');
+    if (loginButton) loginButton.hidden = signed;
+    if (logoutButton) logoutButton.hidden = !signed;
   }
   function markup() {
     const connections = store().read().connections;
@@ -44,10 +79,9 @@
       const live = provider === 'netease' && directSignedIn();
       const summary = snapshot.unavailable ? 'Storage unavailable' : live ? 'Direct · signed in' : saved?.connected ? 'Connected' : saved ? 'Saved · not checked' : 'Not connected';
       return `<details class="music-connection"><summary>${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'} <small>${summary}</small></summary><form data-music-connection="${provider}">
-      ${provider === 'audius' ? `<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key">${savedField('apiKey', credentials)}</label><p>Use an API key, not the backend-only bearer token.</p>`
-        : `<label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Optional App secret">${savedField('appSecret', credentials)}</label>`}
-      <p>${provider === 'netease' ? 'Official OpenAPI needs your own developer credentials; NetEase personal apps authorize only the developer account. Saved values stay on this device.' : 'Saved values stay in these fields and return when you reopen this page. Keys and secrets may appear as dots.'}</p><div class="music-actions">${provider === 'netease' ? '<button type="submit">Save</button><button type="button" data-music-authorize>Authorize account</button>' : '<button type="submit">Save</button>'}<button type="button" data-music-check>Check connection</button></div>
-      ${provider === 'netease' ? `<div class="music-direct"><p>Direct mode · <small data-music-direct-state>${directStateText()}</small></p><p>Signed in on this device without developer credentials. Your NetEase cookie stays on this phone and is never sent to any server.</p><div class="music-actions"><button type="button" data-music-direct-login>Direct sign-in</button><button type="button" data-music-direct-check>Check direct sign-in</button><button type="button" data-music-direct-logout>Sign out</button></div></div>` : ''}<div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
+      ${provider === 'audius' ? `<label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="Your Audius API key">${savedField('apiKey', credentials)}</label><p>Use an API key, not the backend-only bearer token.</p><p>Saved values stay in these fields and return when you reopen this page. Keys and secrets may appear as dots.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-check>Check connection</button></div>`
+        : `<p>Sign in with your NetEase account. Direct sign-in keeps the cookie on this phone and needs no developer App ID.</p><details class="music-developer"><summary>I have my own developer App ID</summary><label>App ID<input name="appId" value="${esc(saved?.appId || '')}" maxlength="100" autocomplete="off"></label><label>Private key · PKCS#8<textarea name="privateKey" autocomplete="off" spellcheck="false" placeholder="BEGIN PRIVATE KEY"></textarea>${savedField('privateKey', credentials)}</label><label>App secret · optional, for token renewal<input name="appSecret" type="password" autocomplete="off" placeholder="Optional App secret">${savedField('appSecret', credentials)}</label><p>NetEase personal apps authorize only the developer account. Saved values stay on this device.</p><div class="music-actions"><button type="submit">Save</button><button type="button" data-music-authorize>Authorize account</button><button type="button" data-music-check>Check connection</button></div></details>`}
+      ${provider === 'netease' ? `<div class="music-direct"><p>Direct mode · <small data-music-direct-state>${directStateText()}</small></p><p>Signed in on this device without developer credentials. Your NetEase cookie stays on this phone and is never sent to any server.</p><div class="music-actions"><button type="button" data-music-direct-login>Sign in</button><button type="button" data-music-direct-logout hidden>Sign out</button></div></div>` : ''}<div class="music-login"></div><p class="music-connection-status" role="status"></p></form></details>`;
     }).join('')}</details>`;
   }
   function save(form) {
@@ -93,22 +127,20 @@
         if (!login) throw Error('Start authorization first.');
         result = await window.IFMusicNetEase.pollLogin(login.key,controller.signal);
       } else if (mode === 'direct-login') {
+        stopDirectPoll();
         const login = await direct().beginLogin(controller.signal);
         if (controller.signal.aborted) return;
         logins.set(form,{...login, direct:true});
         const box = form.querySelector('.music-login');
-        box.innerHTML = '<p>Open the link and approve with NetEase Cloud Music. Then return here.</p><button type="button" data-music-open-login>Open authorization link ↗</button><button type="button" data-music-direct-poll>Check direct sign-in</button>';
+        box.innerHTML = '<p>Open the link and approve with NetEase Cloud Music. This page checks automatically afterward.</p><button type="button" data-music-open-login>Open authorization link ↗</button>';
+        startDirectPoll(form, login.key);
         result = 'Direct authorization link ready.';
-      } else if (mode === 'direct-poll') {
-        const login = logins.get(form);
-        if (!login?.direct) throw Error('Start direct sign-in first.');
-        result = await direct().pollLogin(login.key,controller.signal);
-        refreshDirectState(form);
-      } else if (mode === 'direct-check') {
-        result = await direct().status(controller.signal);
-        refreshDirectState(form);
       } else if (mode === 'direct-logout') {
+        stopDirectPoll();
         direct().logout();
+        logins.delete(form);
+        const box = form.querySelector('.music-login');
+        if (box) box.innerHTML = '';
         refreshDirectState(form);
         result = 'Signed out of direct mode.';
       } else result = await window.IFMusicProviders.check(provider,controller.signal);
@@ -122,7 +154,7 @@
       if (form.isConnected && request === controller) form.querySelectorAll('button').forEach(button => { button.disabled = false; });
     }
   }
-  function unmount() { request?.abort(); binding?.abort(); logins.clear(); root = undefined; }
+  function unmount() { stopDirectPoll(); request?.abort(); binding?.abort(); logins.clear(); root = undefined; }
   function bind(container) {
     unmount(); root = container; binding = new AbortController();
     for (const form of root.querySelectorAll('[data-music-connection]')) {
@@ -143,8 +175,6 @@
       if (button.hasAttribute('data-music-authorize')) action(form,'authorize');
       if (button.hasAttribute('data-music-poll')) action(form,'poll');
       if (button.hasAttribute('data-music-direct-login')) action(form,'direct-login');
-      if (button.hasAttribute('data-music-direct-poll')) action(form,'direct-poll');
-      if (button.hasAttribute('data-music-direct-check')) action(form,'direct-check');
       if (button.hasAttribute('data-music-direct-logout')) action(form,'direct-logout');
       if (button.hasAttribute('data-music-open-login')) {
         const login = logins.get(form);

@@ -100,6 +100,9 @@
 .music-page-status { position:sticky; bottom:0; margin:10px 0 0; padding:9px; background:rgb(var(--if-panel-rgb,238 241 230) / .96); border-radius:10px; }
 .music-page-status:empty { display:none; }
 .music-login button { margin:5px 5px 0 0; }
+.music-developer { border-top:1px dashed #8a9f8940; margin-top:6px; }
+.music-developer summary { font-size:11px; }
+.music-developer > p { margin:6px 0; }
 .music-direct { border-top:1px dashed #8a9f8940; margin-top:10px; padding-top:6px; }
 .music-direct p { margin:6px 0; }
 .music-external { border:1px solid var(--music-line); border-radius:18px; padding:12px; margin:4px 0 16px; background:var(--music-fill); }

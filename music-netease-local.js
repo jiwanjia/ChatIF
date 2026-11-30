@@ -9,6 +9,7 @@
   }
   function cookie() { return String(secret().cookie || ''); }
   function signedIn() { return cookie().includes('MUSIC_U='); }
+  function nickname() { return String(secret().nickname || ''); }
   function csrf() {
     const match = cookie().match(/(?:^|;\s*)__csrf=([^;]+)/);
     return match ? match[1] : '';
@@ -39,6 +40,8 @@
       store().setSecret(secretKey, {cookie: raw});
       store().markConnected('netease', true);
       const name = await status(signal, true).catch(() => '');
+      const saved = name.startsWith('Signed in ·') ? name.slice(12).trim() : '';
+      if (saved) store().setSecret(secretKey, {nickname: saved});
       return name.startsWith('Signed in ·') ? name : 'Signed in.';
     }
     if (code === 801) return 'Waiting for you to open the authorization link.';
@@ -59,7 +62,7 @@
     }
   }
   function logout() {
-    store().setSecret(secretKey, {cookie: ''});
+    store().setSecret(secretKey, {cookie: '', nickname: ''});
     store().markConnected('netease', false);
   }
   async function search(query, signal, offset = 0) {
@@ -83,7 +86,7 @@
     if (data?.nolyric || data?.uncollected) return {...window.IFMusicLyrics.parse(), source:'NetEase Cloud Music'};
     return {...window.IFMusicLyrics.parse(data?.lrc?.lyric, ''), source:'NetEase Cloud Music'};
   }
-  window.IFMusicDirect = {signedIn, beginLogin, pollLogin, status, logout, search, stream, lyrics};
+  window.IFMusicDirect = {signedIn, nickname, beginLogin, pollLogin, status, logout, search, stream, lyrics};
   // Backwards-compatible alias used by tests and older references.
   window.IFMusicNetEaseLocal = window.IFMusicDirect;
 })();

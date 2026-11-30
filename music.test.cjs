@@ -19,7 +19,7 @@ function fixture(names = ['credential-store','music-store','music-lyrics','music
     pause() { this.paused=true; this.dispatchEvent(new Event('pause')); }
   }
   const context = vm.createContext({window, crypto:webcrypto, URL, URLSearchParams, AbortController, DOMException,
-    TextEncoder, TextDecoder, Uint8Array, atob, btoa, setTimeout, clearTimeout, CustomEvent, Audio:FakeAudio,
+    TextEncoder, TextDecoder, Uint8Array, atob, btoa, setTimeout, clearTimeout, setInterval, clearInterval, CustomEvent, Audio:FakeAudio,
     localStorage:{getItem:key=>values.get(key) || null, setItem(key,value) { if (fail && key === 'if.music.v1') throw Error('quota'); values.set(key,value); }, removeItem:key=>values.delete(key)}});
   for (const name of names) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
   return {w:window, values, audios, context, fail:()=>{fail=true;}};
@@ -460,13 +460,16 @@ function connectionButtons(w, context, provider = 'netease') {
   const login = {innerHTML:''};
   const summary = {textContent:''};
   const directState = {textContent:''};
+  const directLogin = {hidden:false};
+  const directLogout = {hidden:true};
   const form = {dataset:{musicConnection:provider}, isConnected:true,
     elements:{appId:{value:''},privateKey:{value:''},appSecret:{value:''},apiKey:{value:''}},
-    querySelector:selector => selector === '.music-login' ? login : selector === '[data-music-direct-state]' ? directState : status,
+    querySelector:selector => selector === '.music-login' ? login : selector === '[data-music-direct-state]' ? directState
+      : selector === '[data-music-direct-login]' ? directLogin : selector === '[data-music-direct-logout]' ? directLogout : status,
     querySelectorAll:() => [],
     closest:() => ({querySelector:() => summary})};
   w.IFMusicConnections.bind({querySelectorAll:() => [form],addEventListener:(name,listener) => {listeners[name] = listener;}});
-  return {status,login,directState,form,async click(attribute) {
+  return {status,login,directState,directLogin,directLogout,form,async click(attribute) {
     const button = {hasAttribute:name => name === attribute};
     listeners.click({target:{closest:selector => selector === 'button' ? button : form}});
     await new Promise(resolve => setImmediate(resolve));
@@ -494,24 +497,34 @@ test('new users can check and authorize the official connection through buttons'
   assert.equal(values.get('if.music.v1'),undefined);
 });
 
-test('direct sign-in buttons drive the device-local flow without saving the form', async () => {
+test('direct sign-in starts an automatic check and leaves one button at a time', async () => {
   const {w,context,values} = fixture();
   const calls = [];
   let signedIn = false;
   w.IFMusicDirect = {
     signedIn: () => signedIn,
+    nickname: () => '',
     beginLogin: async () => { calls.push('begin'); return {key:'direct-key',url:'https://example.test/direct'}; },
-    pollLogin: async key => { calls.push(key); signedIn = true; return 'Signed in.'; },
+    pollLogin: async key => { calls.push(`poll:${key}`); signedIn = true; return 'Signed in.'; },
     status: async () => 'Not signed in',
     logout: () => { calls.push('logout'); signedIn = false; }
   };
   const ui = connectionButtons(w,context);
+  assert.equal(ui.directLogin.hidden,false);
+  assert.equal(ui.directLogout.hidden,true);
   await ui.click('data-music-direct-login');
-  assert.match(ui.login.innerHTML,/Check direct sign-in/);
-  await ui.click('data-music-direct-poll');
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.ok(calls.includes('begin'));
+  assert.ok(calls.includes('poll:direct-key'));
   assert.equal(ui.status.textContent,'Signed in.');
+  assert.equal(ui.login.innerHTML,'');
+  assert.equal(ui.directLogin.hidden,true);
+  assert.equal(ui.directLogout.hidden,false);
   await ui.click('data-music-direct-logout');
-  assert.deepEqual(calls,['begin','direct-key','logout']);
+  assert.equal(calls[calls.length-1],'logout');
+  assert.equal(ui.directLogin.hidden,false);
+  assert.equal(ui.directLogout.hidden,true);
+  w.IFMusicConnections.unmount();
   assert.equal(values.get('if.credentials.v1.music.netease'),undefined);
 });
 
@@ -534,10 +547,13 @@ test('music forms always show NetEase credential fields and direct sign-in', () 
   w.IFMessagesView={escapeText:value=>String(value)};
   vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
   const markup=w.IFMusicConnections.markup();
+  assert.match(markup,/<summary>I have my own developer App ID<\/summary>/);
   assert.match(markup,/<label>App ID/);
   assert.match(markup,/<label>Private key/);
   assert.match(markup,/<label>App secret/);
   assert.match(markup,/<button type="submit">Save<\/button>/);
+  assert.match(markup,/<button type="button" data-music-direct-login>Sign in<\/button>/);
+  assert.match(markup,/<button type="button" data-music-direct-logout hidden>Sign out<\/button>/);
   assert.match(markup,/data-music-authorize/);
   assert.match(markup,/data-music-direct-login/);
   assert.match(markup,/Direct mode/);
