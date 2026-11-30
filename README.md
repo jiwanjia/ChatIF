@@ -2,6 +2,10 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Home paging · source update
+
+Home pages now follow horizontal finger movement, reveal the neighboring page and settle forward/back or rebound on release. Short/cancelled drags do not navigate; the player and dock stay fixed. Long-press icon arrangement keeps edge-hold paging and exact saved slots. Runtime detection normalizes legacy WebView CSS zoom rectangles for edge/slot hit testing, while modern coordinates are left unchanged. Three focused paging tests and three existing layout-state tests passed, plus Chromium touch checks for follow/rebound/cancel, edge-held icon transfer and reload persistence, including a 1.09x full-screen trial. These are source/browser checks, not Android 12 device acceptance. No APK/version update. Scope: docs/2026-11-30-home-paging.md.
+
 ## Android 12 layout and Direct music · source fix
 
 Home and Dock icons share equal, non-shrinking pixel dimensions (52px, 48px or 40px by available height), independent of container-unit support. Older WebViews have a room-background width and Home card/text fallback. Direct NetEase weapi now uses the upstream raw RSA protocol, includes the CSRF token inside its encrypted parameters, and requests lyric versions explicitly. HTTP failures, empty responses and invalid JSON/structures receive distinct messages without exposing server bodies or deleting saved credentials. Three targeted music tests, a Java/Node RSA vector comparison, changed-script syntax checks and offline Android Java compilation passed. No APK was rebuilt; the existing 0.8.26 packages do not contain these fixes. Scope and evidence: docs/2026-11-30-android12-music-fix.md.

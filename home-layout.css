@@ -1,6 +1,11 @@
 /* Shared home: consistent app sizes and an anniversary card. */
 .home-page-area { display:flex; flex-direction:column; flex:1; min-height:0; touch-action:pan-y; }
 .home-page-area > .home-pages { margin-top:auto; }
+.home-page-viewport { flex:1; min-height:0; overflow:hidden; touch-action:pan-y; }
+.home-page-track { display:flex; width:100%; height:100%; }
+.home-page-panel { flex:0 0 100%; min-width:0; display:flex; flex-direction:column; }
+.home-page-preview { pointer-events:none; }
+.is-swiping-pages .home-page-track { will-change:transform; }
 .companion-card[hidden] { display:none; }
 .phone-home { backdrop-filter:blur(var(--home-blur,16px)) saturate(.8); -webkit-backdrop-filter:blur(var(--home-blur,16px)) saturate(.8); }
 /* An active filter, even blur(0), isolates child glass from the room backdrop. */

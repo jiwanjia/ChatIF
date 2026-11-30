@@ -18,7 +18,12 @@
   area.className = 'home-page-area';
   const card = home.querySelector('.companion-card');
   card.before(area);
-  area.append(card, grid, pages);
+  const viewport = document.createElement('div');
+  viewport.className = 'home-page-viewport';
+  const panel = document.createElement('div');
+  panel.className = 'home-page-panel';
+  panel.append(card, grid);
+  area.append(viewport, pages);
   function read(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
   }
@@ -30,6 +35,7 @@
   let press, pressTimer, ghost, target, pageTimer, pendingPage;
   let suppressClickUntil = 0;
   let noticeTimer;
+  let pager;
   function announce(message, visible = false) {
     status.textContent = message;
     status.classList.toggle('home-layout-notice', visible);
@@ -46,18 +52,12 @@
   function pageCount() {
     return Math.max(2, 1 + Math.ceil(Math.max(0,layout.snapshot().slots.length - pageSize) / laterSize()));
   }
-  function render() {
-    const row = (home.querySelector('.dock .app-icon')?.offsetHeight || 58) + 32;
-    secondarySize = Math.max(pageSize, Math.min(24, Math.floor((area.clientHeight - 40) / row) * 4));
+  function fillGrid(container, pageIndex, preview = false) {
     const state = layout.snapshot();
-    if (!editing) page = Math.min(page, pageCount() - 1);
-    allButtons.forEach(button => { button.hidden = !byId.has(button.dataset.app); stash.append(button); });
-    home.dataset.homePage = page;
-    card.hidden = page !== 0;
-    grid.replaceChildren();
+    container.replaceChildren();
     let occupiedRows = 0;
-    for (let index = 0; index < sizeFor(page); index++) {
-      const position = startFor(page) + index;
+    for (let index = 0; index < sizeFor(pageIndex); index++) {
+      const position = startFor(pageIndex) + index;
       const id = state.slots[position];
       const slot = document.createElement('div');
       slot.className = 'app-slot';
@@ -65,10 +65,31 @@
       slot.style.gridColumn = index % 4 + 1;
       slot.style.gridRow = Math.floor(index / 4) + 1;
       slot.hidden = !editing && !id;
-      if (id) { slot.append(byId.get(id)); occupiedRows = Math.floor(index / 4) + 1; }
-      grid.append(slot);
+      if (id) { slot.append(preview ? byId.get(id).cloneNode(true) : byId.get(id)); occupiedRows = Math.floor(index / 4) + 1; }
+      container.append(slot);
     }
-    grid.style.setProperty('--home-app-rows', editing ? sizeFor(page) / 4 : occupiedRows);
+    container.style.setProperty('--home-app-rows', editing ? sizeFor(pageIndex) / 4 : occupiedRows);
+  }
+  function previewPage(index) {
+    const preview = panel.cloneNode(false);
+    preview.classList.add('home-page-preview');
+    const previewCard = card.cloneNode(true);
+    previewCard.hidden = index !== 0;
+    const previewGrid = grid.cloneNode(false);
+    fillGrid(previewGrid, index, true);
+    preview.append(previewCard, previewGrid);
+    return preview;
+  }
+  function render() {
+    pager?.cancel();
+    const row = (home.querySelector('.dock .app-icon')?.offsetHeight || 58) + 32;
+    secondarySize = Math.max(pageSize, Math.min(24, Math.floor((area.clientHeight - 40) / row) * 4));
+    const state = layout.snapshot();
+    if (!editing) page = Math.min(page, pageCount() - 1);
+    allButtons.forEach(button => { button.hidden = !byId.has(button.dataset.app); stash.append(button); });
+    home.dataset.homePage = page;
+    card.hidden = page !== 0;
+    fillGrid(grid, page);
     state.dock.forEach(id => dock.insertBefore(byId.get(id), dock.querySelector('.dock-star-last')));
     dock.style.setProperty('--dock-count', state.dock.length);
     const count = Math.min(160 / pageSize, Math.max(pageCount(), page + 1) + (editing ? 1 : 0));
@@ -102,25 +123,25 @@
   function moveGhost(x, y) {
     ghost.style.left = `${x}px`; ghost.style.top = `${y}px`;
     target?.node.classList.remove('app-drop-target'); target = undefined;
-    const dockRect = dock.getBoundingClientRect();
+    const dockRect = pager.rect(dock);
     if (contains(dockRect, x, y)) {
       const items = [...dock.querySelectorAll('.app')];
       if (items.length === 4 && layout.locate(press.button.dataset.app).area === 'grid') {
-        const distances = items.map(button => { const rect = button.getBoundingClientRect(); return Math.abs(x - rect.left - rect.width / 2); });
+        const distances = items.map(button => { const rect = pager.rect(button); return Math.abs(x - rect.left - rect.width / 2); });
         const index = distances.indexOf(Math.min(...distances));
         target = {area:'dock', index, node:items[index]};
       } else {
-        const index = items.findIndex(button => { const rect = button.getBoundingClientRect(); return x < rect.left + rect.width / 2; });
+        const index = items.findIndex(button => { const rect = pager.rect(button); return x < rect.left + rect.width / 2; });
         target = {area:'dock', index:index < 0 ? items.length : index, node:dock};
       }
     } else {
-      for (const slot of grid.children) if (contains(slot.getBoundingClientRect(), x, y)) {
+      for (const slot of grid.children) if (contains(pager.rect(slot), x, y)) {
         target = {area:'grid', index:Number(slot.dataset.appSlot), node:slot}; break;
       }
     }
     target?.node.classList.add('app-drop-target');
-    const bounds = home.getBoundingClientRect();
-    const nearPages = [...pages.children].find(button => contains(button.getBoundingClientRect(), x, y));
+    const bounds = pager.rect(home);
+    const nearPages = [...pages.children].find(button => contains(pager.rect(button), x, y));
     const next = nearPages ? Number(nearPages.dataset.homePage) : x < bounds.left + 25 ? page - 1 : x > bounds.right - 25 ? page + 1 : page;
     if (next === page || next < 0 || next >= 160 / pageSize) { clearPageTimer(); return; }
     if (pendingPage === next) return;
@@ -129,6 +150,7 @@
   }
   function startDrag() {
     if (!press || home.classList.contains('is-app-open')) return;
+    pager.cancel();
     home.setPointerCapture(press.pointerId);
     setEditing(true);
     press.button.classList.add('app-drag-source');
@@ -145,8 +167,10 @@
     const button = event.target.closest('[data-home-page]');
     if (button) showPage(Number(button.dataset.homePage));
   });
-  let swipe;
-  area.addEventListener('pointerdown', event => { if (!editing && !event.target.closest('input, .card-resize-handle') && (!event.target.closest('button') || event.target.closest('.app'))) swipe = {x:event.clientX,y:event.clientY}; });
+  pager = window.IFHomePaging.create({home, viewport, panel, getPage:() => page,
+    getCount:pageCount, previewPage, selectPage:showPage,
+    canSwipe:() => !editing && !home.classList.contains('is-app-open'),
+    onSwipe:() => { resetDrag(); suppressClickUntil = performance.now() + 400; }});
   home.addEventListener('pointerdown', event => {
     const button = event.target.closest('.app[data-app]');
     if (!button || event.button !== 0 || home.classList.contains('is-app-open')) return;
@@ -166,19 +190,13 @@
       else if (target) announce('Keep at least one app in the dock. Swap it with another app to replace it.',true);
       suppressClickUntil = performance.now() + 350;
       resetDrag(); byId.get(id).focus({preventScroll:true});
-    } else {
-      resetDrag();
-      if (swipe && !editing && Math.abs(event.clientX-swipe.x)>45 && Math.abs(event.clientX-swipe.x)>Math.abs(event.clientY-swipe.y)*1.5) {
-        showPage(page + (event.clientX < swipe.x ? 1 : -1)); suppressClickUntil=performance.now()+350;
-      }
-    }
-    swipe = undefined;
+    } else resetDrag();
   });
-  home.addEventListener('pointercancel', () => { resetDrag(); swipe=undefined; });
+  home.addEventListener('pointercancel', resetDrag);
   home.addEventListener('click', event => {
     if (event.target.closest('.app[data-app]') && (editing || performance.now()<suppressClickUntil)) { event.preventDefault(); event.stopImmediatePropagation(); }
   },true);
-  home.addEventListener('contextmenu', event => { if (event.target.closest('.app[data-app]')) { event.preventDefault(); setEditing(true); } });
+  home.addEventListener('contextmenu', event => { if (event.target.closest('.app[data-app]')) { event.preventDefault(); if (!editing) setEditing(true); } });
   home.addEventListener('keydown', event => {
     const button = event.target.closest('.app[data-app]');
     if (event.key==='Escape' && editing) { event.preventDefault(); event.stopPropagation(); resetDrag(); setEditing(false); return; }
