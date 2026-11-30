@@ -476,6 +476,51 @@ function connectionButtons(w, context, provider = 'netease') {
   }};
 }
 
+test('direct mode reports transport and response failures without exposing or deleting credentials', async () => {
+  const {w} = fixture(['credential-store','music-store','music-network','music-netease-local']);
+  const savedCookie = 'MUSIC_U=fixture-user; __csrf=fixture-csrf';
+  w.IFMusicStore.setSecret('netease-local', {cookie:savedCookie});
+  const cases = [
+    [{status:403,body:'MUSIC_U=private-server-response'}, /HTTP 403/],
+    [{status:302,body:''}, /HTTP 302/],
+    [{body:'{}'}, /no valid HTTP status/],
+    [{status:200,body:'  '}, /empty response/],
+    [{status:200,body:'<html>private-server-response</html>'}, /unreadable response/],
+    ...['null','[]','{}','{"code":null}','{"code":true}','{"code":""}','{"code":"NaN"}'].map(body => [{status:200,body}, /unexpected response/]),
+    [{status:200,body:'{"code":301}'}, /sign-in expired/],
+    [{status:200,body:'{"code":-460}'}, /refused this network/],
+    [{status:200,body:'{"code":500}'}, /code 500/]
+  ];
+  for (const [response, expected] of cases) {
+    w.IFAndroidMusic = nativeMock(w, () => response);
+    await assert.rejects(w.IFMusicDirect.search('fixture'), error => {
+      assert.match(error.message, expected);
+      assert.doesNotMatch(error.message, /unknown|MUSIC_U|fixture-user|private-server-response/);
+      return true;
+    });
+    assert.equal(w.IFMusicStore.secret('netease-local').cookie, savedCookie);
+    assert.equal(w.IFMusicDirect.signedIn(), true);
+  }
+});
+
+test('native direct sign-in keeps saved credentials and fetches versioned lyrics', async () => {
+  const {w} = fixture(['credential-store','music-store','music-lyrics','music-network','music-netease-local']);
+  w.IFAndroidMusic = nativeMock(w, input => {
+    assert.equal(input.path, 'song/lyric');
+    assert.deepEqual(JSON.parse(input.params), {id:'42',tv:-1,lv:-1,rv:-1,kv:-1,_nmclfl:1});
+    return {status:200,body:JSON.stringify({code:200,lrc:{lyric:'[00:01.00]Hello'}})};
+  });
+  w.IFAndroidMusic.signIn = encoded => {
+    const {id} = JSON.parse(encoded);
+    w.IFMusicStore.setSecret('netease-local', {cookie:'MUSIC_U=fixture-user'});
+    setImmediate(() => w.IFMusicNativeResult(id, Buffer.from(JSON.stringify({signedIn:true})).toString('base64')));
+  };
+  assert.equal(await w.IFMusicDirect.signIn(), 'Signed in.');
+  assert.equal(w.IFMusicDirect.signedIn(), true);
+  assert.equal(w.IFMusicStore.secret('netease-local').cookie, 'MUSIC_U=fixture-user');
+  assert.equal((await w.IFMusicDirect.lyrics({id:'42'})).lines[0].text, 'Hello');
+});
+
 test('new users can check and authorize the official connection through buttons', async () => {
   const {w,context,values} = fixture();
   const calls = [];

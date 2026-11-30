@@ -19,7 +19,7 @@
 
   function page(playIcon) {
     return `<section class="music-page">
-      <header class="music-heading"><h2>Music<span>.</span></h2><button type="button" data-music-connections aria-expanded="false" aria-controls="music-connections-panel">Connections</button></header>
+      <header class="music-heading"><h2>Music<span>.</span></h2><div class="music-heading-actions"><button type="button" class="music-phone-access" data-music-phone-access aria-label="Control other music apps" title="Control other music apps" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10 5h4M11 18.5h2M10.5 9v5l4-2.5z"/></svg></button><button type="button" data-music-connections aria-expanded="false" aria-controls="music-connections-panel">Connections</button></div></header>
       <div id="music-connections-panel" hidden>${window.IFMusicConnections.markup()}</div>
       <section class="music-now">
         <div class="music-now-disc cd-disc"><img alt="Current song cover" referrerpolicy="no-referrer" hidden><span class="cd-hole"></span></div>
@@ -35,10 +35,6 @@
         </div>
         <div class="music-actions"><button type="button" data-external-step="-1" aria-label="Previous song">‹</button><button type="button" data-external-toggle aria-label="Play">${playIcon}</button><button type="button" data-external-step="1" aria-label="Next song">›</button></div>
         <input type="range" data-external-seek min="0" max="1" value="0" step="1" aria-label="Position in the other app"><p class="music-external-status" role="status"></p>
-      </section>
-      <section class="music-external-grant" hidden>
-        <p>Control music playing in other apps from here. Allow notification access for IF to read the current song and press play.</p>
-        <button type="button" data-external-permission>Allow notification access</button>
       </section>
       <section class="music-lyrics" aria-label="Song lyrics"></section>
       <div class="music-playmode">${choices('musicPlayMode','Playback',[['list','List loop'],['one','Repeat one'],['shuffle','Shuffle']])}</div>

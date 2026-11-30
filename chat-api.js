@@ -136,7 +136,7 @@
           guardText(update.text);
           partialText = update.text;
           options.onUpdate?.({text: [...parts, update.text].filter(Boolean).join('\n\n'),
-            thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n'),toolTrace:turn?.trace?.slice() || []});
+            thinking: [...thoughts, update.thinking].filter(Boolean).join('\n\n'),toolTrace:turn?.trace?.slice() || [],toolOffsets:turn?.toolOffsets?.slice() || []});
         }, controller.signal) : await response.json();
         if (controller.signal.aborted) throw Error('Stopped.');
         const reportedUsage = window.IFChatStream?.usage(profile.provider, data) || null;
@@ -157,7 +157,7 @@
         const thinking = window.IFChatStream?.texts(profile.provider, data).thinking;
         if (thinking) thoughts.push(thinking);
         if (!calls.length) return {...reply, text: parts.join('\n\n'), thinking: thoughts.join('\n\n'), usage: window.IFChatStream?.sumUsage(usage) || null,
-          ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || []} : {})};
+          ...(turn ? {stickers: turn.stickers.slice(), files: turn.files?.slice() || [], trace: turn.trace?.slice() || [],toolOffsets:turn.toolOffsets?.slice() || []} : {})};
         if (round === 4) throw Error('Tool round limit reached. No reply was saved. Completed tool actions remain; check Tools before retrying.');
         const results = [];
         for (const call of calls) {
@@ -165,18 +165,20 @@
           const result = await turn.execute(call.name, call.args);
           if (controller.signal.aborted) throw Error('Stopped.');
           results.push(result);
-          options.onUpdate?.({text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),toolTrace:turn.trace?.slice() || []});
+          if (!turn.toolOffsets) turn.toolOffsets = [];
+          turn.toolOffsets.push(parts.join('\n\n').length);
+          options.onUpdate?.({text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),toolTrace:turn.trace?.slice() || [],toolOffsets:turn.toolOffsets?.slice() || []});
           if (turn.silent) return {text: '', stickers: [], silent: true, truncated: false};
         }
         if (turn.questions) return {text:parts.join('\n\n'),thinking:thoughts.join('\n\n'),truncated:false,
           usage:window.IFChatStream?.sumUsage(usage) || null,questions:turn.questions,
-          stickers:turn.stickers.slice(),files:turn.files?.slice() || [],trace:turn.trace?.slice() || []};
+          stickers:turn.stickers.slice(),files:turn.files?.slice() || [],trace:turn.trace?.slice() || [],toolOffsets:turn.toolOffsets?.slice() || []};
         window.IFChatToolProtocol.continueWith(request.body, profile.provider, data, calls, results);
       }
     } catch (error) {
       if (turn?.files?.some(file => file.type === 'text/html')) {
         return {text: [...parts, partialText].filter(Boolean).join('\n\n'), thinking: thoughts.join('\n\n'), usage: window.IFChatStream?.sumUsage(usage) || null,
-          stickers:turn.stickers.slice(), files:turn.files.slice(), trace:turn.trace.slice(), incomplete:true,
+          stickers:turn.stickers.slice(), files:turn.files.slice(), trace:turn.trace.slice(),toolOffsets:turn.toolOffsets?.slice() || [], incomplete:true,
           warning: timedOut ? 'The component was saved, but the follow-up reply timed out.' : controller.signal.aborted
             ? 'The component was saved before the reply stopped.' : `The component was saved, but the follow-up reply ended early. ${error.message}`};
       }

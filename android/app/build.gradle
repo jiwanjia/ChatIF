@@ -8,8 +8,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 54
-        versionName '0.8.22-test'
+        versionCode 58
+        versionName '0.8.26-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,8 +20,8 @@ android {
         personal { dimension 'audience' }
         general { dimension 'audience'; applicationIdSuffix '.public' }
     }
-    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-54')]
-    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-54')]
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-58')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-58')]
 }
 
 ['personal', 'general'].each { audience ->
@@ -42,11 +42,11 @@ android {
                 exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
             }
         }
-        into("../../.tmp/android/${audience}/web-assets-54")
+        into("../../.tmp/android/${audience}/web-assets-58")
         doLast {
-            def config = file("../../.tmp/android/${audience}/web-assets-54/edition-config.js")
+            def config = file("../../.tmp/android/${audience}/web-assets-58/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
-            file("../../.tmp/android/${audience}/web-assets-54/netease-builtin.js").delete()
+            file("../../.tmp/android/${audience}/web-assets-58/netease-builtin.js").delete()
         }
     }
     tasks.configureEach { task ->

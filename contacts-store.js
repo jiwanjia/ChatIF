@@ -124,6 +124,7 @@
       || !history?.[index] || JSON.stringify(history[index]) !== JSON.stringify(expected)) return false;
     if (!text.trim() && !expected.files?.length && !expected.stickers?.length) throw Error('Keep text or an attachment.');
     history[index] = {...expected, text};
+    if (text !== expected.text) delete history[index].toolOffsets;
     if (persist()) return true;
     history[index] = expected;
     return false;
@@ -134,7 +135,7 @@
     return value;
   }
   function messageContent(message) {
-    return JSON.stringify(canonical({from: message.from, text: message.text, time: message.time, ...(message.toolTrace?.length ? {toolTrace:clone(message.toolTrace)} : {}),
+    return JSON.stringify(canonical({from: message.from, text: message.text, time: message.time, ...(message.toolTrace?.length ? {toolTrace:clone(message.toolTrace)} : {}), ...(message.toolOffsets?.length ? {toolOffsets:clone(message.toolOffsets)} : {}),
       createdAt: message.createdAt || '', thinking: message.thinking || '', usage: message.usage || null, author: message.author || '',
       quoteIndex: message.quoteIndex ?? null, stickers: message.stickers || [], files: message.files || [],questions:message.questions || []}));
   }
@@ -216,7 +217,7 @@
     },
     save, remove, thread, append, removeMessage, editMessage, isFavorite, setFavorite, notice: () => notice,
     exportConversations(contactId) {
-      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({...(message.questions ? {questions: clone(message.questions)} : {}), ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.toolTrace?.length ? {toolTrace:clone(message.toolTrace)} : {}), ...(message.from === 'them' && message.thinking ? {thinking: message.thinking, ...(message.thinkingLabel ? {thinkingLabel:message.thinkingLabel} : {})} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
+      return state.contacts.filter(contact => (!contactId || contact.id === contactId) && state.threads[contact.id]?.length).map(contact => ({ name: contact.name, messages: thread(contact.id).map(message => ({...(message.questions ? {questions: clone(message.questions)} : {}), ...(message.id ? {id: message.id} : {}), ...(message.createdAt ? {createdAt: message.createdAt} : {}), ...(Number.isInteger(message.quoteIndex) ? {quoteIndex: message.quoteIndex} : {}), from: message.from, text: message.text, time: message.time, ...(message.toolTrace?.length ? {toolTrace:clone(message.toolTrace)} : {}), ...(message.toolOffsets?.length ? {toolOffsets:clone(message.toolOffsets)} : {}), ...(message.from === 'them' && message.thinking ? {thinking: message.thinking, ...(message.thinkingLabel ? {thinkingLabel:message.thinkingLabel} : {})} : {}), ...(message.from === 'them' && message.usage ? {usage: clone(message.usage)} : {}), ...(message.author ? { author: message.author } : {}), ...(message.stickers?.length ? {stickers: clone(message.stickers)} : {}), ...(message.files?.length ? {files: message.files.map(window.IFFileStore.snapshot)} : {}) })) }));
     },
     importConversations,
     global: () => state.globalPrompt,

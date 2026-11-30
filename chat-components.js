@@ -2,7 +2,8 @@
 (() => {
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
   function documentHtml(html) {
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{color-scheme:light dark}body{font:14px/1.5 system-ui;margin:0;display:flow-root;overflow-wrap:anywhere}*{box-sizing:border-box;max-width:100%}</style></head><body>${html}</body></html>`;
+    html = html.replace(/<meta\b[^>]*\bname\s*=\s*["']?viewport\b[^>]*>/gi, '');
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{color-scheme:light dark}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font:14px/1.5 system-ui;margin:0;display:flow-root;overflow-wrap:anywhere}*{box-sizing:border-box;max-width:100%}</style></head><body>${html}</body></html>`;
   }
   async function create(args, turn) {
     if (turn.files.length >= 8) throw Error('Use up to eight attachments per reply.');
@@ -55,13 +56,43 @@
     frame.srcdoc = source;
     container.replaceChildren(frame);
   }
+  function inlineSource(html, key, native) {
+    const report = function(key, native) {
+      let queued = false;
+      let lastHeight = -1;
+      const measure = () => {
+        queued = false;
+        const body = document.body;
+        if (!body || innerWidth < 2) return;
+        const style = getComputedStyle(body);
+        let bottom = body.getBoundingClientRect().bottom + (parseFloat(style.marginBottom) || 0);
+        for (const child of body.children) {
+          if (['SCRIPT','STYLE'].includes(child.tagName) || getComputedStyle(child).position === 'fixed') continue;
+          bottom = Math.max(bottom, child.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(child).marginBottom) || 0));
+        }
+        const height = Math.max(1, Math.min(32000, Math.ceil(bottom)));
+        if (height === lastHeight) return;
+        lastHeight = height;
+        if (native) console.log('IF_HEIGHT:' + height);
+        else parent.postMessage({kind:'if-html-size',key,height},'*');
+      };
+      const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
+      new ResizeObserver(schedule).observe(document.body);
+      new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+      addEventListener('load',schedule);
+      addEventListener('resize',schedule);
+      document.fonts?.ready.then(schedule);
+      schedule();
+    };
+    return documentHtml(html) + '<script>(' + report.toString() + ')(' + JSON.stringify(key) + ',' + native + ')<\/script>';
+  }
   function inlineMarkup(html) {
     const native = Boolean(window.IFAndroidFiles || window.IFAndroidCredentials);
     const key = crypto.randomUUID();
-    const resize = `<script>(()=>{const report=()=>parent.postMessage({kind:'if-html-size',key:'${key}',height:Math.ceil(document.body.getBoundingClientRect().height+parseFloat(getComputedStyle(document.body).marginTop)+parseFloat(getComputedStyle(document.body).marginBottom))},'*');new ResizeObserver(report).observe(document.body);addEventListener('load',report);report()})()</script>`;
+    const sourceHtml = native && !window.IFAndroidInline ? documentHtml(html) : inlineSource(html,key,!!window.IFAndroidInline);
     const escape = window.IFMessagesView.escapeText;
-    if (window.IFAndroidInline) return `<div class="chat-inline-component chat-inline-native" data-native-html="${escape(documentHtml(html))}" data-html-size="${key}" role="group" aria-label="Interactive HTML message"></div>`;
-    const source = escape(documentHtml(html) + (native ? '' : resize));
+    if (window.IFAndroidInline) return `<div class="chat-inline-component chat-inline-native" data-native-html="${escape(sourceHtml)}" data-html-size="${key}" role="group" aria-label="Interactive HTML message"></div>`;
+    const source = escape(sourceHtml);
     return `<div class="chat-inline-component"><iframe class="chat-inline-html" data-html-size="${key}" title="HTML message" sandbox="${native ? '' : 'allow-scripts'}" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'" srcdoc="${source}"></iframe></div>`;
   }
   function bindInline(container) {
@@ -100,5 +131,5 @@
       }
     }));
   }
-  window.IFChatComponents = {create, mount, documentHtml, inlineMarkup, bindInline, showInlineFiles};
+  window.IFChatComponents = {create, mount, documentHtml, inlineSource, inlineMarkup, bindInline, showInlineFiles};
 })();

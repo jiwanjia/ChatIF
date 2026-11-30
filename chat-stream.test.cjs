@@ -159,6 +159,25 @@ test('completed HTML attachment survives a failed follow-up and receives a compo
   assert.match(result.warning, /component was saved/i);
 });
 
+test('tool rounds preserve text positions in saved and live replies', async () => {
+  let requests = 0;
+  const host = fixture(async () => {
+    requests++;
+    const message = requests === 1 ? {content:'Before',tool_calls:[{id:'clock',type:'function',function:{name:'current_time',arguments:'{}'}}]} : {content:'After'};
+    return Response.json({choices:[{message}]});
+  });
+  const updates = [];
+  const turn = {tools:[{type:'function',function:{name:'current_time'}}],stickers:[],files:[],trace:[],execute:async () => {
+    turn.trace.push('current_time: done');
+    return {ok:true};
+  }};
+  const reply = await host.IFChatAPI.send(profile('compatible'),[{from:'me',text:'Time?'}],'',{toolTurn:turn,onUpdate:update=>updates.push(update)});
+  assert.equal(reply.text,'Before\n\nAfter');
+  assert.equal(reply.toolOffsets.join(','),'6');
+  assert.equal(reply.trace.join(','),'current_time: done');
+  assert.ok(updates.some(update=>update.text==='Before' && update.toolOffsets[0]===6));
+});
+
 test('thinking persists in portable messages and stays out of automatic context', () => {
   const w = fixture();
   const contact = w.IFContactsStore.save({name: 'Friend'});

@@ -6,7 +6,8 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #fff9; outline-offset: 4px; }
 .little-room { position: relative; width: min(100%, 430px); height: 100%; min-height: 0; max-height: 960px; overflow: clip; isolation: isolate; container-type: size; }
 .room-camera { position: absolute; inset: 0; transform-origin: 50% 65%; transition: transform 1.6s cubic-bezier(.2,.7,.2,1), filter 1.6s; }
-.room-picture { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100cqh * .529)); aspect-ratio: 912 / 1724; transform: translate(-50%, -50%); }
+.room-picture { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100vh * .529)); aspect-ratio: 912 / 1724; transform: translate(-50%, -50%); }
+@supports (width: 1cqh) { .room-picture { width: max(100%, calc(100cqh * .529)); } }
 .room-art { position: absolute; width: 100%; height: 100%; }
 .room-picture::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 82% 30%,#fffef7ad, #f8faf150 38%,transparent 75%),linear-gradient(130deg,#fffcf54d,transparent 65%); }
 [data-time="night"] .room-picture::after { opacity: .2; }

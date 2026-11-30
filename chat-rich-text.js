@@ -106,6 +106,21 @@
       return result;
     }).filter(part => part.html !== undefined || part.text?.trim());
   }
+  function orderedParts(text, chatty, trace, offsets) {
+    if (!Array.isArray(offsets) || !Array.isArray(trace) || offsets.length !== trace.length || !offsets.length
+        || offsets.some((offset,index) => !Number.isInteger(offset) || offset < 0 || offset > text.length || (index > 0 && offset < offsets[index - 1]))) return messageParts(text,chatty);
+    const result = [];
+    let start = 0;
+    offsets.forEach((offset,index) => {
+      result.push(...messageParts(text.slice(start,offset).replace(/^\n+|\n+$/g,''),chatty));
+      const previous = result.at(-1);
+      if (previous?.tools && start === offset) previous.tools.push(trace[index]);
+      else result.push({tools:[trace[index]]});
+      start = offset;
+    });
+    result.push(...messageParts(text.slice(start).replace(/^\n+|\n+$/g,''),chatty));
+    return result;
+  }
   globalThis.document?.addEventListener('click', async event => {
     const button = event.target.closest('[data-copy-code]');
     if (!button) return;
@@ -116,5 +131,5 @@
       status.textContent = 'Copied';
     } catch (error) { status.textContent = error.message; }
   });
-  window.IFChatRichText = {render, parts, messageParts};
+  window.IFChatRichText = {render, parts, messageParts, orderedParts};
 })();

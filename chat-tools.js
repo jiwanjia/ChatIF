@@ -70,6 +70,7 @@
       ...(reply.thinking ? {thinking: reply.thinking, thinkingLabel:window.IFChatResponseView?.label(conversationId) || 'thinking'} : {}),
       ...(reply.usage ? {usage: reply.usage} : {}),
       ...(reply.trace?.length ? {toolTrace:reply.trace.slice()} : {}),
+      ...(reply.toolOffsets?.length ? {toolOffsets:reply.toolOffsets.slice()} : {}),
       ...(reply.questions ? {questions:window.IFChatChoices.validate(reply.questions)} : {}),
       time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), ...extra};
     if (message.files?.length) await window.IFFileStore.share(message.files, {conversationId, chatName: window.IFContactsStore.getGroup(conversationId)?.name || profile.name,

@@ -43,7 +43,7 @@
 .chat-portrait-group { background: linear-gradient(135deg,rgb(var(--if-accent-rgb, 170 188 157) / 1),rgb(var(--if-soft-rgb, 217 222 208) / 1)); color: rgb(var(--if-light-rgb, 255 254 241) / 1); }
 .chat-portrait-group svg { width: 25px; height: 25px; }
 .conversation-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.conversation-copy strong { font-size: 12px; font-weight: 500; }
+.conversation-copy strong { font-size: 12px; font-weight: 500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .conversation-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: rgb(var(--if-muted-rgb, 140 152 132) / 1); }
 .conversation-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; color: rgb(var(--if-muted-rgb, 156 165 143) / 1); font-size: 8px; }
 .chat-star { color: #a6a17d; font-size: 17px; line-height: 1; }

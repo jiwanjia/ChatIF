@@ -16,7 +16,7 @@
       const blocked = document.hidden || document.querySelector('.file-preview-modal,.chat-appearance,.chat-message-menu,.chat-choice-modal');
       const visible = !blocked && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden' && rect.bottom > clip.top && rect.top < clip.bottom;
       const geometry = JSON.stringify({x:rect.x,y:rect.y,width:rect.width,height:rect.height,
-        top:Math.max(clip.top,0),bottom:Math.min(clip.bottom,innerHeight),scale:devicePixelRatio,visible});
+        top:Math.max(clip.top,0),bottom:Math.min(clip.bottom,innerHeight),scale:devicePixelRatio,zoom:node.offsetWidth ? rect.width / node.offsetWidth : 1,visible});
       if (geometry !== state.geometry) {
         state.geometry = geometry;
         window.IFAndroidInline.layout(key,geometry);
@@ -42,8 +42,7 @@
     if (!node || !Number.isFinite(height)) return;
     const scroll = node.closest('.chat-message-scroll');
     const follow = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
-    const zoom = node.offsetWidth ? node.getBoundingClientRect().width / node.offsetWidth : 1;
-    node.style.height = `${Math.max(1,Math.min(32000,height) / zoom)}px`;
+    node.style.height = `${Math.max(1,Math.min(32000,height))}px`;
     if (follow) scroll.scrollTop = scroll.scrollHeight;
   }
   window.IFInlineLayout = {bind,resized};

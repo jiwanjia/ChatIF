@@ -44,6 +44,7 @@ final class MusicTransport {
     private final Set<String> cancelled = ConcurrentHashMap.newKeySet();
     private final SecureRandom random = new SecureRandom();
     private volatile boolean closed;
+    private final NetEaseSignIn signIn = new NetEaseSignIn();
 
     MusicTransport(Activity activity, WebView web) { this.activity = activity; this.web = web; }
 
@@ -55,6 +56,7 @@ final class MusicTransport {
     @JavascriptInterface public void cancel(String id) {
         if (!id.matches("[a-f0-9]{32}")) return;
         cancelled.add(id);
+        activity.runOnUiThread(() -> signIn.cancel(id));
         HttpsURLConnection connection = active.remove(id);
         if (connection != null) connection.disconnect();
     }
@@ -75,6 +77,16 @@ final class MusicTransport {
         } catch (Exception error) {
             return "{}";
         }
+    }
+
+    @JavascriptInterface public void signIn(String encoded) {
+        try {
+            String id = new JSONObject(encoded).getString("id");
+            if (closed || !id.matches("[a-f0-9]{32}")) return;
+            activity.runOnUiThread(() -> {
+                if (!closed && !cancelled.remove(id)) signIn.open(activity, id, result -> deliver(id, result));
+            });
+        } catch (Exception ignored) { }
     }
 
     @JavascriptInterface public void openAuthorization(String value) {
@@ -158,6 +170,24 @@ final class MusicTransport {
                     body = output.toString("UTF-8");
                 }
             }
+            if (status == 200 && "interface.music.163.com".equals(url.getHost())
+                    && "/api/login/qrcode/client/login".equals(url.getPath())) {
+                JSONObject login = new JSONObject(body);
+                if (login.optInt("code") == 803 && !login.optString("cookie").contains("MUSIC_U=")) {
+                    StringBuilder cookies = new StringBuilder();
+                    for (java.util.Map.Entry<String, java.util.List<String>> header : connection.getHeaderFields().entrySet()) {
+                        if (!"Set-Cookie".equalsIgnoreCase(header.getKey())) continue;
+                        for (String value : header.getValue()) {
+                            String pair = value.split(";", 2)[0].trim();
+                            if (!pair.contains("=") || pair.contains("\r") || pair.contains("\n")) continue;
+                            if (cookies.length() > 0) cookies.append("; ");
+                            cookies.append(pair);
+                        }
+                    }
+                    if (cookies.length() > 0) login.put("cookie", cookies.toString());
+                    body = login.toString();
+                }
+            }
             result.put("status", status).put("body", body);
         } catch (Exception error) {
             try { result.put("error", "Music transport failed. Check network access and the official API connection."); }
@@ -190,6 +220,7 @@ final class MusicTransport {
             String csrf = input.optString("csrf", "");
             if (params.length() > 50000 || cookie.length() > 8000 || csrf.length() > 200) throw new Exception();
             if (cookie.contains("\r") || cookie.contains("\n") || csrf.contains("\r") || csrf.contains("\n")) throw new Exception();
+            params = new JSONObject(params).put("csrf_token", csrf).toString();
             if (closed || cancelled.contains(id)) return;
             URL url = new URL("https://music.163.com/weapi/" + path
                 + "?csrf_token=" + URLEncoder.encode(csrf, "UTF-8"));
@@ -255,15 +286,8 @@ final class MusicTransport {
         BigInteger exponent = new BigInteger("010001", 16);
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
         int length = (modulus.bitLength() + 7) / 8;
-        int padding = length - 3 - data.length;
-        if (padding < 8) throw new Exception();
-        byte[] block = new byte[length];
-        block[0] = 0;
-        block[1] = 1;
-        for (int i = 0; i < padding; i++) block[2 + i] = (byte) 0xff;
-        block[2 + padding] = 0;
-        System.arraycopy(data, 0, block, 3 + padding, data.length);
-        BigInteger encrypted = new BigInteger(1, block).modPow(exponent, modulus);
+        if (data.length > length) throw new Exception();
+        BigInteger encrypted = new BigInteger(1, data).modPow(exponent, modulus);
         String hex = encrypted.toString(16);
         StringBuilder padded = new StringBuilder(length * 2);
         for (int i = hex.length(); i < length * 2; i++) padded.append('0');
@@ -282,6 +306,7 @@ final class MusicTransport {
 
     void close() {
         closed = true;
+        signIn.close();
         for (HttpsURLConnection connection : active.values()) connection.disconnect();
         workers.shutdownNow();
         active.clear();

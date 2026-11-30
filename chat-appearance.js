@@ -123,7 +123,8 @@
       node.style.setProperty('--bubble-opacity', value.opacity / 100);
       node.style.setProperty('--preview-ink', value.opacity < 35 ? 'var(--chat-surface-ink)' : 'rgb(var(--if-theme-ink-rgb,52 79 66))');
       node.style.setProperty('--chat-avatar-frame',value.avatarFrame ? `url("${value.avatarFrame}")` : 'none');
-      node.style.backgroundImage = value.background ? `url("${value.background}")` : '';
+      const background = value.background || document.querySelector('.room-art')?.src;
+      node.style.setProperty('background-image', background ? 'linear-gradient(#0004,#0004),url("' + background + '")' : 'none', 'important');
       panel.querySelector('[name=opacity]').closest('label').querySelector('output').value = `${value.opacity}%`;
     }
     function persist() {

@@ -37,6 +37,9 @@ final class InlineComponents {
             pages.put(key, page);
             page.setBackgroundColor(Color.TRANSPARENT);
             page.getSettings().setJavaScriptEnabled(true);
+            page.getSettings().setUseWideViewPort(true);
+            page.getSettings().setLoadWithOverviewMode(false);
+            page.getSettings().setTextZoom(100);
             page.getSettings().setAllowFileAccess(false);
             page.getSettings().setAllowContentAccess(false);
             page.getSettings().setDomStorageEnabled(false);
@@ -48,9 +51,7 @@ final class InlineComponents {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                     return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
                 }
-                @Override public void onPageFinished(WebView view, String url) {
-                    view.evaluateJavascript("(()=>{const report=()=>console.log('IF_HEIGHT:'+Math.ceil(document.body.getBoundingClientRect().height+parseFloat(getComputedStyle(document.body).marginTop)+parseFloat(getComputedStyle(document.body).marginBottom)));new ResizeObserver(report).observe(document.body);report()})()", null);
-                }
+
             });
             page.setWebChromeClient(new WebChromeClient() {
                 @Override public boolean onConsoleMessage(ConsoleMessage message) {
@@ -64,7 +65,7 @@ final class InlineComponents {
                     return true;
                 }
             });
-            parent.addView(page, new FrameLayout.LayoutParams(1, 1));
+            parent.addView(page, new FrameLayout.LayoutParams(Math.max(1, host.getWidth()), 1));
             page.loadDataWithBaseURL("https://if-component.invalid/", html, "text/html", "UTF-8", null);
         });
     }
@@ -74,6 +75,7 @@ final class InlineComponents {
         try {
             JSONObject value = new JSONObject(geometry);
             double scale = value.getDouble("scale");
+            double zoom = value.optDouble("zoom", 1);
             double x = value.getDouble("x");
             double y = value.getDouble("y");
             double width = value.getDouble("width");
@@ -81,17 +83,20 @@ final class InlineComponents {
             double top = value.getDouble("top");
             double bottom = value.getDouble("bottom");
             boolean visible = value.getBoolean("visible");
-            if (!Double.isFinite(scale + x + y + width + height + top + bottom)
-                    || scale <= 0 || scale > 8 || width < 0 || width > 4000 || height < 0 || height > 40000) return;
+            if (!Double.isFinite(scale + zoom + x + y + width + height + top + bottom)
+                    || zoom <= 0 || zoom > 8 || scale <= 0 || scale > 8 || width < 0 || width > 4000 || height < 0 || height > 40000) return;
             activity.runOnUiThread(() -> {
                 WebView page = pages.get(key);
                 if (page == null) return;
-                // CSS zoom and devicePixelRatio are already reflected in the host client rect.
-                FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(Math.max(1,(int)(width*scale)), Math.max(1,(int)(height*scale)));
+                FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(Math.max(1,(int)Math.round(width*scale/zoom)), Math.max(1,(int)Math.round(height*scale/zoom)));
+                page.setPivotX(0);
+                page.setPivotY(0);
+                page.setScaleX((float)zoom);
+                page.setScaleY((float)zoom);
                 box.leftMargin = (int)(x*scale);
                 box.topMargin = (int)(y*scale);
                 page.setLayoutParams(box);
-                page.setClipBounds(new Rect(0, Math.max(0,(int)((top-y)*scale)), box.width, Math.min(box.height,(int)((bottom-y)*scale))));
+                page.setClipBounds(new Rect(0, Math.max(0,(int)((top-y)*scale/zoom)), box.width, Math.min(box.height,(int)((bottom-y)*scale/zoom))));
                 page.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
             });
         } catch (org.json.JSONException ignored) { }

@@ -2,32 +2,47 @@
 (() => {
   const esc = value => window.IFMessagesView.escapeText(value);
   let root, binding, request;
-  let directPoll = null, directPollBusy = false;
+  let directPoll = null, directPollController, directPollTick;
   const logins = new Map();
   const store = () => window.IFMusicStore;
   const direct = () => window.IFMusicDirect;
-  function stopDirectPoll() { if (directPoll) { clearInterval(directPoll); directPoll = null; } directPollBusy = false; }
+  function stopDirectPoll() {
+    if (directPoll) clearInterval(directPoll);
+    directPoll = null;
+    directPollController?.abort();
+    directPollTick = undefined;
+  }
   function startDirectPoll(form, key) {
     stopDirectPoll();
+    const controller = new AbortController();
+    directPollController = controller;
+    let busy = false;
     const status = form.querySelector('.music-connection-status');
     const tick = async () => {
-      if (directPollBusy || !form.isConnected) return;
-      directPollBusy = true;
+      if (busy || controller.signal.aborted || !form.isConnected) return;
+      busy = true;
       try {
-        const result = await direct().pollLogin(key);
-        if (!form.isConnected) { stopDirectPoll(); return; }
+        if (direct().pendingLogin && !direct().pendingLogin()) {
+          stopDirectPoll();
+          status.textContent = 'Authorization link expired. Start authorization again.';
+          return;
+        }
+        const result = await direct().pollLogin(key, controller.signal);
+        if (controller.signal.aborted || !form.isConnected) return;
         if (result.startsWith('Signed in')) {
           stopDirectPoll();
           const box = form.querySelector('.music-login');
           if (box) box.innerHTML = '';
           status.textContent = result;
           refreshDirectState(form);
-        } else if (result.startsWith('Confirm authorization')) status.textContent = result;
+        } else status.textContent = result;
       } catch (error) {
-        stopDirectPoll();
+        if (controller.signal.aborted) return;
+        if (direct().pendingLogin && !direct().pendingLogin()) stopDirectPoll();
         if (form.isConnected) status.textContent = error.message;
-      } finally { directPollBusy = false; }
+      } finally { busy = false; }
     };
+    directPollTick = tick;
     directPoll = setInterval(tick, 3000);
     tick();
   }
@@ -69,6 +84,10 @@
     const logoutButton = form.querySelector('[data-music-direct-logout]');
     if (loginButton) loginButton.hidden = signed;
     if (logoutButton) logoutButton.hidden = !signed;
+    if (form.dataset.musicConnection === 'netease') {
+      const summary = form.closest('.music-connection').querySelector('summary small');
+      summary.textContent = signed ? 'Direct · signed in' : store().read().connections.netease?.connected ? 'Connected' : 'Not connected';
+    }
   }
   function markup() {
     const connections = store().read().connections;
@@ -126,6 +145,14 @@
         const login = logins.get(form);
         if (!login) throw Error('Start authorization first.');
         result = await window.IFMusicNetEase.pollLogin(login.key,controller.signal);
+      } else if (mode === 'direct-login' && window.IFAndroidMusic?.signIn) {
+        stopDirectPoll();
+        logins.delete(form);
+        form.querySelector('.music-login').innerHTML = '';
+        status.textContent = 'Sign in on the official NetEase page. IF will save the login automatically.';
+        result = await direct().signIn(controller.signal);
+        if (controller.signal.aborted || !form.isConnected) return;
+        refreshDirectState(form);
       } else if (mode === 'direct-login') {
         stopDirectPoll();
         const login = await direct().beginLogin(controller.signal);
@@ -158,9 +185,22 @@
   function bind(container) {
     unmount(); root = container; binding = new AbortController();
     for (const form of root.querySelectorAll('[data-music-connection]')) {
-      try { refreshSavedFields(form, true); refreshDirectState(form); }
+      try {
+        refreshSavedFields(form, true);
+        refreshDirectState(form);
+        const pending = form.dataset.musicConnection === 'netease' && !window.IFAndroidMusic?.signIn ? direct()?.pendingLogin?.() : null;
+        if (pending) {
+          logins.set(form,{...pending, direct:true});
+          form.querySelector('.music-login').innerHTML = '<p>Waiting for NetEase authorization. Return here after approving.</p><button type="button" data-music-open-login>Open authorization link ↗</button>';
+          startDirectPoll(form, pending.key);
+        }
+      }
       catch (error) { form.querySelector('.music-connection-status').textContent = error.message; }
     }
+    window.addEventListener('focus', () => directPollTick?.(), {signal:binding.signal});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') directPollTick?.();
+    }, {signal:binding.signal});
     root.addEventListener('submit', event => {
       const form = event.target.closest('[data-music-connection]');
       if (!form) return;

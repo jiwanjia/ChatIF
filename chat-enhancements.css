@@ -20,7 +20,7 @@
 .phone-home .chat-thread .chat-appearance :is(.chat-style-scroll,.chat-style-field,.chat-style-switches,select,input,p,output) { color:var(--chat-surface-ink)!important; }
 .phone-home .chat-thread:has(> .chat-appearance) > .chat-thread-header { visibility:visible!important; }
 .phone-home .chat-appearance .chat-style-fixed { background:var(--chat-surface); padding:10px 16px; }
-.phone-home .chat-appearance .chat-style-preview { background-color:var(--chat-surface)!important; background-image:linear-gradient(#ffffff12,#ffffff12)!important; color:var(--chat-surface-ink)!important; border:1px solid #8b9b8b55; }
+.phone-home .chat-appearance .chat-style-preview { background-color:var(--chat-surface)!important; color:var(--chat-surface-ink)!important; border:1px solid #8b9b8b55; }
 .phone-home .chat-message-menu { bottom:auto; right:auto; width:calc(100% - 16px); max-width:calc(100% - 16px); background:rgb(var(--if-panel-rgb,246 246 239))!important; color:rgb(var(--if-theme-ink-rgb,52 79 66))!important; }
 .phone-home .chat-message-menu button { flex:1 1 0; min-width:0; padding:11px 6px; white-space:nowrap; color:inherit; font:400 13px/1.35 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; font-stretch:normal; letter-spacing:0; }
 .phone-home .chat-message-menu.is-editing { width:300px; }
@@ -82,7 +82,8 @@
 .chat-thread [data-copy-code] svg { width:16px; height:16px; }
 .chat-code-status { display:block; padding:0 34px 0 9px; font:10px/1.4 system-ui,sans-serif; }
 .chat-code-status:empty { display:none; }
-.chat-used-tools { max-width:100%; margin:8px 0; font:12px/1.5 system-ui,sans-serif; opacity:.7; }
+.chat-tool-chunk { padding:0; border:0; background:none; box-shadow:none; }
+.chat-used-tools { max-width:100%; margin:4px 0; font:italic 12px/1.5 system-ui,sans-serif; color:#969b99; }
 .chat-used-tools summary { display:flex; align-items:center; gap:7px; cursor:pointer; list-style:none; }
 .chat-used-tools summary::-webkit-details-marker { display:none; }
 .chat-thread .chat-used-tools svg { width:16px; height:16px; }

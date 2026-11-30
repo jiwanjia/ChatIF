@@ -4,6 +4,7 @@
   const store = () => window.IFMusicStore;
   const player = () => window.IFMusicPlayer;
   let root, binding, request, results = [], listId = '', offset = 0, lyricIndex = -2;
+  let statusTimer;
   const viewKey = 'if.music.view.v1';
   function savedList() { try { return JSON.parse(localStorage.getItem(viewKey) || '{}').listId || ''; } catch { return ''; } }
   function saveList(id) { try { localStorage.setItem(viewKey, JSON.stringify({listId:id})); } catch {} }
@@ -18,7 +19,13 @@
     const mode = player().snapshot().mode || 'list';
     for (const input of root.querySelectorAll('[name=musicPlayMode]')) input.checked = input.value === mode;
   }
-  function status(text) { if (root) root.querySelector('.music-page-status').textContent = text; }
+  function status(text, duration = 0) {
+    clearTimeout(statusTimer);
+    if (!root) return;
+    const notice = root.querySelector('.music-page-status');
+    notice.textContent = text;
+    if (duration) statusTimer = setTimeout(() => { notice.textContent = ''; },duration);
+  }
   function time(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`; }
   function now() {
     if (!root) return;
@@ -67,11 +74,9 @@
   function renderExternal() {
     if (!root || !window.IFMusicExternal?.available()) return;
     const section = root.querySelector('.music-external');
-    const grant = root.querySelector('.music-external-grant');
     const own = player().snapshot();
     const ownActive = Boolean(own.current) && (own.playing || own.loading);
     const external = window.IFMusicExternal.state();
-    grant.hidden = Boolean(external.granted) || ownActive;
     section.hidden = !external.granted || ownActive || !external.available || !external.title;
     if (section.hidden) return;
     section.querySelector('.music-external-meta strong').textContent = external.title || '';
@@ -126,7 +131,7 @@
       offset += 20;
       renderTracks('results',results);
       button.hidden = songs.length < 20 || results.length >= 200;
-      status(`${results.length} results · ${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'}`);
+      status(`${results.length} results · ${provider === 'audius' ? 'Audius' : 'NetEase Cloud Music'}`,3000);
     } catch (error) { if (!controller.signal.aborted && root === page) status(error.message); }
     finally { if (root === page && request === controller) button.disabled = false; }
   }
@@ -181,7 +186,6 @@
       if (button.hasAttribute('data-music-step')) player().step(Number(button.dataset.musicStep));
       if (button.hasAttribute('data-external-toggle')) { window.IFMusicExternal?.control('toggle'); renderExternal(); }
       if (button.hasAttribute('data-external-step')) { window.IFMusicExternal?.control(Number(button.dataset.externalStep) > 0 ? 'next' : 'prev'); renderExternal(); }
-      if (button.hasAttribute('data-external-permission')) window.IFMusicExternal?.openPermission();
       if (button.hasAttribute('data-music-more')) search(true);
       if (button.hasAttribute('data-music-play')) {
         const songs = songsFor(button.dataset.trackKind);
@@ -193,7 +197,7 @@
       if (button.hasAttribute('data-lyric-line')) player().seek(player().snapshot().lyrics.lines[Number(button.dataset.lyricLine)].time);
     } catch (error) { status(error.message); }
   }
-  function unmount() { window.IFMusicExternal?.stop(); request?.abort(); binding?.abort(); window.IFMusicConnections.unmount(); root = undefined; results = []; }
+  function unmount() { clearTimeout(statusTimer); window.IFMusicExternal?.unmountPrompt(); window.IFMusicExternal?.stop(); request?.abort(); binding?.abort(); window.IFMusicConnections.unmount(); root = undefined; results = []; }
   function mount(container) {
     unmount(); root = container; binding = new AbortController();
     const signal = binding.signal;
@@ -236,6 +240,7 @@
       window.addEventListener('if-music-time',tick,{signal});
       refreshLists(); renderTracks('results',[]); now();
       window.IFMusicExternal?.start(renderExternal);
+      window.IFMusicExternal?.mountPrompt(root);
     } catch (error) { root.innerHTML = `<p class="music-page-status" role="status">${esc(error.message)}</p>`; }
   }
   window.IFMusicApp = {mount, unmount};

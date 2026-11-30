@@ -14,7 +14,7 @@
     return () => { clearTimeout(timer); signal?.removeEventListener('abort', cancel); pending.delete(id); };
   }
   /* Native encrypted request (NetEase weapi); the native bridge performs signing so keys never sit in JS. */
-  async function native(method, payload, {signal} = {}) {
+  async function native(method, payload, {signal, timeoutMs = 20000} = {}) {
     const bridge = window.IFAndroidMusic;
     if (!bridge?.[method]) throw Error('This music mode needs the Android app.');
     if (signal?.aborted) throw new DOMException('Stopped.','AbortError');
@@ -23,7 +23,7 @@
     signal?.addEventListener('abort', stop, {once:true});
     if (signal?.aborted) stop();
     const id = crypto.randomUUID().replaceAll('-', '');
-    const timer = setTimeout(stop, 20000);
+    const timer = setTimeout(stop, timeoutMs);
     const task = new Promise((resolve, reject) => pending.set(id, {resolve, reject}));
     const cleanup = attach(timer, id, controller, controller.signal, bridge);
     try {

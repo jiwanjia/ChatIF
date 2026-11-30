@@ -27,10 +27,17 @@
     return `<span class="chat-avatar ${contact.portrait}${small ? ' chat-avatar-small' : ''}" aria-hidden="true">${face}</span>`;
   }
 
+  function displayTime(value) {
+    if (typeof value !== 'string') return '';
+    if (/^\d{2}:\d{2}$/.test(value)) return value;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+  }
+
   function conversationRow(contact, message) {
     return `<div class="conversation-row conversation-entry"><button class="conversation-open" type="button" data-conversation="${contact.id}">
       ${avatar(contact)}<span class="conversation-copy"><strong>${escapeText(contact.name)}</strong><span>${escapeText(message.text || message.questions?.[0]?.question || (message.stickers?.length ? 'Sticker: '+message.stickers[0].name : ''))}</span></span></button>
-      <span class="conversation-meta"><button class="chat-favorite" type="button" data-favorite-id="${contact.id}" aria-pressed="${contact.favorite === true}" aria-label="${contact.favorite ? 'Remove from favorites' : 'Add to favorites'}: ${escapeText(contact.name)}">${icon('heart')}</button><time>${escapeText(message.time)}</time></span>
+      <span class="conversation-meta"><button class="chat-favorite" type="button" data-favorite-id="${contact.id}" aria-pressed="${contact.favorite === true}" aria-label="${contact.favorite ? 'Remove from favorites' : 'Add to favorites'}: ${escapeText(contact.name)}">${icon('heart')}</button><time>${escapeText(displayTime(message.time))}</time></span>
     </div>`;
   }
 
@@ -64,18 +71,20 @@
       return `<button type="button" class="chat-file-reference chat-attachment-card" data-view-file="${file.id}"><span class="chat-file-heading"><span aria-hidden="true">▧</span><strong>${escapeText(file.name)}</strong><span aria-hidden="true">↗</span></span><span class="chat-file-action">${file.type === 'text/html' ? 'Open interactive preview' : 'Open file'}</span><small title="${escapeText(window.IFFileStore.sourceLabel(file.source))}">${escapeText(window.IFFileStore.sourceLabel(file.source))}</small></button>`;
     }).join('');
     const style = window.IFChatAppearance.get(contact.id);
-    const chunks = message.text ? window.IFChatRichText.messageParts(message.text, style.mode === 'chatty') : [];
+    const chatty = style.mode === 'chatty';
+    const chunks = window.IFChatRichText.orderedParts(message.text || '', style.mode === 'chatty', message.toolTrace, message.toolOffsets);
     const quote = Number.isInteger(message.quoteIndex) ? quoteCard(history[message.quoteIndex], contact) : '';
     const thinking = message.from === 'them' ? window.IFChatResponseView.thinking(message.thinking,false,message.thinkingLabel) : '';
-    const outsideThinking = style.mode === 'chatty' ? thinking : '';
-    const insideThinking = style.mode === 'chatty' ? '' : thinking;
-    const text = chunks.map((part, offset) => `<div class="chat-bubble${part.html !== undefined ? ' chat-html-bubble' : ''}">${offset === 0 ? quote + insideThinking : ''}<div class="chat-rich-text">${part.html !== undefined ? window.IFChatComponents.inlineMarkup(part.html) : window.IFChatRichText.render(part.text)}</div></div>`).join('');
-    const extra = !chunks.length ? quote + insideThinking : '';
+    const contentIndex = chunks.findIndex(part => !part.tools);
+    const text = chunks.map((part, offset) => part.tools ? window.IFChatResponseView.tools(part.tools) : `<div class="${chatty ? 'chat-bubble' : 'chat-normal-part'}${part.html !== undefined ? ' chat-html-bubble' : ''}">${offset === contentIndex ? quote : ''}<div class="chat-rich-text">${part.html !== undefined ? window.IFChatComponents.inlineMarkup(part.html) : window.IFChatRichText.render(part.text)}</div></div>`).join('');
+    const extra = contentIndex < 0 ? quote : '';
     const profile = message.from === 'me' ? window.IFOurProfiles.get('yueyue') : message.authorId ? window.IFContactsStore.get(message.authorId) || contact : contact;
     const speaker = message.author || profile.name || contact.name || 'Companion';
     const face = message.from === 'me' ? avatar({id:'yueyue', name:profile.name, portrait:'chat-portrait-yueyue'}, true) : avatar(profile, true);
-    const tools = window.IFChatResponseView.tools(message.toolTrace);
-    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}" ${Number.isInteger(index) ? `data-message-index="${index}" tabindex="0" aria-label="Message actions" aria-haspopup="dialog"` : ''}><span class="chat-message-face">${face}</span><div class="chat-message-content"><strong class="chat-message-author">${escapeText(speaker)}</strong>${outsideThinking}${text}${extra ? `<div class="chat-bubble">${extra}</div>` : ''}${attachments}${tools}${window.IFChatChoices?.markup(message,index) || ''}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<div class="chat-message-meta">${message.from === 'them' ? window.IFChatResponseView.usage(message.usage) : ''}<time>${escapeText(message.time)}</time>${message.text?.trim() && (contact.custom || contact.savedGroup) ? `<button type="button" class="chat-message-heart" data-message-heart="${index}" aria-label="Save this moment" aria-pressed="false" disabled>${icon('heart')}</button>` : ''}</div></div></article>`;
+    const tools = chunks.some(part => part.tools) ? '' : window.IFChatResponseView.tools(message.toolTrace);
+    const bodyContent = thinking + text + (extra ? `<div class="${chatty ? 'chat-bubble' : 'chat-normal-part'}">${extra}</div>` : '') + tools;
+    const body = !chatty && bodyContent ? `<div class="chat-bubble chat-normal-bubble">${bodyContent}</div>` : bodyContent;
+    return `<article class="chat-message ${message.from === 'me' ? 'chat-message-mine' : ''}" ${Number.isInteger(index) ? `data-message-index="${index}" tabindex="0" aria-label="Message actions" aria-haspopup="dialog"` : ''}><span class="chat-message-face">${face}</span><div class="chat-message-content"><strong class="chat-message-author">${escapeText(speaker)}</strong>${body}${attachments}${window.IFChatChoices?.markup(message,index) || ''}${stickers.length ? `<div class="chat-message-stickers">${stickers.map(window.IFStickerPicker.image).join('')}</div>` : ''}<div class="chat-message-meta">${message.from === 'them' ? window.IFChatResponseView.usage(message.usage) : ''}<time>${escapeText(displayTime(message.time))}</time>${message.text?.trim() && (contact.custom || contact.savedGroup) ? `<button type="button" class="chat-message-heart" data-message-heart="${index}" aria-label="Save this moment" aria-pressed="false" disabled>${icon('heart')}</button>` : ''}</div></div></article>`;
 
   }
 
@@ -92,5 +101,5 @@
     </section>`;
   }
 
-  window.IFMessagesView = { home, conversation, messageBubble, escapeText, icon, avatar };
+  window.IFMessagesView = { home, conversation, messageBubble, escapeText, icon, avatar, displayTime };
 })();

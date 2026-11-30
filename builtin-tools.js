@@ -48,8 +48,9 @@
     voice: tool('voice_message', 'Choose to speak your own text using the configured Voice API and attach one audio message, played after the reply completes. Speech is independent of your written reply and need not repeat it. This may use paid API credit.', {
       text: property('string', {minLength: 1, maxLength: 2000, description: 'The words to speak.'}),
     }, ['text']),
-    music: tool('music', 'Search public music, start a song, and read the current playback or its lyrics. Some songs may be unavailable by licence.', {
-      action: property('string', {enum: ['search', 'play', 'current', 'lyrics'], description: 'search: find songs by keyword; play: start a song from the latest search by song_id or index; current: read what is playing; lyrics: read the current song lyrics.'}),
+    music: tool('music', 'Search and play IF music, or control the system music app already open on this Android phone. Set source=system explicitly for system playback. Some songs may be unavailable by licence.', {
+      action: property('string', {enum: ['search', 'play', 'pause', 'next', 'previous', 'current', 'lyrics'], description: 'search: find songs by keyword; play: start a song from the latest search by song_id or index; pause/next/previous: control playback; current: read what is playing; lyrics: read IF song lyrics.'}),
+      source: property('string', {enum:['if','system'], description:'Default: if. system reads or controls the phone music session; requires existing notification access. System search and lyrics are unavailable.'}),
       query: property('string', {minLength: 1, maxLength: 120, description: 'For search: song or artist keywords.'}),
       song_id: property('string', {maxLength: 128, description: 'For play: a song ID returned by search.'}),
       index: property('integer', {minimum: 0, maximum: 19, description: 'For play: index from the latest search. Default: 0.'}),
@@ -82,6 +83,27 @@
   let latestMusicSearch = {query: '', songs: []};
   async function musicTool(args, turn) {
     const player = window.IFMusicPlayer;
+    if (args.source === 'system') {
+      if (['search','lyrics'].includes(args.action)) throw Error('System music does not expose search or lyrics. Use IF music instead.');
+      const external = window.IFMusicExternal;
+      if (!external?.available()) throw Error('System music requires the Android app.');
+      const state = external.state();
+      if (!state.granted) throw Error('Allow system music access in Music first. No permission was changed.');
+      if (!state.available) throw Error('Open a music app and select a song first.');
+      const current = {source:'system',playing:!!state.playing,title:state.title,artist:state.artist,position:state.position,duration:Math.round((state.duration || 0) / 1000)};
+      if (args.action === 'current') return current;
+      const action = args.action === 'previous' ? 'prev' : args.action;
+      if ((action === 'next' && state.canNext === false) || (action === 'prev' && state.canPrev === false)) throw Error('The system player does not support that action.');
+      if (!external.control(action)) throw Error('The system player did not accept the command.');
+      return {source:'system',action:args.action,state:'command_sent',message:'Command accepted by the system media session; use current to check playback.'};
+    }
+    if (['pause','next','previous'].includes(args.action) || (args.action === 'play' && !args.song_id && args.index === undefined && !latestMusicSearch.songs.length)) {
+      const state = player.snapshot();
+      if (!state.current) throw Error('Select a song or search first.');
+      if (args.action === 'next' || args.action === 'previous') await player.step(args.action === 'next' ? 1 : -1);
+      else if ((args.action === 'pause' && (state.playing || state.loading)) || (args.action === 'play' && !state.playing)) await player.toggle();
+      return {source:'if',action:args.action,playing:player.snapshot().playing};
+    }
     if (args.action === 'current') {
       const state = player.snapshot();
       if (!state.current) return {playing: false, message: 'No song is selected.'};

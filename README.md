@@ -2,6 +2,28 @@
 
 唯一开发目录：`D:\RPphone-IF`。2026-10-09 从 `D:\mydsproject\phone` 完整迁入，后续直接在这里开发。
 
+## Android 12 layout and Direct music · source fix
+
+Home and Dock icons share equal, non-shrinking pixel dimensions (52px, 48px or 40px by available height), independent of container-unit support. Older WebViews have a room-background width and Home card/text fallback. Direct NetEase weapi now uses the upstream raw RSA protocol, includes the CSRF token inside its encrypted parameters, and requests lyric versions explicitly. HTTP failures, empty responses and invalid JSON/structures receive distinct messages without exposing server bodies or deleting saved credentials. Three targeted music tests, a Java/Node RSA vector comparison, changed-script syntax checks and offline Android Java compilation passed. No APK was rebuilt; the existing 0.8.26 packages do not contain these fixes. Scope and evidence: docs/2026-11-30-android12-music-fix.md.
+
+## 0.8.26-test · In-app NetEase sign-in trial
+
+General APK is also available at .tmp/android/IF-0.8.26-general-test.apk (code 58, 9,432,122 bytes). Offline build and v2 signature verification completed without functional tests or browser validation. Yueyue confirmed that Direct mode sign-in succeeds on her Personal build; General device behavior remains for trial.
+
+Personal APK: .tmp/android/IF-0.8.26-personal-test.apk, code 58. Android Direct mode opens the official NetEase sign-in page inside IF instead of sending a QR payload to an external browser. NetEaseSignIn.java owns the separate login WebView with no IF JavaScript bridges; MusicTransport connects its cancellation/lifecycle and the result. Only the NetEase session is saved through the existing encrypted credential store and verified by reading it back. Successful saving closes the window and refreshes Direct mode. Cancelling preserves the previous saved login; save failures keep the window visible. The browser preview retains the older QR flow. No functional tests or browser validation are run at Yueyue's request; actual official-page compatibility remains for her phone trial. Scope: docs/2026-11-30-music-login-sync.md.
+
+## 0.8.25-test · Personal Music sign-in trial
+
+Personal APK: .tmp/android/IF-0.8.25-personal-test.apk, code 57. Pending NetEase authorization survives reopening Music for five minutes; returning to the foreground resumes checks, and successful sign-in refreshes the connection summary and buttons. Android accepts successful QR sign-in cookies from response headers when missing from the response body. Offline build and APK v2 signature verification completed. No functional tests or browser validation were run at Yueyue's request; real account login is for her device trial. General was not rebuilt. See docs/2026-11-30-music-login-sync.md.
+
+## 0.8.24-test · Personal and General trial
+
+[Personal APK](.tmp/android/IF-0.8.24-personal-test.apk) · [General APK](.tmp/android/IF-0.8.24-general-test.apk), code 56. Normal replies use one shared bubble containing Thinking first, body text and tools at their recorded positions; tool labels share the thinking shimmer without inner bubbles. Chatty retains sentence bubbles. Includes the earlier eight updates and Music permission prompt/phone shortcut. Each edition retains its package ID/signature and existing device data when upgraded. [Build evidence](docs/2026-11-30-package-0.8.24.md).
+
+## 0.8.23-test · Personal trial
+
+[Personal APK](.tmp/android/IF-0.8.23-personal-test.apk), code 55, includes the eight-update source preview and the new Music permission dialog/phone shortcut and three-second search notice. The permission dialog appears in Android Music, not the ordinary web preview, and Allow opens Android notification-access settings. Personal package ID/signing remain unchanged; existing packages are retained. General is not rebuilt. [Build evidence](docs/2026-11-30-package-0.8.23.md).
+
 ## 0.8.21-test · latest Personal package
 
 [Personal APK](.tmp/android/IF-0.8.21-personal-test.apk), code 53, includes the November 30 UI/background notification changes, static Home waveform, restored faded quote line and spacing, compression Notes save/retry/recovery, plus the Music search focus correction and segmented Settings Cover photos layout. Original Personal package ID and signing configuration retained. General remains at 0.8.20.
@@ -695,6 +717,8 @@ The Home Music strip now shows 48 static vertical bars derived from the selected
 Home quote correction: Favorite words again retains the preceding phrase in a faded line above the current phrase, starting with the second phrase. The two-line lyrics/quote area is 6px higher to slightly reduce its gap from the apps. The whole-song waveform remains unchanged. Twelve targeted browser checks passed; source-only, no APK. [Scope](docs/2026-11-30-home-lyrics-spacing.md).
 
 ## Compression Notes correction · source preview
+
+For the newer eight-update source preview (system music tools, compact import times, smaller CDs, Appearance backgrounds, inline tool chronology, HTML sizing, tighter chat spacing and confirmed Files deletion), see [scope and evidence](docs/2026-11-30-eight-updates.md). System media commands use explicit `source=system` and existing Android notification access; older messages without tool positions keep their historical layout. CDs now use a 60% cover rather than the earlier 84%. Source checks passed; no new APK or real-device confirmation.
 
 Every successful conversation compression now saves its actual summary in the summarizing companion's Notes, independently of the Notebook tool switch. This replaces the older optional-note behavior described above. Companion-initiated notes and Make a note remain available. Failed Notes writes keep a pending checkpoint for retry when preparing a reply or opening Notes, without generating the summary again or duplicating it. Pending copies are preserved before another compression; replies can continue within the configured model window.
 

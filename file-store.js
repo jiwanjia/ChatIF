@@ -185,10 +185,33 @@
     const text = await (await blob(id)).text();
     return {file: item, text: text.slice(offset, offset + 12000), next_offset: text.length > offset + 12000 ? offset + 12000 : null};
   }
+  async function remove(id) {
+    if (!validId(id)) throw Error('Invalid file reference.');
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(['files','images','catalog'], 'readwrite');
+      const files = transaction.objectStore('files');
+      const file = files.get(id);
+      file.onsuccess = () => {
+        if (!file.result) { transaction.abort(); return; }
+        files.delete(id);
+        if (file.result.legacyImageId) transaction.objectStore('images').delete(file.result.legacyImageId);
+        const cursor = transaction.objectStore('catalog').openCursor();
+        cursor.onsuccess = () => {
+          const entry = cursor.result;
+          if (!entry) return;
+          if (entry.value.fileId === id || (!entry.value.fileId && entry.value.id === id)) entry.update({...entry.value,active:false});
+          entry.continue();
+        };
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = transaction.onabort = () => reject(Error('File was not deleted. Retry after closing other previews.'));
+    });
+  }
   async function edit(id, name, description) {
     await get(id);
     if (typeof name !== 'string' || !name.trim() || name.length > 180 || typeof description !== 'string' || description.length > 500) throw Error('Use a name up to 180 and description up to 500 characters.');
     return put('files', {...await read('files', id), name: name.trim(), description});
   }
-  window.IFFileStore = {open, read, put, add, addVoice, addSpeech, get, blob, list, share, allowed, readText, edit, sourceLabel, validId, snapshot};
+  window.IFFileStore = {open, read, put, add, addVoice, addSpeech, get, blob, list, share, allowed, readText, edit, remove, sourceLabel, validId, snapshot};
 })();

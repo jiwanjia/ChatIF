@@ -17,18 +17,37 @@
   async function weapi(path, params, signal) {
     if (!signedIn()) throw Error('Sign in with NetEase Cloud Music first (Connections).');
     const result = await window.IFMusicNetwork.native('weapi', {path, params:JSON.stringify(params), cookie:cookie(), csrf:csrf()}, {signal});
+    const httpStatus = Number(result?.status);
+    if (!Number.isInteger(httpStatus) || httpStatus < 100 || httpStatus > 599) throw Error('NetEase direct mode returned no valid HTTP status.');
+    if (httpStatus < 200 || httpStatus >= 300) throw Error(`NetEase direct request failed (HTTP ${httpStatus}). Please try again later.`);
+    if (typeof result.body !== 'string' || !result.body.trim()) throw Error('NetEase direct mode returned an empty response.');
     let data;
-    try { data = JSON.parse(result?.body || '{}'); } catch { throw Error('NetEase direct mode returned an unreadable response.'); }
+    try { data = JSON.parse(result.body); } catch { throw Error('NetEase direct mode returned an unreadable response.'); }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !['number', 'string'].includes(typeof data.code) || String(data.code).trim() === '') throw Error('NetEase direct mode returned an unexpected response.');
     const code = Number(data.code);
+    if (!Number.isInteger(code)) throw Error('NetEase direct mode returned an unexpected response.');
     if (code === 301) throw Error('NetEase sign-in expired. Open Connections and sign in again.');
     if (code === -460) throw Error('NetEase refused this network. Try again later.');
-    if (code !== 200) throw Error(`NetEase direct request failed (code ${Number.isFinite(code) ? code : 'unknown'}).`);
+    if (code !== 200) throw Error(`NetEase direct request failed (code ${code}).`);
     return data;
+  }
+  async function signIn(signal) {
+    const result = await window.IFMusicNetwork.native('signIn', {}, {signal, timeoutMs:310000});
+    if (!result.signedIn || !signedIn()) throw Error('NetEase login was not saved. Please try Sign in again.');
+    store().markConnected('netease', true);
+    return 'Signed in.';
   }
   async function beginLogin(signal) {
     const data = await window.IFMusicNetwork.request('https://interface.music.163.com/api/login/qrcode/unikey', {signal, body:'type=3'});
     if (Number(data?.code) !== 200 || !data?.unikey) throw Error('NetEase did not return an authorization key.');
-    return {url:`https://music.163.com/login?codekey=${encodeURIComponent(data.unikey)}`, key:String(data.unikey)};
+    store().setSecret(secretKey, {loginKey:String(data.unikey), loginExpiresAt:Date.now() + 300000});
+    return pendingLogin();
+  }
+  function pendingLogin() {
+    const saved = secret();
+    if (!saved.loginKey || Number(saved.loginExpiresAt) <= Date.now()) return null;
+    const key = String(saved.loginKey);
+    return {key, url:`https://music.163.com/login?codekey=${encodeURIComponent(key)}`};
   }
   async function pollLogin(key, signal) {
     const data = await window.IFMusicNetwork.request('https://interface.music.163.com/api/login/qrcode/client/login',
@@ -37,7 +56,7 @@
     if (code === 803) {
       const raw = String(data.cookie || '');
       if (!raw.includes('MUSIC_U=')) throw Error('NetEase returned no sign-in cookie. Try again.');
-      store().setSecret(secretKey, {cookie: raw});
+      store().setSecret(secretKey, {cookie: raw, loginKey:'', loginExpiresAt:0});
       store().markConnected('netease', true);
       const name = await status(signal, true).catch(() => '');
       const saved = name.startsWith('Signed in ·') ? name.slice(12).trim() : '';
@@ -46,7 +65,11 @@
     }
     if (code === 801) return 'Waiting for you to open the authorization link.';
     if (code === 802) return 'Confirm authorization in NetEase Cloud Music, then check again.';
-    throw Error('Authorization link expired. Start authorization again.');
+    if (code === 800) {
+      store().setSecret(secretKey, {loginKey:'', loginExpiresAt:0});
+      throw Error('Authorization link expired. Start authorization again.');
+    }
+    throw Error('Authorization check failed. Return to IF to retry.');
   }
   async function status(signal, silent = false) {
     if (!signedIn()) {
@@ -62,7 +85,7 @@
     }
   }
   function logout() {
-    store().setSecret(secretKey, {cookie: '', nickname: ''});
+    store().setSecret(secretKey, {cookie: '', nickname: '', loginKey:'', loginExpiresAt:0});
     store().markConnected('netease', false);
   }
   async function search(query, signal, offset = 0) {
@@ -82,11 +105,11 @@
   }
   async function lyrics(song, signal) {
     let data = null;
-    try { data = await weapi('song/lyric', {id:song.id}, signal); } catch { /* Lyrics are optional. */ }
+    try { data = await weapi('song/lyric', {id:song.id, tv:-1, lv:-1, rv:-1, kv:-1, _nmclfl:1}, signal); } catch { /* Lyrics are optional. */ }
     if (data?.nolyric || data?.uncollected) return {...window.IFMusicLyrics.parse(), source:'NetEase Cloud Music'};
     return {...window.IFMusicLyrics.parse(data?.lrc?.lyric, ''), source:'NetEase Cloud Music'};
   }
-  window.IFMusicDirect = {signedIn, nickname, beginLogin, pollLogin, status, logout, search, stream, lyrics};
+  window.IFMusicDirect = {signedIn, nickname, signIn, beginLogin, pendingLogin, pollLogin, status, logout, search, stream, lyrics};
   // Backwards-compatible alias used by tests and older references.
   window.IFMusicNetEaseLocal = window.IFMusicDirect;
 })();

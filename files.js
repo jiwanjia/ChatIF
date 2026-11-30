@@ -11,7 +11,7 @@
     const description = item.description?.trim();
     return `<article class="files-row" data-file-row="${item.id}"><button type="button" class="files-row-open" data-${action}="${item.id}"><span class="files-kind">${item.type.startsWith('image/') ? '▧' : '≡'}</span><strong>${esc(item.name)}</strong><span class="files-open-arrow" aria-hidden="true">›</span></button>
       <button type="button" class="files-description" data-edit-file-description="${item.id}" data-empty="${!description}">${esc(description || 'Add a description…')}</button>
-      <small class="files-row-meta">${esc(store().sourceLabel(item.source))}<br>${esc(item.type)} · ${Math.ceil(item.size / 1024)} KB</small></article>`;
+      <small class="files-row-meta">${esc(store().sourceLabel(item.source))}<br>${esc(item.type)} · ${Math.ceil(item.size / 1024)} KB</small>${action === 'open-file' ? `<button type="button" class="files-delete" data-delete-file="${item.id}" aria-label="Delete ${esc(item.name)}">Delete</button>` : ''}</article>`;
   }
   function unmount() {
     revision++;
@@ -104,6 +104,23 @@
         sourceId = button.dataset.fileSource;
         sourcePickerOpen = false;
         refresh();
+      }
+      if (button.dataset.deleteFile) {
+        const status = container.querySelector('.files-status');
+        try {
+          const item = await store().get(button.dataset.deleteFile);
+          if (root !== container || !button.isConnected) return;
+          if (!window.confirm('Delete "' + item.name + '" from this device? Chat references remain, but this file and any linked sticker will be unavailable.')) return;
+          button.disabled = true;
+          await store().remove(item.id);
+          if (root === container) {
+            window.IFFilePreview.close();
+            await refresh();
+            status.textContent = 'File deleted from this device.';
+          }
+        } catch (error) {
+          if (root === container) status.textContent = error.message;
+        } finally { if (button.isConnected) button.disabled = false; }
       }
       if (button.dataset.openFile) window.IFFilePreview.open(container.querySelector('.files-shell'), button.dataset.openFile, {onSaved:refresh});
       if (button.dataset.editFileDescription) editDescription(button.dataset.editFileDescription, button);
