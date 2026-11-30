@@ -7,3 +7,7 @@
 .app-panel > .app-home { position:absolute; bottom:0; left:0; width:100%; height:max(28px,env(safe-area-inset-bottom)); border:0; padding:0; background:transparent; color:inherit; }
 .app-home::after { content:''; position:absolute; width:90px; height:4px; top:12px; left:calc(50% - 45px); border-radius:10px; background:currentColor; opacity:.45; }
 .app-home:focus-visible { outline:2px solid currentColor; outline-offset:-4px; border-radius:12px; }
+/* Pure-colour theme: the open app's own surface reaches the top so the status strip blends in. */
+.little-room:not([data-shared-glass=true]) .app-panel { top:0; padding-top:38px; }
+.little-room:not([data-shared-glass=true]) .phone-home.is-app-open > .status-bar { position:relative; z-index:3; }
+.little-room:not([data-shared-glass=true]) .phone-home:has(.chat-thread) > .app-panel { padding-top:0; }
