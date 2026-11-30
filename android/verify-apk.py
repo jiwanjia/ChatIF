@@ -23,20 +23,11 @@ with zipfile.ZipFile(apk) as package:
             flag = 'true' if audience == 'personal' else 'false'
             expected_config = f'/* Generated audience configuration. */\nwindow.IFEdition = {{personal: {flag}}};\n'
             assert source.read_text(encoding='utf-8') == expected_config, 'Wrong audience configuration'
-        elif name == 'netease-builtin.js':
-            text = source.read_text(encoding='utf-8')
-            assert text.startswith('/* Built-in audience credentials.'), 'Built-in music credentials were not injected'
-            assert 'window.IFNeteaseBuiltin = {v:1' in text, 'Built-in music credential payload is malformed'
-            secrets_file = root / '.local/netease-builtin.json'
-            if secrets_file.exists():
-                builtin_key = json.loads(secrets_file.read_text(encoding='utf-8'))['privateKey']
-                assert builtin_key not in text, 'Plaintext private key packaged'
-                assert builtin_key.split('\n')[0][:40] not in text, 'Private key fragment packaged'
         else:
             assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
         assert not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
         assert not any(part.startswith('.') for part in Path(name).parts), f'Hidden data packaged: {name}'
-    for name in ('index.html', 'edition-config.js', 'netease-builtin.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
+    for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
                  'assets/profile/default-user.svg', 'assets/profile/default-companion.svg', 'assets/profile/public-cover.jpg', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
         assert name in actual, f'Missing core asset: {name}'
     private = {'assets/profile/avatar-yueyue.png', 'assets/profile/avatar-yan.png', 'assets/profile/rose-light.jpg', 'assets/profile/forest-mist.jpg',
@@ -50,10 +41,20 @@ with zipfile.ZipFile(apk) as package:
         forbidden_hashes = {hashlib.sha256((root / name).read_bytes()).digest() for name in private}
         assert not any(hashlib.sha256(package.read('assets/' + name)).digest() in forbidden_hashes for name in actual), 'Renamed private visual leaked'
     html = package.read('assets/index.html').decode('utf-8')
-    assert 'netease-builtin.js' in html, 'Runtime does not load the built-in credential file'
-    for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-providers.js', 'music-lyrics.js',
-                 'music-player.js', 'music-connections.js', 'music-view.js', 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
+    assert 'netease-builtin.js' not in html, 'Runtime still loads a built-in credential file'
+    assets = {name: package.read('assets/' + name) for name in actual}
+    for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-netease-local.js', 'music-external.js',
+                 'music-providers.js', 'music-lyrics.js', 'music-player.js', 'music-connections.js', 'music-view.js',
+                 'music-app.js', 'music.css', 'assets/icons/apple-music.png'):
         assert name in actual, f'Missing music asset: {name}'
+    secrets_file = root / '.local/netease-builtin.json'
+    if secrets_file.exists():
+        builtin_key = json.loads(secrets_file.read_text(encoding='utf-8'))['privateKey']
+        assert builtin_key not in html, 'Plaintext private key leaked into html'
+        for name, data in assets.items():
+            if name.endswith(('.js', '.css', '.html')):
+                assert builtin_key.encode('utf-8') not in data, f'Plaintext private key packed in {name}'
+                assert builtin_key.split('\n')[0][:40].encode('utf-8') not in data, f'Private key fragment packed in {name}'
     dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
     for name in ('action-icons.js', 'worldbook-controls.js', 'worldbook-app.js', 'worldbook-view.js',
                  'worldbook-interface.js', 'worldbook-interface-frame.js', 'worldbook.css',

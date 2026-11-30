@@ -64,6 +64,32 @@
       lyricIndex = index;
     }
   }
+  function renderExternal() {
+    if (!root || !window.IFMusicExternal?.available()) return;
+    const section = root.querySelector('.music-external');
+    const grant = root.querySelector('.music-external-grant');
+    const own = player().snapshot();
+    const ownActive = Boolean(own.current) && (own.playing || own.loading);
+    const external = window.IFMusicExternal.state();
+    grant.hidden = Boolean(external.granted) || ownActive;
+    section.hidden = !external.granted || ownActive || !external.available || !external.title;
+    if (section.hidden) return;
+    section.querySelector('.music-external-meta strong').textContent = external.title || '';
+    section.querySelector('.music-external-meta small').textContent = [external.artist,external.album].filter(Boolean).join(' · ');
+    const image = section.querySelector('.music-external-art img');
+    const note = section.querySelector('.music-external-note');
+    if (external.cover) { image.hidden = false; image.src = external.cover; note.hidden = true; }
+    else { image.hidden = true; image.removeAttribute('src'); note.hidden = false; }
+    const toggle = section.querySelector('[data-external-toggle]');
+    toggle.innerHTML = playbackIcons[external.playing ? 'pause' : 'play'];
+    toggle.setAttribute('aria-label', external.playing ? 'Pause' : 'Play');
+    section.querySelector('[data-external-step="-1"]').disabled = external.canPrev === false;
+    section.querySelector('[data-external-step="1"]').disabled = external.canNext === false;
+    const seek = section.querySelector('[data-external-seek]');
+    seek.max = String(Math.max(1, Math.round((Number(external.duration) || 0) / 1000)));
+    if (document.activeElement !== seek) seek.value = String(Math.round(Number(external.position) || 0));
+    section.querySelector('.music-external-status').textContent = external.playing ? 'Playing' : 'Paused';
+  }
   function refreshLists() {
     const lists = store().read().playlists;
     if (!lists.some(list => list.id === listId)) listId = lists[0]?.id || '';
@@ -153,6 +179,9 @@
         refreshLists(); status('Playlist deleted.');
       }
       if (button.hasAttribute('data-music-step')) player().step(Number(button.dataset.musicStep));
+      if (button.hasAttribute('data-external-toggle')) { window.IFMusicExternal?.control('toggle'); renderExternal(); }
+      if (button.hasAttribute('data-external-step')) { window.IFMusicExternal?.control(Number(button.dataset.externalStep) > 0 ? 'next' : 'prev'); renderExternal(); }
+      if (button.hasAttribute('data-external-permission')) window.IFMusicExternal?.openPermission();
       if (button.hasAttribute('data-music-more')) search(true);
       if (button.hasAttribute('data-music-play')) {
         const songs = songsFor(button.dataset.trackKind);
@@ -164,7 +193,7 @@
       if (button.hasAttribute('data-lyric-line')) player().seek(player().snapshot().lyrics.lines[Number(button.dataset.lyricLine)].time);
     } catch (error) { status(error.message); }
   }
-  function unmount() { request?.abort(); binding?.abort(); window.IFMusicConnections.unmount(); root = undefined; results = []; }
+  function unmount() { window.IFMusicExternal?.stop(); request?.abort(); binding?.abort(); window.IFMusicConnections.unmount(); root = undefined; results = []; }
   function mount(container) {
     unmount(); root = container; binding = new AbortController();
     const signal = binding.signal;
@@ -190,6 +219,7 @@
         catch (error) { status(error.message); }
       },{signal});
       root.querySelector('[data-music-seek]').addEventListener('input', event => player().seek(event.target.value),{signal});
+      root.querySelector('[data-external-seek]')?.addEventListener('change', event => { window.IFMusicExternal?.control('seek', event.target.value); renderExternal(); },{signal});
       root.querySelector('[name=playlistImport]').addEventListener('change', async event => {
         const file=event.target.files[0];
         if (!file) return;
@@ -205,6 +235,7 @@
       window.addEventListener('if-music-change',now,{signal});
       window.addEventListener('if-music-time',tick,{signal});
       refreshLists(); renderTracks('results',[]); now();
+      window.IFMusicExternal?.start(renderExternal);
     } catch (error) { root.innerHTML = `<p class="music-page-status" role="status">${esc(error.message)}</p>`; }
   }
   window.IFMusicApp = {mount, unmount};

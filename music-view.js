@@ -27,6 +27,19 @@
         <div class="music-actions"><button type="button" data-music-step="-1" aria-label="Previous song">‹</button><button type="button" data-music-toggle aria-label="Play" title="Play">${playIcon}</button><button type="button" data-music-step="1" aria-label="Next song">›</button></div>
         <input type="range" data-music-seek min="0" max="1" value="0" step="0.1" aria-label="Playback position"><p class="music-time"></p><p class="music-play-status" role="status"></p>
       </section>
+      <section class="music-external" hidden>
+        <header class="music-external-heading"><h3>Playing on this phone</h3><small>From another music app</small></header>
+        <div class="music-external-body">
+          <span class="music-external-art"><img alt="" referrerpolicy="no-referrer" hidden><span class="music-external-note" aria-hidden="true">♪</span></span>
+          <div class="music-external-meta"><strong></strong><small></small></div>
+        </div>
+        <div class="music-actions"><button type="button" data-external-step="-1" aria-label="Previous song">‹</button><button type="button" data-external-toggle aria-label="Play">${playIcon}</button><button type="button" data-external-step="1" aria-label="Next song">›</button></div>
+        <input type="range" data-external-seek min="0" max="1" value="0" step="1" aria-label="Position in the other app"><p class="music-external-status" role="status"></p>
+      </section>
+      <section class="music-external-grant" hidden>
+        <p>Control music playing in other apps from here. Allow notification access for IF to read the current song and press play.</p>
+        <button type="button" data-external-permission>Allow notification access</button>
+      </section>
       <section class="music-lyrics" aria-label="Song lyrics"></section>
       <div class="music-playmode">${choices('musicPlayMode','Playback',[['list','List loop'],['one','Repeat one'],['shuffle','Shuffle']])}</div>
       <form class="music-search">

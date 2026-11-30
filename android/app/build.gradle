@@ -25,9 +25,7 @@ android {
 }
 
 ['personal', 'general'].each { audience ->
-    def builtin = file('../../.local/netease-builtin.json')
     def stage = tasks.register("stage${audience.capitalize()}WebAssets", Copy) {
-        if (builtin.exists()) inputs.file(builtin)
         from('../..') {
             include 'index.html', '*.css', '*.js'
             include 'examples/wuxiang-interface.html'
@@ -48,18 +46,7 @@ android {
         doLast {
             def config = file("../../.tmp/android/${audience}/web-assets-53/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
-            if (builtin.exists()) {
-                def payload = new groovy.json.JsonSlurper().parse(builtin)
-                def plain = groovy.json.JsonOutput.toJson([appId:payload.appId, privateKey:payload.privateKey,
-                    appSecret:(payload.appSecret ?: '')]).getBytes('UTF-8')
-                def key = UUID.randomUUID().toString()
-                def mask = key.getBytes('UTF-8')
-                def sealed = new byte[plain.length]
-                for (int index = 0; index < plain.length; index++) sealed[index] = (byte)(plain[index] ^ mask[index % mask.length])
-                def parts = [key.substring(0,8), key.substring(8,16), key.substring(16)]
-                file("../../.tmp/android/${audience}/web-assets-53/netease-builtin.js").text =
-                    "/* Built-in audience credentials. */\nwindow.IFNeteaseBuiltin = {v:1, data:'${Base64.encoder.encodeToString(sealed)}', parts:${groovy.json.JsonOutput.toJson(parts)}};\n"
-            }
+            file("../../.tmp/android/${audience}/web-assets-53/netease-builtin.js").delete()
         }
     }
     tasks.configureEach { task ->

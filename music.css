@@ -100,6 +100,26 @@
 .music-page-status { position:sticky; bottom:0; margin:10px 0 0; padding:9px; background:rgb(var(--if-panel-rgb,238 241 230) / .96); border-radius:10px; }
 .music-page-status:empty { display:none; }
 .music-login button { margin:5px 5px 0 0; }
+.music-direct { border-top:1px dashed #8a9f8940; margin-top:10px; padding-top:6px; }
+.music-direct p { margin:6px 0; }
+.music-external { border:1px solid var(--music-line); border-radius:18px; padding:12px; margin:4px 0 16px; background:var(--music-fill); }
+.music-external-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.music-external-heading h3 { font:500 14px system-ui,sans-serif; margin:0; }
+.music-external-heading small { font-size:9px; opacity:.6; }
+.music-external-body { display:flex; align-items:center; gap:11px; margin:10px 0; }
+.music-external-art { display:grid; place-items:center; width:45px; height:45px; flex-shrink:0; overflow:hidden; border-radius:9px; background:#ffffff55; }
+.music-external-art img { width:100%; height:100%; object-fit:cover; }
+.music-external-meta { min-width:0; }
+.music-external-meta strong,.music-external-meta small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.music-external-meta strong { font-weight:500; }
+.music-external-meta small { font-size:9px; opacity:.65; margin-top:5px; }
+.music-external .music-actions { justify-content:center; gap:18px; margin:8px 0; }
+.music-external .music-actions button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; font-size:24px; border:0; background:none; }
+.music-external .music-actions [data-external-toggle] { width:48px; height:48px; background:var(--music-ink); color:rgb(var(--if-panel-rgb,238 241 230)); text-shadow:none; }
+.music-external [data-external-toggle] svg { width:21px; height:21px; fill:currentColor; display:block; }
+.music-external-status { text-align:center; margin:0; }
+.music-external-grant { border:1px dashed var(--music-line); border-radius:18px; padding:14px; margin:4px 0 16px; text-align:center; }
+.music-external-grant p { margin-top:0; }
 .music-widget .cd-disc { padding:0; cursor:pointer; }
 .cd-disc > img { position:absolute; inset:8%; width:84%; height:84%; object-fit:cover; border-radius:50%; }
 .cd-disc > .cd-hole { z-index:1; }

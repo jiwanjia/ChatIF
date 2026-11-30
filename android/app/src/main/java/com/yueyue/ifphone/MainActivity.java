@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private McpTransport mcp;
     private ShareImport shareImport;
     private MusicTransport music;
+    private ExternalMediaBridge externalMedia;
     private WuxiangInterface wuxiang;
     private InlineComponents inline;
     private ReplyNotifications replies;
@@ -70,6 +71,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(mcp, "IFAndroidMCP");
         music = new MusicTransport(this, web);
         web.addJavascriptInterface(music, "IFAndroidMusic");
+        externalMedia = new ExternalMediaBridge(this);
+        web.addJavascriptInterface(externalMedia, "IFAndroidMedia");
         LocalAssets assets = new LocalAssets(getAssets());
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -160,6 +163,8 @@ public final class MainActivity extends Activity {
         wuxiang.dispose();
         web.removeJavascriptInterface("IFAndroidWuxiang");
         web.removeJavascriptInterface("IFAndroidMusic");
+        web.removeJavascriptInterface("IFAndroidMedia");
+        externalMedia = null;
         web.removeJavascriptInterface("IFAndroidCredentials");
         web.removeJavascriptInterface("IFAndroidReminder");
         web.removeJavascriptInterface("IFAndroidMCP");

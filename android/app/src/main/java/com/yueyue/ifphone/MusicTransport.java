@@ -10,23 +10,39 @@ import android.webkit.WebView;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.math.BigInteger;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.crypto.Cipher;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Official music JSON endpoints only; does not proxy audio or accept arbitrary hosts. */
 final class MusicTransport {
+    private static final String WEAPI_KEY = "0CoJUm6Qyw8W8jud";
+    private static final String WEAPI_IV = "0102030405060708";
+    private static final String WEAPI_MODULUS = "00e0b509f6259df8642dbc35662901477df22677ec152b5ff68ace615bb7b725152b3ab17a876aea8a5aa76d2e417629ec4ee341f56135fccf695280104e0312ecbda92557c93870114af6c9d05c4f7f0c3685b7a46bee255932575cce10b424d813cfe4875d3e82047b97ddef52741d546b8e289dc6935b3ece0462db0a22b8e7";
+    private static final String CLI_UA = "NeteaseMusicDesktop/3.0.18";
+    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+    private static final Set<String> WEAPI_PATHS = Set.of(
+        "cloudsearch/get/web", "song/enhance/player/url", "song/lyric", "nuser/account/get");
+    private static final char[] SECRET_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".toCharArray();
+
     private final Activity activity;
     private final WebView web;
     private final ExecutorService workers = Executors.newFixedThreadPool(2);
     private final Map<String, HttpsURLConnection> active = new ConcurrentHashMap<>();
     private final Set<String> cancelled = ConcurrentHashMap.newKeySet();
+    private final SecureRandom random = new SecureRandom();
     private volatile boolean closed;
 
     MusicTransport(Activity activity, WebView web) { this.activity = activity; this.web = web; }
@@ -80,6 +96,9 @@ final class MusicTransport {
             return path.matches("/v1/tracks/(trending|search|[A-Za-z0-9_-]{1,128})");
         }
         if ("lrclib.net".equals(url.getHost()) && "GET".equals(method)) return "/api/get".equals(path);
+        if ("interface.music.163.com".equals(url.getHost()) && "POST".equals(method) && url.getQuery() == null) {
+            return Arrays.asList("/api/login/qrcode/unikey", "/api/login/qrcode/client/login").contains(path);
+        }
         if (!"openapi.music.163.com".equals(url.getHost()) || !"POST".equals(method) || url.getQuery() != null) return false;
         return Arrays.asList(
             "/openapi/music/basic/oauth2/login/anonymous",
@@ -112,6 +131,7 @@ final class MusicTransport {
             connection.setReadTimeout(20000);
             connection.setRequestMethod(method);
             connection.setRequestProperty("Accept", "application/json");
+            if ("interface.music.163.com".equals(url.getHost())) connection.setRequestProperty("User-Agent", CLI_UA);
             if ("api.audius.co".equals(url.getHost())) {
                 String key = input.optString("key");
                 if (key.length() > 4096 || key.contains("\r") || key.contains("\n")) throw new Exception();
@@ -147,6 +167,108 @@ final class MusicTransport {
             active.remove(id);
             if (!closed && !cancelled.remove(id) && id.matches("[a-f0-9]{32}")) deliver(id, result);
         }
+    }
+
+    /* Direct mode: community weapi encryption happens here so cookies and keys never enter the page. */
+    @JavascriptInterface public void weapi(String encoded) {
+        if (closed || encoded == null || encoded.length() > 100000) return;
+        workers.execute(() -> performWeapi(encoded));
+    }
+
+    private void performWeapi(String encoded) {
+        String id = "";
+        HttpsURLConnection connection = null;
+        JSONObject result = new JSONObject();
+        try {
+            JSONObject input = new JSONObject(encoded);
+            id = input.getString("id");
+            if (!id.matches("[a-f0-9]{32}")) throw new Exception();
+            String path = input.getString("path");
+            if (!WEAPI_PATHS.contains(path)) throw new Exception();
+            String params = input.getString("params");
+            String cookie = input.optString("cookie", "");
+            String csrf = input.optString("csrf", "");
+            if (params.length() > 50000 || cookie.length() > 8000 || csrf.length() > 200) throw new Exception();
+            if (cookie.contains("\r") || cookie.contains("\n") || csrf.contains("\r") || csrf.contains("\n")) throw new Exception();
+            if (closed || cancelled.contains(id)) return;
+            URL url = new URL("https://music.163.com/weapi/" + path
+                + "?csrf_token=" + URLEncoder.encode(csrf, "UTF-8"));
+            connection = (HttpsURLConnection) url.openConnection();
+            active.put(id, connection);
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("User-Agent", DESKTOP_UA);
+            connection.setRequestProperty("Referer", "https://music.163.com/");
+            if (!cookie.isEmpty()) connection.setRequestProperty("Cookie", cookie);
+            connection.setDoOutput(true);
+            try (java.io.OutputStream output = connection.getOutputStream()) {
+                output.write(weapiBody(params).getBytes(StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            String body = "";
+            if (status >= 200 && status < 300) {
+                try (InputStream stream = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        if (closed || cancelled.contains(id)) return;
+                        output.write(buffer, 0, count);
+                        if (output.size() > 2 * 1024 * 1024) throw new Exception();
+                    }
+                    body = output.toString("UTF-8");
+                }
+            }
+            result.put("status", status).put("body", body);
+        } catch (Exception error) {
+            try { result.put("error", "NetEase direct request failed. Check network access and try again."); }
+            catch (Exception ignored) { /* Fixed message only. */ }
+        } finally {
+            if (connection != null) connection.disconnect();
+            active.remove(id);
+            if (!closed && !cancelled.remove(id) && id.matches("[a-f0-9]{32}")) deliver(id, result);
+        }
+    }
+
+    private String weapiBody(String paramsJson) throws Exception {
+        StringBuilder secret = new StringBuilder(16);
+        for (int i = 0; i < 16; i++) secret.append(SECRET_ALPHABET[random.nextInt(SECRET_ALPHABET.length)]);
+        String secretKey = secret.toString();
+        String first = aesCbcBase64(paramsJson, WEAPI_KEY);
+        String second = aesCbcBase64(first, secretKey);
+        String encSecKey = rsaHex(new StringBuilder(secretKey).reverse().toString());
+        return "params=" + URLEncoder.encode(second, "UTF-8") + "&encSecKey=" + encSecKey;
+    }
+
+    private static String aesCbcBase64(String text, String key) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "AES"),
+            new IvParameterSpec(WEAPI_IV.getBytes(StandardCharsets.UTF_8)));
+        return Base64.encodeToString(cipher.doFinal(text.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+    }
+
+    private static String rsaHex(String text) throws Exception {
+        BigInteger modulus = new BigInteger(WEAPI_MODULUS, 16);
+        BigInteger exponent = new BigInteger("010001", 16);
+        byte[] data = text.getBytes(StandardCharsets.UTF_8);
+        int length = (modulus.bitLength() + 7) / 8;
+        int padding = length - 3 - data.length;
+        if (padding < 8) throw new Exception();
+        byte[] block = new byte[length];
+        block[0] = 0;
+        block[1] = 1;
+        for (int i = 0; i < padding; i++) block[2 + i] = (byte) 0xff;
+        block[2 + padding] = 0;
+        System.arraycopy(data, 0, block, 3 + padding, data.length);
+        BigInteger encrypted = new BigInteger(1, block).modPow(exponent, modulus);
+        String hex = encrypted.toString(16);
+        StringBuilder padded = new StringBuilder(length * 2);
+        for (int i = hex.length(); i < length * 2; i++) padded.append('0');
+        padded.append(hex);
+        return padded.toString();
     }
 
     private void deliver(String id, JSONObject result) {
