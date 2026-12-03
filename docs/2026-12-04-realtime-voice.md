@@ -1,0 +1,56 @@
+目的与需求：为 IF 优先实现后台、锁屏及关闭界面后仍可使用的可打断语音通话，先核实可复用的开源完整应用与语音模块，再按已确认范围实施；保留当前小机、上下文、声音配置及被打断时已经生成的文字。
+
+## 当前授权与顺序
+
+- 月月已要求设置 goal 并开始，优先寻找能够大部分沿用的开源项目。当前 goal 为完整语音功能；本文件先记录调研与接入边界，源码实施项必须在开始前细化到具体文件。
+- 语音优先。后台音乐为明确需求；手机控制不阻挡语音交付，健康权限不混入本轮。
+- 不安装依赖、不改系统配置、不读取凭据、不打包 APK。需要依赖时先列明版本、用途、目录及开销，取得安装授权。
+- 不以更换为其他完整 App 的方式覆盖 IF 当前界面、联系人、历史、文件或设置。
+
+## 已确认行为
+
+- 用户插话：立即停止播放并清理待播音频，取消尚未生成的余文；已生成文字保留。记录播放/打断边界，后续上下文不能把未播放部分当成用户已听到。
+- 持续收音、自动轮次判断、流式回答；停顿阈值可调整，VAD 与语义轮次结束不是同一种能力。
+- 用户接听后才进入通话收音。来电、接听、拒接、挂断和错误有真实状态；不能显示假连接。
+- 切后台、系统锁屏和划掉最近任务不作为用户主动挂断、停音乐或解控的依据。系统强行停止、关机及厂商进程回收的恢复能力须分别验证，不承诺无限保活。
+- Chat、小机安排的定时唤醒、番茄钟事件进入同一小机任务入口；联系人、工具授权、任务原因和对话范围必须可追溯，避免重复触发。
+- 用户自己打开番茄钟只计时，不自动限制 App。用户聊天告知或小机通过工具观察到计时后，小机可以调用控制工具；控制也可在番茄钟以外使用。
+- 手机控制工具开关代表允许使用，不等于启用控制。关闭该小机工具后解除它发起的控制并取消关联待执行动作；切后台不解控。具体控制动作和多小机冲突规则在后续控制计划中确定。
+
+## 本轮只读证据
+
+- 当前 IF 为 Java 原生壳 + WebView/JavaScript，compileSdk 35 / targetSdk 34；已有模型请求、工具循环和独立联系人，不缺 Agent 概念。
+- calls.js 仍是样例通话界面；voice-api.js 是整段 ASR/TTS，voice-recorder.js 是最多 60 秒手动录音，不是实时通话。
+- MainActivity.onPause 关闭 IFChatVoice，且无活跃聊天回复时暂停 WebView。ReplyService 为 dataSync，最长 15 分钟，START_NOT_STICKY；不能充当通话或音乐服务。
+- 音乐由网页 Audio 播放，无 IF 自有原生后台播放服务。BreakReminder 使用 setAndAllowWhileIdle 非精确定时，不能作为准点来电的完成证据。
+- IF 根 LICENSE 为 AGPL v3。候选许可证是选型事实，不能把 GPL/AGPL 自动理解为不可复用；真正导入时逐文件保留来源及许可证并核对第三方依赖。
+- 当前 main 工作树已有 28 个 tracked 修改及 3 个未跟踪旧任务文档。已查 README、Git diff stat、0.8.28/29 与 0.9.0/1 任务记录，内容涉及音乐登录/路由、长回复、照片、Notes 兼容及 UI。当前调研不覆盖、不暂存这些内容，也不声称整个工作树干净。
+
+## 开源候选与实际复用边界
+
+下列 revision 是本轮 GitHub API 读取到的树，不代表已下载、构建或真机验收。
+
+| 项目 / revision | 已读到的实现 | 对 IF 的取舍 |
+| --- | --- | --- |
+| [Hermes Vox](https://github.com/chezgoulet/hermes-vox) / e6b6723607fefc904296af4d3181aac0d37b4184 / GPL-3.0 | VoiceService、VoiceController、BargeAudioPath 与架构说明：连续语音、打断、缓冲起音、停顿和文字分段；默认模型/部分路径偏英语，支持配置远端识别 | 语音算法和流程的主要候选。整套依赖 Hermes gateway；VoiceController 约 4400 行并绑定 Hermes 领域对象，VoiceService 仅保活、控制器仍归 Activity，不能整文件搬入就声称满足关闭界面后继续通话。优先核对可独立裁剪的小模块。 |
+| [agentring](https://github.com/mutonby/agentring) / 18cf81d36591801980463f189e8d64ab0af014f5 / Apache-2.0 | 原生 CallService、CallStyle、Ringer、TelecomBridge 的文件结构及 CallService 源码；响铃与接听后的服务类型分离 | 来电生命周期的主要候选。整套依赖 relay/daemon、推送和 LiveKit；IF 本地定时触发不照搬其服务器及认证链，引用原生模块仍需逐项解耦。 |
+| [Droy](https://github.com/moonoops/Droy) / 3ce414a863b55c4c2aa1b26d76e7145acc0e6500 / AGPL-3.0 | VoiceRuntime.java、VoiceMedia.java、runtime/voice/realtime.mjs；手机 Agent、工具和原生语音桥 | 可研究手机工具与运行时接口。但当前 VoiceRuntime.start 明确拒绝非 standard 模式，提示实时音视频暂未开放；不能因仓库有 realtime.mjs 就认定原生实时通话可直接使用。嵌入其 DSH/Node 整套运行时另属架构替换。 |
+| [AI Assistant for Android](https://github.com/souravanand001/ai-assistant-android) / c019eca52ffb94854bb8e7c04dfbaf7e01923552 / MIT | VoiceStateMachine、VadIntelligenceProcessor：Sherpa VAD、短噪音过滤、说话/播放状态切换 | 小型状态机参考，不能当成熟整套通话；README 自述插话有时不触发，已有 300ms 回声忽略窗也不能直接当 IF 的验收标准。 |
+| [Speech Android](https://github.com/soniqo/speech-android) / a71bd0981dad6203b87ff09c86d18b2c5dba14e6 / Apache-2.0 | SpeechPipeline、SpeechConfig、sdk/build.gradle.kts：本地识别合成、可选 Smart Turn、取消轮次 | 可复用 SDK 候选，非完整 App。当前源码要求 SDK/Build tools 37、NDK29、CMake4.1.2 和 native/model 依赖，超出现有工具链；首版不默认为它升级构建环境。 |
+| [Operit](https://github.com/AAswordman/Operit) / 7a39941bad80209973c535046a18195c5da9e647 / LGPL-3.0 | 文件树有 OnnxSileroVad、SpeechInteractionManager、QueuedTtsPlayback 和多语音供应商 | 完整手机 Agent 的后续参考；尚未精读这些实现，不称已确认可直接移植。 |
+| [Wolfpkhan/voice_assistant](https://github.com/Wolfpkhan/voice_assistant) / 3e047c4e5ef1ed77a6d505f30940a7ef227e23ab | 完整后台语音服务、回声消除、录音和流式模型文件树 | GitHub 未识别许可证，当前未读到授权正文；在授权确认前不复制源码。 |
+
+## 当前建议与待完成项
+
+- 已确认有完整应用可参考，也有可大段复用的模块；尚未确认存在一份能大部分直接搬进当前 IF、同时满足中文/自选声音/关闭界面后台通话的完整实现。不报未经核实的复用百分比。
+- 保留手机独立运行路线；继续以 Hermes Vox 的独立音频/轮次模块和 agentring 的原生来电模块形成裁剪清单，接回 IF 已有联系人、模型与工具协议，而不是引入第二套身份和记忆。
+- 若裁剪需要引入比直接运行完整框架更多的适配，先比较真实文件和依赖成本，再向月月说明，不为了坚持先前建议而自行重写。
+- 实施前补齐：可导入模块与传递依赖、中文端点能力、流式 Voice 适配合同、原生运行/存储所有权和恢复方式、具体文件/动作/风险、最少验证范围。
+- 无论选何框架，麦克风/播放器由一个运行实例持有；接回界面不重复创建收音或模型任务，迟到回调不复活已挂断会话。
+
+## 必要验证与收尾
+
+- 调研阶段只读源码和许可证，不运行陌生仓库脚本，不安装候选 App 或依赖。
+- 实施后仅做相关编译和少量轮次/取消/保存检查；后台、锁屏、划掉任务、回声与实际延迟以月月真机试用为最终依据，不以浏览器模拟代替。
+- 真实 API、依赖安装及 APK 打包分别遵守明确授权。本轮未调用付费 API、未构建、未操作手机。
+- 正式进展写本文件；README 仅在实现职责变化时更新，Memo 仅反映用户级状态，HOME DEVLOG 保留一条短结果；不改 HOME 地图。
