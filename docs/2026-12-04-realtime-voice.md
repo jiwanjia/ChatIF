@@ -54,3 +54,23 @@
 - 实施后仅做相关编译和少量轮次/取消/保存检查；后台、锁屏、划掉任务、回声与实际延迟以月月真机试用为最终依据，不以浏览器模拟代替。
 - 真实 API、依赖安装及 APK 打包分别遵守明确授权。本轮未调用付费 API、未构建、未操作手机。
 - 正式进展写本文件；README 仅在实现职责变化时更新，Memo 仅反映用户级状态，HOME DEVLOG 保留一条短结果；不改 HOME 地图。
+
+## 首批源码实施：原生语音生命周期与音频入口
+
+- 新增 `CallTurnState.java`：参考 AI Assistant for Android 的 MIT 轮次状态机，适配 IF 为不可复活的会话和带代次的回复；插话立即失效旧代次，保留已生成正文及已播放边界，迟到文字/播放回调不得改写新轮次。
+- 新增 `CallUtteranceBuffer.java`：原生单路 PCM 的预录环形缓冲与停顿分段，语音检测结果通过接口输入；等待确认插话时保留起音，停顿按音频帧时长累计，静音/取消清空未提交输入。超出明确的内存上限返回错误，不静默截断。
+- 新增 `CallAudioCapture.java`：一个 AudioRecord、平台回声消除与噪声抑制，独立于 Activity 的采集对象；它只拥有收音，不私自启动 UI、模型、播放或第二个麦克风。关闭可打断阻塞读取，启动失败/系统停录如实回报。
+- 新增 `verification/CallAudioTest.java`：只验证真正影响正确性的插话起音、停顿、超长失败、旧回调隔离、已生成文字与播放边界保留；用现有 JDK17 编译运行纯 Java 部分。录音类仅用现有 android.jar 编译，不冒充真机验证。
+- 新增 `android/THIRD_PARTY_NOTICES.md`：记录 MIT 状态机参考的完整版权许可和固定 revision；后续实际导入其他模块时再追加对应来源。
+- 本批不接 UI，也不把基础类称为可用电话；后续仍须完成持有这些对象的前台服务、原生音频播放、Voice/Chat 请求和持久结果接回、来电调度及界面。
+- VAD 候选已收敛为 `gkonovalov/android-vad` WebRTC 2.0.9：发布 AAR 155942 bytes，源码 compileSdk35/minSdk16，匹配 IF 当前 SDK35，Kotlin stdlib2.2.0 已有缓存。2.0.10 源码已要求 SDK36，不为追新升级现有链。库下载到 `android/app/libs/` 的安装授权已向月月询问，收到明确同意前不下载、不改依赖配置；检测库不是语义轮次模型，不能宣称已具备语义判断。
+- 同批新增 `CallPcmPlayback.java` 与 `CallWaveAudio.java`：用原生 AudioTrack 逐块播放 HTTP 输入，不等待整段下载；插话关闭输入并清空待播声音，只有真实播放头走完才回报完成。WAV 编码和有界头部解析复用现有 PCM16/mono 合同，拒绝不支持的格式，不把 WAV 头或尾部元数据当声音。纯 Java 音频合同检查放在 `verification/CallWaveAudioTest.java`。
+- README 只追加原生通话基础模块职责与当前未接通状态；暂存时仅纳入本批新增段落，既有音乐/0.9.1 文档差异不混入。
+
+## 首批源码结果
+
+- 已完成上述五个原生基础类和 MIT 来源登记。CallTurnState 保留已生成正文/已完整播放边界，拒绝插话、完成或挂断后的旧代次回调；录音对象与播放对象均不持有 Activity。
+- 两个纯 Java 检查程序各覆盖 8 个场景：起音预录/不重复、思考停顿、取消清空、长静音、内存上限显式失败，以及 PCM 字节、额外 WAV chunk/尾部边界、不支持格式与传输截断。现有 JDK17 执行通过。
+- 检查程序位于既有 `verification/`；当前 `.gitignore:2` 忽略新验证文件，按现有边界留作本机检查，不强制加入 Git、不改忽略规则。
+- 录音、播放和音频合同用现有 android-35/android.jar 编译通过；检查中修正了播放创建与关闭并发时的资源释放窗口。未运行 Android 设备音频或真实供应商请求，不据此声称后台通话或回声打断已验收。
+- 这些基础类尚未接入 Service、HTTP Voice/Chat、来电和 Phone UI；VAD 安装请求仍待明确回复，未下载依赖。Goal 保持 active。
