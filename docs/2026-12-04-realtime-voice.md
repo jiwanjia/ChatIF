@@ -145,3 +145,18 @@
 - MCP/分享/音乐请求改用主线程 Handler 回调；音乐登录窗口分离，后台网络实例继续复用。既有网易云校验 dirty 保持，精确暂存未混入。
 - SDK35 原生源码编译与 inline-layout.js 语法检查通过；首轮编译查出通知 Context 迁移遗漏并已修正。未构建 APK、未启动 Android，实际后台 JS 调度/重新附着/子视图与系统杀进程行为仍需真机。
 - 当前尚缺通话原生桥与音频会话组合、VAD 授权/实体库、Phone UI、来电调度和后台音乐服务。宿主拆分是源码进展，不是已可拨打电话的回执。
+
+## 原生模型桥接实施
+
+- 新增 `CallModelBridge.java`，在 AppRuntime 初次加载前固定注册 IFAndroidCallModel。以随机会话 ID、回复 revision 和已知事件隔离原生/JS 回调；请求通过 JSONObject 字符串编码，主线程调用，不经 Intent/文件传凭据。保持 runtime 占用直到 JS 确认 close 保存成功，保存失败保留对象供重试。
+- 新增 `call-runtime.js`，将原生 open/start/played/interrupt/finish/close 指令接入 IFCallReplies；保存确认只在实际 Promise 成功后发出，不把发出指令等同于保存完成。仅一个活动小机模型会话，旧会话事件不得串入新通话。
+- `index.html` 在既有聊天模块之后加载 call-replies.js 与 call-runtime.js；只暂存这两行新增 script，不混入既有页面变化。AppRuntime 注册并暴露原生桥，仍不启用 Phone 拨号按钮或自动开麦。
+- 补 `call-replies.js` 的开始前取消窗口：插话若早于异步 start 建立轮次，不能让该轮之后复活；没有 active 但存在待存对象时 interrupt/finish 继续等待原对象保存。少量 Node 检查覆盖这些竞争与桥接保存失败/旧会话隔离，不发真实 API。
+- README 在原职责段追加桥接导航；仅更新本轮段落。原生只编译 SDK35，不安装 VAD、不打包；音频组合与 Phone 仍为后续未完成项。
+
+## 原生模型桥接结果
+
+- CallModelBridge 已在唯一宿主加载页面前注册，call-runtime.js 已列入页面资源；原生 open/文字/生成完成/播放边界/插话保存/关闭确认可以沿一条受会话 ID 与 revision 限定的合同进入原模型循环。Phone 尚无发起原生 call session 的入口，不自动开麦或发模型请求。
+- 8 项 Node 场景及 SDK35 全部原生源码编译通过。新增检查覆盖 start 尚未建立轮次就插话、真实 store 完成后才确认 saved/closed、保存失败保持原对象、重试不重复、旧会话指令隔离；未使用网络或凭据。
+- 原生保留运行时占用直到 closed 确认；close 保存失败不释放占用，可重发 close 重试同一待存对象。尚需后续 Phone 明确呈现待保存状态与重试操作，以及通话期间同一联系人 Chat/导入/删除的互斥，不得未接这些边界就开放拨号。
+- 音频会话组合、VAD 实体、Phone、定时来电与后台音乐仍未完成；上述是桥接与合同检查，不是 Android 设备运行回执。

@@ -17,11 +17,13 @@ function setup(send) {
   context.IFBuiltinTools = {definitions: {}};
   context.IFSessionMemory = {prepare: async (_, history) => ({history}), estimate: () => 0};
   context.IFChatAPI = {send};
-  for (const file of ['contacts-store.js', 'chat-tools.js', 'chat-context.js', 'call-replies.js']) {
+  const events = [];
+  context.IFAndroidCallModel = {event: (id, revision, type, json) => events.push({id, revision, type, payload: JSON.parse(json)})};
+  for (const file of ['contacts-store.js', 'chat-tools.js', 'chat-context.js', 'call-replies.js', 'call-runtime.js']) {
     vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, 'utf8'), context, {filename: file});
   }
   const profile = context.IFContactsStore.save({name: 'Companion', prompt: 'Existing character'});
-  return {context, profile, session: context.IFCallReplies.create(profile.id),
+  return {context, profile, events, session: context.IFCallReplies.create(profile.id),
     history: () => context.IFContactsStore.thread(profile.id), fail(value) { failWrites = value; }};
 }
 
@@ -108,4 +110,53 @@ test('context keeps complete stored prose and projects playback status exactly o
   assert.match(projected[0].text, /unconfirmed/);
   assert.equal(env.context.IFChatContext.resolve(projected)[0].text, projected[0].text);
   assert.equal(original.text, 'All generated text');
+});
+
+test('a cancelled start cannot wake up after the initial save await', async () => {
+  let requests = 0;
+  const env = setup(async () => { requests++; return {text: 'Late reply'}; });
+  const running = env.session.start(1, 'Hi');
+  await env.session.interrupt(1);
+  await running;
+  assert.equal(requests, 0);
+  assert.equal(env.history().length, 0);
+});
+
+test('native bridge acknowledges playback save and close only after real persistence', async () => {
+  const env = setup(async () => ({text: 'Spoken'}));
+  const bridge = env.context.IFCallRuntime;
+  bridge.open('call-one', env.profile.id);
+  await bridge.command('call-one', 1, 'start', 'Hi');
+  assert.equal(env.events.at(-1).type, 'generated');
+  assert.equal(env.history().length, 1);
+  await bridge.command('call-one', 1, 'finish', 6);
+  assert.equal(env.events.at(-1).type, 'saved');
+  assert.equal(env.history()[1].call.spokenCharacters, 6);
+  await bridge.command('call-one', 0, 'close', null);
+  assert.equal(env.events.at(-1).type, 'closed');
+});
+
+test('failed native close retains its object, retries once and ignores old session commands', async () => {
+  const env = setup(async () => ({text: 'Keep all of this'}));
+  const bridge = env.context.IFCallRuntime;
+  bridge.open('call-one', env.profile.id);
+  await bridge.command('call-one', 1, 'start', 'Hi');
+  env.fail(true);
+  await bridge.command('call-one', 0, 'close', null);
+  assert.equal(env.events.at(-1).type, 'failed');
+  assert.equal(env.events.at(-1).payload.operation, 'close');
+  assert.equal(env.events.some(item => item.type === 'closed'), false);
+  bridge.open('call-two', env.profile.id);
+  assert.equal(env.events.at(-1).type, 'failed');
+  assert.equal(env.history().length, 1);
+  env.fail(false);
+  await bridge.command('call-one', 0, 'close', null);
+  assert.equal(env.events.at(-1).type, 'closed');
+  assert.equal(env.history()[1].text, 'Keep all of this');
+  bridge.open('call-two', env.profile.id);
+  assert.equal(env.events.at(-1).type, 'ready');
+  const count = env.events.length;
+  await bridge.command('call-one', 2, 'start', 'Old command');
+  assert.equal(env.events.length, count);
+  assert.equal(env.history().length, 2);
 });

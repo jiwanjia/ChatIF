@@ -6,6 +6,7 @@
     const callId = crypto.randomUUID();
     let active = null;
     let lastRevision = 0;
+    let cancelledThrough = 0;
     let closed = false;
     let pendingSave = null;
     let saving = null;
@@ -45,6 +46,7 @@
       await retrySave();
       if (closed || active) throw Error('The call is closed or still has an active reply.');
       if (!Number.isSafeInteger(revision) || revision <= lastRevision) throw Error('A new call reply revision is required.');
+      if (revision <= cancelledThrough) return;
       if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 20000) throw Error('No valid call transcript is ready.');
       if (window.IFMessages?.isReplying(contactId)) throw Error('Finish or stop this companion’s chat reply before speaking.');
       const profile = store.get(contactId);
@@ -105,13 +107,14 @@
     }
 
     function interrupt(revision, end) {
-      if (!active || active.revision !== revision) return Promise.resolve();
+      if (Number.isSafeInteger(revision)) cancelledThrough = Math.max(cancelledThrough, revision);
+      if (!active || active.revision !== revision) return retrySave();
       if (end !== undefined) played(revision, end);
       return retain(active, true);
     }
 
     function finish(revision, end) {
-      if (!active || active.revision !== revision) return Promise.resolve();
+      if (!active || active.revision !== revision) return retrySave();
       if (!active.generated) throw Error('The companion is still generating this reply.');
       played(revision, end);
       return retain(active, false);

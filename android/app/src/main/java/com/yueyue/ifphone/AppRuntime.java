@@ -24,6 +24,7 @@ final class AppRuntime {
     final WebView web;
     final ReplyNotifications replies;
     final RuntimeUiBindings ui;
+    final CallModelBridge callModel;
     private final McpTransport mcp;
     private final ShareImport shareImport;
     private final MusicTransport music;
@@ -53,6 +54,8 @@ final class AppRuntime {
         settings.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptCookie(false);
         ui = new RuntimeUiBindings(web);
+        callModel = new CallModelBridge(this, web);
+        web.addJavascriptInterface(callModel, "IFAndroidCallModel");
         replies = new ReplyNotifications(app, () -> screen, AppRuntime::releaseIfIdle);
         web.addJavascriptInterface(replies, "IFAndroidReplies");
         web.addJavascriptInterface(new CredentialStore(app), "IFAndroidCredentials");
