@@ -230,3 +230,19 @@
 - 原生约定变化只通知已有 AppRuntime，不创建第二个宿主；重启/改时只恢复未来约定，错过、忙线、启动失败均保留状态。系统通知与精确定时权限由 Phone 可见按钮交用户操作；未在电脑/手机执行配置变更。
 - SDK35 全部 Java 编译、JS 语法与5项假桥 Node 检查通过；覆盖共享约定归属/不覆盖、工具撤权/群聊/时区/Voice缺失、显式接听/过期隔离。未实际触发 Android AlarmManager、ForegroundService、扬声器或锁屏通知，不能据此宣称真机闭环验收。
 - closeRoom 已去掉隐式挂断；待保存 runtime 占用也保持 WebView 恢复态。后台音乐、Tomato 节点到小机任务入口、手机控制及真正后台/锁屏/划掉验证仍未完成；Goal 保持 active。
+
+## 音乐原生后台播放实施
+
+- 新增 MusicPlaybackBridge.java 与 MusicPlaybackService.java，沿用 CallService 的内存持有/主线程/前台服务模式；流地址只在内存，不放 Intent、日志、歌单或文件。mediaPlayback 服务拥有 MediaPlayer、媒体通知和系统 MediaSession；正在播放/准备/暂停等待用户操作时持有唯一 AppRuntime，结束通知的 Stop 才释放这项占用，不能因关界面或划掉任务停止。
+- 复用现有 JDK/SDK35 和 Android 原生媒体 API，不安装 Media3 或其他依赖；参考官方 MediaPlayer background 与 MediaSession 合同。播放器使用 prepareAsync、播放唤醒、音频焦点和媒体按钮，旧曲目/旧播放器回调以代次隔离；通话/铃声临时夺焦时暂停，焦点恢复后仅恢复之前想播放的音乐，用户暂停取消自动恢复。耳机断开暂停，不擅自开扬声器。
+- 新增 music-playback.js，为现有 music-player.js 提供一份原生 audio 适配；旧 Android/浏览器继续原 Audio 路径。music-player 仅改选择后端和加载取消处的直接接线，不重写 provider、歌词、歌单、共听或网易云登录；index 只新增一个脚本。系统下一首/上一首仍交给同一现有队列，结束后的自动切歌也复用它。
+- AppRuntime 固定注册 IFAndroidMusicPlayback；服务/桥只引用应用 Context 与已有 WebView，保留占用直到真正 Stop/服务销毁，恢复界面不重建播放器。Manifest 增加服务声明，复用已经存在的 mediaPlayback/WAKE_LOCK 权限。本轮不打 APK、不播放真实平台、不变更设备设置。
+- 最小检查：SDK35 原生编译、原生适配假桥检查代次/状态/播放结束/取消，以及现有 music-player 的选歌与暂停定向检查；不为改动默认跑全部音乐 API 场景。README 追加职责，精确提交只含本批 hunk。真实后台播放、锁屏控制、通话焦点及厂商行为仍须真机验收。
+
+## 音乐后台源码结果
+
+- MusicPlaybackService 已接 MediaPlayer/MediaSession/媒体通知，下一首、上一首、自动切歌与失败后刷新继续交给唯一现有 JS 队列。播放地址只通过内存交接；停止通知释放播放器/焦点/runtime 占用，Activity 分离不停止它。
+- MusicPlaybackBridge 与 music-playback.js 已注册并列入资源；新版 Android 使用原生后端，旧壳/浏览器保留网页 Audio。music-player 只改后端选择与取消加载时暂停，不混入既有网易云/歌单 dirty。
+- 原生状态按曲目 revision 与播放器实例隔离；焦点回调另有代次，用户暂停/失败后迟到 gain 不恢复声音。通话暂时占焦暂停音乐，已有播放意愿才恢复；耳机断开暂停。准备超过45秒报失败，准备/下一首交接的 CPU 唤醒最多60秒，播放本身交给 MediaPlayer 唤醒，暂停/失败/Stop 释放。
+- 3项原生适配假桥场景及1项原有网页播放器定向场景通过：选歌隔离、真实事件后才显示播放、循环/结束、停止/错误后重新取流、取消未完成的 provider 查询。SDK35 全部原生编译通过；无真实平台音频、无 APK、未验证 Android 锁屏/划掉/通知/音频焦点。
+- MusicPlaybackService 超过200行已检查职责：它统一拥有一个媒体播放生命周期、系统控制与资源释放，未再拆一份队列/来源协议；后端与网页 provider/曲目存储仍各自独立。后台音乐已有源码路径，真机稳定性尚未验收；Tomato 节点联动、手机控制及整体真机验收继续未完成。

@@ -80,6 +80,7 @@ final class AppRuntime {
         web.addJavascriptInterface(mcp, "IFAndroidMCP");
         music = new MusicTransport(app, web, () -> screen);
         web.addJavascriptInterface(music, "IFAndroidMusic");
+        web.addJavascriptInterface(new MusicPlaybackBridge(this, app, web), "IFAndroidMusicPlayback");
         web.addJavascriptInterface(new ExternalMediaBridge(app), "IFAndroidMedia");
         LocalAssets assets = new LocalAssets(app.getAssets());
         web.setWebViewClient(new WebViewClient() {
@@ -120,6 +121,11 @@ final class AppRuntime {
 
     /** Keep pending call text alive until its asynchronous save has actually completed. */
     Runnable retainUntilSaved() {
+        return retain();
+    }
+
+    /** One asynchronous operation keeps the shared runtime alive independently of its screen. */
+    Runnable retain() {
         retainers++;
         AtomicBoolean released = new AtomicBoolean();
         return () -> {

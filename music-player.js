@@ -1,6 +1,6 @@
-/* One audio element survives navigation; stale song requests cannot take over. */
+/* One playback backend survives navigation; stale song requests cannot take over. */
 (() => {
-  const audio = new Audio();
+  const audio = window.IFMusicPlayback?.audio || new Audio();
   audio.preload = 'metadata';
   let current = null, queue = [], lyrics = window.IFMusicLyrics.parse();
   let controller, revision = 0, loading = false, message = '', trial = null, playing = false;
@@ -57,7 +57,7 @@
   async function toggle() {
     if (!current) return;
     if (loading) {
-      controller?.abort(); revision++; loading = false; message = 'Loading stopped. Tap Play to try again.'; emit(); return;
+      controller?.abort(); revision++; audio.pause(); loading = false; message = 'Loading stopped. Tap Play to try again.'; emit(); return;
     }
     if (!audio.paused) { audio.pause(); return; }
     if (!audio.getAttribute('src')) { await select(current,queue); return; }
