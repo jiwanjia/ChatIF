@@ -1,6 +1,6 @@
 ﻿/* Settings owns shared account credentials and supported API formats. */
 (() => {
-  let panel, page, draft, request, binding;
+  let panel, page, draft, request, binding, voiceBinding;
   let models = [];
   let settingsScroll = 0;
   const presets = () => window.IFModelPresets;
@@ -20,6 +20,7 @@
     return `<button type="button" class="api-connection-row" data-api-edit="${esc(item.id)}"><span aria-hidden="true">${item.provider === 'anthropic' ? 'A' : item.provider === 'gemini' ? 'G' : '↗'}</span><span><strong>${esc(item.name || model || 'Unnamed connection')}</strong><small>${capabilityLabel(item)} · Saved</small><small>${label}: ${esc(model || 'Not configured')}</small><small>URL: ${esc(item.baseUrl)}</small></span><b aria-hidden="true">›</b></button>`;
   }
   function showList(message = '') {
+    voiceBinding?.(); voiceBinding = undefined;
     cancelRequest(); draft = undefined; models = [];
     try {
       const migrationNotice = window.IFConnections?.migrate() || '';
@@ -41,6 +42,7 @@
   }
   function edit(id, kind = 'mind') {
     cancelRequest();
+    voiceBinding?.();
     try {
       const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: '',
         chatEnabled: kind !== 'voice', voiceProvider: kind === 'voice' ? 'compatible' : ''};
@@ -54,15 +56,15 @@
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID · fallback', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
         <section class="api-manager-section"><h3><span>04</span> Speech &amp; transcription</h3>
           <label class="contacts-switch"><span>Chat enabled</span><input type="checkbox" name="chatEnabled" ${draft.chatEnabled !== false ? 'checked' : ''}></label>
-          <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','DeepSeek']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-          ${field('Default speech model', 'connectionVoiceModel', draft.voiceModel, 'maxlength="150" placeholder="Model ID from your platform"')}
-          ${field('Default transcription model', 'connectionAsrModel', draft.voiceAsrModel, 'maxlength="150" placeholder="Optional · needed for transcription"')}
-          <label class="api-manager-field"><span>Compatible speech output</span><select name="connectionVoiceFormat">${['mp3','wav','opus','flac','aac'].map(value => `<option value="${value}" ${(draft.voiceFormat || 'mp3') === value ? 'selected' : ''}>${value.toUpperCase()}</option>`).join('')}</select></label>
+          <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','Custom /tools speech service']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+          ${window.IFVoiceModels.markup(esc, {speech: 'connectionVoiceModel', transcription: 'connectionAsrModel'}, {speech: draft.voiceModel, transcription: draft.voiceAsrModel})}
+          <label class="api-manager-field" data-voice-format><span>Voice message audio file</span><select name="connectionVoiceFormat">${[['mp3','MP3 · Recommended · small, widely playable'],['wav','WAV · Uncompressed · larger files'],['opus','Opus · Small · requires playback support'],['flac','FLAC · Lossless · larger files'],['aac','AAC · Compressed audio']].map(([value,label]) => `<option value="${value}" ${(draft.voiceFormat || 'mp3') === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+          <p class="api-manager-hint" data-voice-format-help>MP3 is recommended for voice messages. Other formats must be supported by your platform. Live calls select their streaming format automatically.</p>
           <p class="api-manager-hint">Chat and voice share this URL and key. For voice-only providers, turn Chat off. Compatible audio uses speech/transcription endpoints; availability and voice IDs depend on your platform. Companions choose their own models and voices.</p></section>
         <p class="api-manager-status" role="status"></p><button type="submit" class="api-manager-primary">Save connection</button>${id ? '<button type="button" class="api-manager-delete" data-api-delete>Delete connection</button>' : ''}</form>`;
       page.querySelector('[name=connectionKey]').value = draft.key;
       page.querySelector('[name=connectionModel]').required = draft.chatEnabled !== false;
-      configureForm();
+      configureForm(); bindVoiceModels();
       populateModels(); if (!id) panel.scrollTop = 0;
     } catch (error) { status(error.message); }
   }
@@ -80,10 +82,17 @@
     page.querySelector('[name=connectionVoiceProvider]').closest('section').hidden = !voiceOnly && !shared;
     page.querySelector('[name=chatEnabled]').closest('label').hidden = true;
     page.querySelector('[name=connectionVoiceProvider] option[value=""]').hidden = voiceOnly;
-    const hint = page.querySelector('[name=connectionVoiceProvider]').closest('section').querySelector('p');
+    const hint = page.querySelector('[name=connectionVoiceProvider]').closest('section').lastElementChild;
     hint.textContent = shared ? 'Existing shared Mind + Voice connection. Both capabilities and companion selections are kept.'
-      : 'Choose the voice API format your platform supports. Speech and transcription models are independent; companions choose their own voice IDs.';
+      : 'Choose ElevenLabs for its direct API. Choose Compatible audio only if your gateway supports speech and transcription. Custom /tools is for an existing private speech service.';
     if (voiceOnly) page.querySelector('.api-manager-hint').textContent = 'Enter your voice platform or compatible gateway base URL and key. No mind model is needed.';
+  }
+  function bindVoiceModels() {
+    voiceBinding?.();
+    voiceBinding = window.IFVoiceModels.bind(page, () => ({...draft, key: page.querySelector('[name=connectionKey]').value}));
+    const compatible = draft.voiceProvider === 'compatible';
+    page.querySelector('[data-voice-format]').hidden = !compatible;
+    page.querySelector('[data-voice-format-help]').hidden = !compatible;
   }
   function capture() {
     if (!draft || !page) return;
@@ -132,6 +141,7 @@
     if (event.target.name === 'modelSearch') { populateModels(); return; }
     capture();
     if (['connectionProvider', 'connectionUrl', 'connectionKey'].includes(event.target.name)) {
+      voiceBinding?.();
       cancelRequest(); models = []; draft.model = '';
       page.querySelector('[name=manualModel]').value = '';
       page.querySelector('[data-api-fetch]').disabled = false;
@@ -142,6 +152,7 @@
       draft.model = event.target.value.trim(); populateModels();
     }
     if (event.target.name === 'connectionModel') populateModels();
+    if (event.type === 'change' && ['connectionVoiceProvider', 'connectionUrl', 'connectionKey'].includes(event.target.name)) bindVoiceModels();
   }
   function click(event) {
     const expanded = page?.querySelector('.api-connection-row[aria-expanded=true]')?.parentElement;
@@ -186,7 +197,7 @@
     else { page.hidden = true; page.replaceChildren(); panel.classList.remove('api-page-open'); panel.scrollTop = settingsScroll; panel.querySelector('[data-api-open]').focus({preventScroll: true}); }
     return true;
   }
-  function unmount() { cancelRequest(); binding?.abort(); panel?.classList.remove('api-page-open'); panel = page = draft = undefined; models = []; }
+  function unmount() { cancelRequest(); voiceBinding?.(); voiceBinding = undefined; binding?.abort(); panel?.classList.remove('api-page-open'); panel = page = draft = undefined; models = []; }
   function bind(container) {
     unmount(); panel = container; page = panel.querySelector('.api-settings-page'); binding = new AbortController();
     panel.addEventListener('click', click, {signal: binding.signal});

@@ -8,6 +8,7 @@
   let avatarTask = 0;
   let connectionRevision = 0;
   let modelRequest;
+  let voiceBinding;
   function status(text = store.notice()) { const node = root?.querySelector('.contacts-status'); if (node) node.textContent = text; }
   function capture() {
     if (!root) return;
@@ -27,6 +28,7 @@
   function render() {
     if (!root) return;
     modelRequest?.abort();
+    voiceBinding?.();
     if (screen === 'edit' && draft.apiPreset) {
       try { window.IFModelPresets.get(draft.apiPreset); }
       catch { draft.apiPreset = ''; }
@@ -34,8 +36,16 @@
     root.innerHTML = screen === 'edit' ? view.editor(draft) : screen === 'global' ? view.global(globalDraft ?? store.global()) : screen === 'detail' ? view.detail(store.get(selected)) : screen === 'preview' ? view.preview(store.get(selected), store.global()) : view.list(store.list());
     if (screen === 'edit') root.querySelector('[name="apiKey"]').value = draft.chatConnectionId ? '' : sessions.get(draft.id || 'new') ?? window.IFChatAPI.key(draft.id);
     if (screen === 'edit') root.querySelector('[name="voiceApiKey"]').value = draft.voiceConnectionId ? '' : voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(draft.id);
+    if (screen === 'edit') bindVoiceModels();
     status();
     if (screen === 'list' || screen === 'detail') window.IFConversationFiles.bind(root, screen === 'detail' ? store.get(selected) : null, message => { render(); status(message); });
+  }
+  function bindVoiceModels() {
+    voiceBinding?.();
+    voiceBinding = window.IFVoiceModels.bind(root, () => {
+      const id = root.querySelector('[name=voiceConnectionId]').value;
+      return id ? window.IFModelPresets.get(id) : {voiceProvider: draft.voiceProvider, baseUrl: draft.voiceBaseUrl, key: voiceSessions.get(draft.id || 'new') || window.IFVoiceAPI.key(draft.id)};
+    });
   }
   function navigate(next) { capture(); screen = next; render(); }
   async function loadAvatar(file) {
@@ -204,6 +214,7 @@
           root.querySelector(`[name=${name}]`).value = value;
         }
         capture();
+        bindVoiceModels();
       } catch (error) { status(error.message); }
     }
     if (event.target.name === 'availableModel' && event.target.value) {
@@ -222,6 +233,7 @@
   }
   function unmount() {
     modelRequest?.abort();
+    voiceBinding?.();
     capture(); avatarTask++;
     if (root) for (const [type, handler] of [['click', onClick], ['input', onInput], ['change', onChange], ['submit', onSubmit]]) root.removeEventListener(type, handler);
     root = undefined;

@@ -293,3 +293,20 @@
 - aapt 确认原包名 `com.yueyue.ifphone`、versionName0.9.2-test/code64、target34/compile35；APK v2签名通过，签名证书SHA256 `2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538` 与旧0.9.1 Personal一致。
 - verify-apk 核对197个资源与当前源码/暂存/包内逐字节一致，原Personal素材保留；新通话/来电/后台音乐组件、页面脚本、Kotlin运行库、四ABI的libvad_jni.so及完整第三方notices均实际入包。未去除VAD调试符号的Gradle提示不影响成功打包；没有为此安装NDK或更改库。
 - 本包包含当前工作区已交付的既有UI/音乐源码状态，原dirty保留，本轮只提交新版本/资源验证及本节结果。构建、签名和资源校验不等于真机验收：接听/声学插话、后台/锁屏/划掉及实际平台声音仍待月月试用；Goal不标完成。
+
+## 试用反馈：声音选项与 Phone 入口
+
+- 月月要求 Voice API 提供可选模型、解释模型用途和音频文件类型；Phone 点保存联系人即发起通话，撤下电话页第二次 Call 和折叠小标题，设置集中在列表右上角，与 Messages 的头部图标布局一致。
+- 新增 voice-models.js，统一 Settings/Contacts 的说话与听写模型选择、平台目录读取及手填回退；ElevenLabs 保留当前已用模型默认候选，兼容目录不冒充全部模型都支持声音。使用配置地址的 GET /models，无试音/生成；请求取消及迟到结果隔离，失败保留输入。音频格式默认 MP3 并注用途，仅兼容语音条显示，电话 PCM 由原生合同处理。
+- 修改 api-settings.js 接入共用选择器、模型目录与提供方说明；contacts-view.js/contacts.js 共用同一选项并保留每小机覆盖；index.html 仅加载共用组件。必要局部样式放 api-settings.css。
+- calls.js/calls.css 保留同一联系人库和原生通话入口；点击保存联系人直接 begin，已有会话只恢复，来电仍须 Answer；移除 Profiles/Arrange a call 折叠块，将声音 Profile、预约及系统授权集中到列表右上角 Settings 平铺页。预约仍复用现有 IFScheduledCalls，不新增调度或自动提醒。必要的 Phone 返回接线限 phone.js。
+- 核对进入任务时已存在的 UI/音乐 dirty，保留且不混入本次提交；calls.css 当前 clean，phone.js 当前 clean，index.html/README 仅暂存本次 hunk。不修改原生服务、供应商合成协议、计时/手机控制或消息语音播放路径。
+- 最小验证为 JS 语法、现有相关模型/连接检查及同名 Playwright CLI 单窗口隔离交互（模拟目录/通话桥、不读真实 Key、不调用声音）；不新增回归矩阵、不安装依赖、不构建或安装 APK。完成后本计划追加结果，README仅职责变化一段，HOME DEVLOG短记录，精确提交并正常push main。
+
+## 声音选项与 Phone 反馈结果
+
+- Settings/Contacts 已共用 voice-models.js：分开的 Speaking/Transcription 下拉、ElevenLabs 当前默认候选、填完地址和 Key 后读取目录、手填入口、失败保留及异步取消；ElevenLabs 仅列 can_do_text_to_speech 模型，ASR 沿用 Scribe v2/自填。兼容平台目录只提供候选，不宣称目录内所有模型支持声音。依据 ElevenLabs 官方 GET /v1/models 文档 https://elevenlabs.io/docs/api-reference/models/list。
+- 兼容语音条格式默认 MP3 并说明文件大小/适用差异；ElevenLabs/私有 tools 服务隐藏不适用的格式选项。原生电话流格式保持程序处理。仅更正私有 /tools 服务的显示名称，不改变 provider 标识或供应商传输。
+- Phone 点保存联系人直接调用既有 begin；恢复已有通话不重拨，来电仍显式 Answer。通话页撤下 Call/Arrange a call；列表头右上角进入平铺 Settings，包含声音 Profile、预约和系统权限。结束后回列表，配置错误可重试，未伪装连接成功。
+- 6个修改脚本语法与15项既有 Node 检查通过（api-settings/shared-connections/call-client）；390px 同名 CLI 交互验证直接拨号/恢复/结束、设置/预约/取消、显式来电接听、自动目录/用途选项、MP3 默认、自填刷新保留/保存重开、ElevenLabs 类型过滤、目录503保留及 Contacts覆盖/恢复默认，截图已看。首次脚本忘记解除测试页面初始 inert，修正夹具后通过，不记作产品缺陷；初次页面资源 music-providers.js 一次连接拒绝为预览资源加载记录，重载后本轮交互无 pageerror。
+- 未调用真实平台/付费声音、未打包/安装/改版本；0.9.2 APK仍为此前版本。源码与模拟交互通过不代表真机声音/后台验收。全局目标继续保留真机验证缺口；本次只精确提交反馈涉及源码，既有其他任务差异不混入。

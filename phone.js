@@ -195,6 +195,7 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || room.dataset.phase !== 'open') return;
   if (!appPanel.hidden && appPanel.dataset.app === 'settings' && window.IFAPISettings.back()) return;
   if (!appPanel.hidden && appPanel.dataset.app === 'contacts' && window.IFContacts.back()) return;
+  if (!appPanel.hidden && appPanel.dataset.app === 'phone' && window.IFCalls.back()) return;
   if (!appPanel.hidden && appPanel.dataset.app === 'messages' && window.IFMessages.back()) return;
   if (!appPanel.hidden) closeApp();
   else closeRoom();

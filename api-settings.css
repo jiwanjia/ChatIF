@@ -61,6 +61,8 @@
 .api-settings-page :is(button,input,select):focus-visible { outline:2px solid rgb(var(--if-accent-rgb,113 139 114)); outline-offset:3px; }
 .contacts-preset-help, .contacts-preset-ready { font-size:10px; line-height:1.9; margin:16px 0 0; overflow-wrap:anywhere; }
 .contacts-preset-help { opacity:.65; }
+.voice-model-choices [hidden], .api-manager-field[hidden], [data-voice-format-help][hidden] { display:none !important; }
+.voice-model-choices { min-width:0; }
 .contacts-preset-ready { padding:14px; border-radius:12px; background:rgb(var(--if-soft-rgb,212 223 206) / .45); }
 .contacts-preset-ready[hidden], [data-manual-connection][hidden] { display:none; }
 @media(max-width:350px) { .api-manager-section { padding:20px 13px; }.panel-content .api-manager-title h2 { font-size:28px; }.api-platform-shortcuts { gap:8px; } }

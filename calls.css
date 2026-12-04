@@ -51,10 +51,19 @@
 .call-actions button { border: 1px solid #a8b8a6; border-radius: 18px; padding: 8px 16px; background: #edf1e8; color: #43564c; }
 .call-actions button[hidden] { display: none; }
 @media(max-height:700px) { .call-screen { padding-top: 5px; }.panel-content .call-heading h2 { font-size: 42px; margin: 6px 0; }.call-avatar-button { padding-top: 12px; }.call-avatar-button .chat-avatar { width: 54px; height: 54px; }.call-transcript p { font-size: 12px; margin: 8px 0; }.call-volume { padding-block: 9px; }.call-volume output { bottom: -2px; }.call-footer { padding-top: 7px; }.call-end { width: 49px; height: 49px; } }
-.call-screen:has(.call-appointment) { overflow-y: auto; }
+.calls-directory .chat-icon-button { flex-shrink: 0; }
+.calls-directory .chat-welcome-row { gap: 12px; }
+.calls-directory .chat-welcome-row h2 { font-size: 27px; }
+.calls-settings-heading { display: grid; justify-items: start; gap: 10px; }
+.calls-settings h3 { font-size: 15px; margin: 26px 0 8px; font-weight: 500; }
+.calls-settings p { font-size: 11px; line-height: 1.7; }
+.calls-settings .call-appointment { border-top: 1px solid #a8b8a650; margin-top: 22px; }
+.call-invitation { width: 100%; flex-shrink: 0; font-size: 11px; line-height: 1.6; }
+.call-invitation[hidden] { display: none; }
 .call-appointment { flex-shrink: 0; width: 100%; padding: 0 0 16px; font-size: 12px; line-height: 1.5; }
-.call-appointment form { display: grid; gap: 8px; }
+.call-appointment form { display: grid; gap: 12px; margin-top: 18px; }
 .call-appointment label { display: flex; align-items: center; gap: 6px; }
 .call-appointment input { min-width: 0; width: 100%; padding: 6px; border: 1px solid #bbc6bb; border-radius: 8px; }
 .call-appointment input[type=number] { width: 70px; }
+.call-appointment select { min-width: 0; width: 100%; padding: 8px; border: 1px solid #bbc6bb; border-radius: 8px; background: #f8faf5; color: inherit; }
 .call-appointment button { padding: 7px 12px; border: 1px solid #bbc6bb; border-radius: 12px; background: #f8faf5; color: inherit; }
