@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-59'
-apk = root / f'.tmp/android/IF-0.8.27-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-64'
+apk = root / f'.tmp/android/IF-0.9.2-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -23,9 +23,11 @@ with zipfile.ZipFile(apk) as package:
             flag = 'true' if audience == 'personal' else 'false'
             expected_config = f'/* Generated audience configuration. */\nwindow.IFEdition = {{personal: {flag}}};\n'
             assert source.read_text(encoding='utf-8') == expected_config, 'Wrong audience configuration'
+        elif name == 'licenses/THIRD_PARTY_NOTICES.md':
+            assert source.read_bytes() == (root / 'android/THIRD_PARTY_NOTICES.md').read_bytes(), 'Outdated third-party notices'
         else:
             assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
-        assert not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
+        assert name == 'licenses/THIRD_PARTY_NOTICES.md' or not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
         assert not any(part.startswith('.') for part in Path(name).parts), f'Hidden data packaged: {name}'
     for name in ('index.html', 'edition-config.js', 'credential-store.js', 'our-profiles.js', 'group-composer.js', 'group-chat.js', 'sticker-catalog.js', 'sticker-picker.js', 'chat-context.js', 'chat-tools.js', 'chat-tool-protocol.js', 'assets/sticker-tool.json', 'avatar-images.js', 'profiles.css', 'quote-player.js',
                  'assets/profile/default-user.svg', 'assets/profile/default-companion.svg', 'assets/profile/public-cover.jpg', 'assets/album/silk-album.glb', 'assets/mint-room-soft-v6.png'):
@@ -56,6 +58,16 @@ with zipfile.ZipFile(apk) as package:
                 assert builtin_key.encode('utf-8') not in data, f'Plaintext private key packed in {name}'
                 assert builtin_key.split('\n')[0][:40].encode('utf-8') not in data, f'Private key fragment packed in {name}'
     dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
+    for name in ('call-client.js', 'call-replies.js', 'call-runtime.js', 'scheduled-calls.js', 'music-playback.js'):
+        assert name in actual and name in html, f'Missing call/music entry: {name}'
+    assert 'licenses/THIRD_PARTY_NOTICES.md' in actual, 'Missing bundled third-party notices'
+    for native in ('CallService', 'CallSession', 'CallModelBridge', 'NativeCallBridge', 'CallWebRtcVad',
+                   'CallRingerService', 'CallInvitation', 'CallInvitationBridge', 'MusicPlaybackBridge', 'MusicPlaybackService'):
+        marker = f'Lcom/yueyue/ifphone/{native};'.encode()
+        assert any(marker in dex for dex in dex_files), f'Missing native voice/music component: {native}'
+    assert any(b'Lkotlin/jvm/internal/Intrinsics;' in dex for dex in dex_files), 'Missing Kotlin runtime for VAD'
+    for abi in ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'):
+        assert f'lib/{abi}/libvad_jni.so' in package.namelist(), f'Missing VAD native ABI: {abi}'
     for name in ('action-icons.js', 'worldbook-controls.js', 'worldbook-app.js', 'worldbook-view.js',
                  'worldbook-interface.js', 'worldbook-interface-frame.js', 'worldbook.css',
                  'assets/icons/wuxiang.svg', 'assets/icons/world-setting-rays.svg',

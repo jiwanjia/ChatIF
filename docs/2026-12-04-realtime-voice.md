@@ -279,3 +279,17 @@
 
 - companion_call 的 call 动作已直连现有邀请/响铃服务，使用同一个 calls 授权和当前小机连接；没有指定时间也能请求来电，不申请精确定时权限，仍须用户接听后开麦。原生与预约复用字段校验，不新增服务/任务系统。
 - 4项假桥检查和 SDK35 全部原生编译通过；未使用真实 API/音频或打 APK。未改 chat-api、messages、接听流程、计时或备忘录；自动提醒明确留待以后。真机响铃/接听/后台仍未验收。
+
+## 授权打包：Personal 单包
+
+- 月月明确要求“打一个”，随后指定 personal；本次只构建 Personal，不构建 General、不安装到手机。此前“本轮不打包”由本次明确授权覆盖，禁止安装新依赖的边界仍保留。
+- android/app/build.gradle、android/build-test.ps1、android/verify-apk.py 更新为0.9.2-test / versionCode64、独立 web-assets-64 与 IF-0.9.2-personal-test.apk，保留旧 APK。保留旧任务已归属/已交付的现有源码，不混入本轮 Git 暂存。
+- verify-apk 只补本次必要内容：既有第三方 notices 作为唯一允许的文档资源并和 android 源文件逐字节核对；检查通话/音乐桥、服务、VAD JNI/Kotlin 及页面入口实际入包。复用已有离线 Gradle/JDK/SDK，不安装、升级或调用真实 API。
+- 构建后仅校验既有签名、版本/包名、源码/暂存/包内资源一致、新原生类/JNI与许可证；不做全量回归、不宣称真机通过。README 与计划追加交付信息，精确提交本批版本/验证 hunk并推送，HOME DEVLOG一行。
+
+## Personal 单包交付结果
+
+- 既有工具链 --offline 构建 Personal 成功，未下载依赖、未构建 General、未安装手机；旧0.9.1文件保留。产物 `.tmp/android/IF-0.9.2-personal-test.apk`，17,394,513 bytes，SHA256 `62c1c5b3277088976f65dbeae3f012706c66522485bbfc371344d5b999de0bbb`。
+- aapt 确认原包名 `com.yueyue.ifphone`、versionName0.9.2-test/code64、target34/compile35；APK v2签名通过，签名证书SHA256 `2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538` 与旧0.9.1 Personal一致。
+- verify-apk 核对197个资源与当前源码/暂存/包内逐字节一致，原Personal素材保留；新通话/来电/后台音乐组件、页面脚本、Kotlin运行库、四ABI的libvad_jni.so及完整第三方notices均实际入包。未去除VAD调试符号的Gradle提示不影响成功打包；没有为此安装NDK或更改库。
+- 本包包含当前工作区已交付的既有UI/音乐源码状态，原dirty保留，本轮只提交新版本/资源验证及本节结果。构建、签名和资源校验不等于真机验收：接听/声学插话、后台/锁屏/划掉及实际平台声音仍待月月试用；Goal不标完成。
