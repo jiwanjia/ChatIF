@@ -16,12 +16,14 @@ public final class CallModelBridge {
         void text(long revision, String text, boolean complete);
         void saved(long revision, String operation);
         void failed(long revision, String operation, String message);
+        void closed();
     }
 
     private final AppRuntime runtime;
     private final WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Slot current;
+    boolean busy() { return current != null; }
 
     CallModelBridge(AppRuntime runtime, WebView web) {
         this.runtime = runtime;
@@ -70,7 +72,19 @@ public final class CallModelBridge {
         Slot call = current;
         if (call == null) return;
         call.closing = true;
-        command(call, 0, "close", "null");
+        command(call, 0, "close", call.closingInput);
+    }
+
+    void close(String pending, String unaccepted, long revision) {
+        Slot call = current;
+        if (call == null) return;
+        if (!call.closing) {
+            try {
+                call.closingInput = new JSONObject().put("pendingTranscript", pending)
+                    .put("unacceptedTranscript", unaccepted).put("revision", revision).toString();
+            } catch (JSONException error) { throw new IllegalArgumentException("Invalid pending call input."); }
+        }
+        close();
     }
 
     void retryClose(Listener owner) {
@@ -108,6 +122,7 @@ public final class CallModelBridge {
             JSONObject payload = new JSONObject(json);
             if (type.equals("closed") && call.closing) {
                 current = null;
+                call.listener.closed();
                 call.release.run();
             } else if (type.equals("ready") && !call.closing && !call.ready && revision == 0) {
                 call.ready = true;
@@ -146,6 +161,7 @@ public final class CallModelBridge {
         long savingRevision;
         boolean ready;
         boolean closing;
+        String closingInput = "null";
 
         Slot(Listener listener, Runnable release) {
             this.listener = listener;

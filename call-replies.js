@@ -10,6 +10,7 @@
     let closed = false;
     let pendingSave = null;
     let saving = null;
+    let closingInput = null;
     const owns = turn => active === turn && !turn.controller.signal.aborted;
     const emit = (type, turn, extra = {}) => notify({type, revision: turn.revision, ...extra});
 
@@ -121,13 +122,28 @@
       return retain(active, false);
     }
 
-    function close() {
+    async function close(input = {}) {
+      if (!closed) {
+        const pending = typeof input.pendingTranscript === 'string' ? input.pendingTranscript : '';
+        const unaccepted = lastRevision < input.revision && typeof input.unacceptedTranscript === 'string'
+          ? input.unacceptedTranscript : '';
+        const text = [unaccepted, pending].filter(Boolean).join('\n');
+        if (text.length > 40000) throw Error('Pending call input is too long to save. Keep IF open.');
+        if (text) closingInput = {id: crypto.randomUUID(), from: 'me', text,
+          time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), call: {id: callId}};
+      }
       closed = true;
-      return active ? retain(active, true) : retrySave();
+      await (active ? retain(active, true) : retrySave());
+      if (closingInput) {
+        if (!store.thread(contactId).some(message => message.id === closingInput.id) && !store.append(contactId, closingInput)) {
+          throw Error(store.notice() || 'Pending call input could not be saved.');
+        }
+        closingInput = null;
+      }
     }
 
     return {start, played, interrupt, finish, close, retrySave,
-      busy: () => !!active || !!pendingSave || !!saving};
+      busy: () => !!active || !!pendingSave || !!saving || !!closingInput};
   }
   window.IFCallReplies = {create};
 })();

@@ -23,6 +23,14 @@ final class CallSpeechQueue implements AutoCloseable {
     private long revision;
     private boolean accepting;
     private boolean closed;
+    private volatile float volume = 0.65f;
+
+    void volume(float value) {
+        if (!Float.isFinite(value) || value < 0 || value > 1) throw new IllegalArgumentException("Invalid speech volume.");
+        volume = value;
+        Work work = active.get();
+        if (work != null) work.volume(value);
+    }
 
     CallSpeechQueue(CallVoiceTransport voice, Listener listener) {
         this(voice::speech, listener, Executors.newSingleThreadExecutor(action -> new Thread(action, "IF-CallSpeech")));
@@ -89,6 +97,7 @@ final class CallSpeechQueue implements AutoCloseable {
                     }
                 });
             work.install(playback);
+            playback.volume(volume);
             if (current(owner)) playback.play();
         } catch (IOException | RuntimeException error) {
             if (current(owner)) fail(owner, "Call speech failed. The generated text is kept; check the Voice connection.");
@@ -124,6 +133,8 @@ final class CallSpeechQueue implements AutoCloseable {
             if (closed.get()) next.close();
             else playback = next;
         }
+
+        synchronized void volume(float value) { if (playback != null) playback.volume(value); }
 
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;

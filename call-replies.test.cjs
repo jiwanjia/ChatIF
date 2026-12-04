@@ -177,3 +177,29 @@ test('native transcript acceptance follows durable user storage and is absent on
   assert.equal(env.history()[0].text, 'Keep this input');
   await bridge.command('call-one', 0, 'close', null);
 });
+
+test('close saves recognized pending input and does not duplicate an accepted revision', async () => {
+  const env = setup(async () => ({text: 'Reply'}));
+  const bridge = env.context.IFCallRuntime;
+  bridge.open('call-one', env.profile.id);
+  await bridge.command('call-one', 1, 'start', 'Already accepted');
+  await bridge.command('call-one', 0, 'close', {revision: 1, unacceptedTranscript: 'Already accepted', pendingTranscript: 'Recognized later'});
+  assert.equal(env.history().filter(item => item.text === 'Already accepted').length, 1);
+  assert.equal(env.history().at(-1).text, 'Recognized later');
+  assert.equal(env.events.at(-1).type, 'closed');
+});
+
+test('close retains unsubmitted recognized input across a failed save and retries once', async () => {
+  const env = setup(async () => ({text: ''}));
+  const bridge = env.context.IFCallRuntime;
+  bridge.open('call-one', env.profile.id);
+  env.fail(true);
+  const remaining = {revision: 1, unacceptedTranscript: 'Unsubmitted', pendingTranscript: 'Next phrase'};
+  await bridge.command('call-one', 0, 'close', remaining);
+  assert.equal(env.events.at(-1).type, 'failed');
+  env.fail(false);
+  await bridge.command('call-one', 0, 'close', remaining);
+  assert.equal(env.history().length, 1);
+  assert.equal(env.history()[0].text, 'Unsubmitted\nNext phrase');
+  assert.equal(env.events.at(-1).type, 'closed');
+});

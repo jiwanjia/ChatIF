@@ -10,6 +10,7 @@ final class CallSession implements CallService.Session, CallModelBridge.Listener
     interface Observer {
         void changed(String status, CallTurnState.Snapshot reply);
         void failed(String message);
+        void saved();
     }
 
     private final String contactId;
@@ -241,6 +242,8 @@ final class CallSession implements CallService.Session, CallModelBridge.Listener
     }
 
     @Override public void failed(String message) { observer.failed(message); }
+    @Override public void closed() { observer.saved(); }
+    void volume(float value) { speech.volume(value); }
     private void changed(String status) { observer.changed(status, turns.snapshot()); }
 
     private void restoreUnaccepted(long revision) {
@@ -264,7 +267,7 @@ final class CallSession implements CallService.Session, CallModelBridge.Listener
         recognition.close();
         speech.close();
         turns.close();
-        if (modelOpened) model.close();
+        if (modelOpened) model.close(transcript, unacceptedTranscript, inputRevision);
         changed("Call ended");
     }
 }

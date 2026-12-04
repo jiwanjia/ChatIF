@@ -9,12 +9,25 @@ import android.content.pm.PackageManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
+import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
     private WebView web;
     private AppRuntime runtime;
     private PermissionRequest microphoneRequest;
     private static final int MICROPHONE = 20;
+    private Consumer<Boolean> callMicrophone;
+    private static final int CALL_MICROPHONE = 21;
+
+    void requestCallMicrophone(Consumer<Boolean> result) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            result.accept(true);
+            return;
+        }
+        if (callMicrophone != null) { result.accept(false); return; }
+        callMicrophone = result;
+        requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, CALL_MICROPHONE);
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,6 +77,12 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == CALL_MICROPHONE) {
+            Consumer<Boolean> callback = callMicrophone;
+            callMicrophone = null;
+            if (callback != null) callback.accept(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+            return;
+        }
         if (requestCode != MICROPHONE || microphoneRequest == null) return;
         PermissionRequest request = microphoneRequest;
         microphoneRequest = null;
@@ -97,6 +116,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (callMicrophone != null) callMicrophone.accept(false);
+        callMicrophone = null;
         if (microphoneRequest != null) microphoneRequest.deny();
         microphoneRequest = null;
         if (runtime != null) runtime.detach(this, isChangingConfigurations());

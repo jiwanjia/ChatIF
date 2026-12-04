@@ -44,4 +44,10 @@
 .call-ball[hidden] { display: none; }.call-ball .chat-avatar { width: 100%; height: 100%; border: 0; }
 .call-ball-mark { position: absolute; right: -3px; bottom: -2px; background: rgb(var(--if-accent-rgb, 126 153 120) / 1); color: #fff; border: 2px solid rgb(var(--if-border-rgb, 239 245 231) / 1); width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; }
 .call-ball-mark svg { width: 11px; height: 11px; }
+.call-live-text { white-space: pre-wrap; opacity: 1 !important; }
+.call-error { width: 100%; font-size: 11px; line-height: 1.5; color: #8b4841; text-align: center; }
+.call-error:empty { display: none; }
+.call-actions { display: flex; justify-content: center; gap: 10px; }
+.call-actions button { border: 1px solid #a8b8a6; border-radius: 18px; padding: 8px 16px; background: #edf1e8; color: #43564c; }
+.call-actions button[hidden] { display: none; }
 @media(max-height:700px) { .call-screen { padding-top: 5px; }.panel-content .call-heading h2 { font-size: 42px; margin: 6px 0; }.call-avatar-button { padding-top: 12px; }.call-avatar-button .chat-avatar { width: 54px; height: 54px; }.call-transcript p { font-size: 12px; margin: 8px 0; }.call-volume { padding-block: 9px; }.call-volume output { bottom: -2px; }.call-footer { padding-top: 7px; }.call-end { width: 49px; height: 49px; } }

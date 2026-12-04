@@ -25,6 +25,7 @@ final class AppRuntime {
     final ReplyNotifications replies;
     final RuntimeUiBindings ui;
     final CallModelBridge callModel;
+    final NativeCallBridge calls;
     private final McpTransport mcp;
     private final ShareImport shareImport;
     private final MusicTransport music;
@@ -56,6 +57,8 @@ final class AppRuntime {
         ui = new RuntimeUiBindings(web);
         callModel = new CallModelBridge(this, web);
         web.addJavascriptInterface(callModel, "IFAndroidCallModel");
+        calls = new NativeCallBridge(this, app, web, () -> screen);
+        web.addJavascriptInterface(calls, "IFAndroidCall");
         replies = new ReplyNotifications(app, () -> screen, AppRuntime::releaseIfIdle);
         web.addJavascriptInterface(replies, "IFAndroidReplies");
         web.addJavascriptInterface(new CredentialStore(app), "IFAndroidCredentials");

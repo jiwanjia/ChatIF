@@ -37,7 +37,7 @@
         if (current === item && !item.closing) event(id, revision, 'saved', {operation});
       } else if (operation === 'close') {
         item.closing = true;
-        await item.session.close();
+        await item.session.close(value || {});
         if (current === item) {
           current = null;
           event(id, 0, 'closed');

@@ -24,6 +24,15 @@ final class CallPcmPlayback implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean used = new AtomicBoolean();
     private volatile AudioTrack track;
+    private volatile float volume = 0.65f;
+
+    void volume(float value) {
+        if (!Float.isFinite(value) || value < 0 || value > 1) throw new IllegalArgumentException("Invalid speech volume.");
+        volume = value;
+        AudioTrack current = track;
+        try { if (current != null && !closed.get()) current.setVolume(value); }
+        catch (IllegalStateException ignored) { /* Concurrent interruption already released this track. */ }
+    }
 
     CallPcmPlayback(long revision, int textEnd, int sampleRate, InputStream input, Listener listener) {
         if (sampleRate < 8000 || sampleRate > 48000 || input == null || listener == null || textEnd < 0) {
@@ -57,6 +66,7 @@ final class CallPcmPlayback implements AutoCloseable {
                     return;
                 }
                 track = created;
+                track.setVolume(volume);
                 if (track.getState() != AudioTrack.STATE_INITIALIZED) throw new IOException("Call speaker did not initialize.");
                 track.play();
             }

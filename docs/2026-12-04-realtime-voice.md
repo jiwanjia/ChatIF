@@ -194,3 +194,18 @@
 - CallWebRtcVad 使用固定 16k/480 帧、AGGRESSIVE，库内语音/静音时长都设0，现有缓冲独自控制150ms起音与可配停顿。已使用实际 AAR 类和已有 Kotlin2.2.0 jar 编译全部原生源码，未在Windows运行Android JNI或声学测试。
 - Gradle 按 `ifAndroidLibraries` / `IF_ANDROID_LIBRARIES` 定位共享库，默认 D:/tools/android-libraries；`ifKotlinRuntime` 可指定已有运行库，否则从现有 Gradle 缓存取唯一2.2.0 jar。无 Maven元数据/额外运行库下载。离线 dependencies 任务配置通过；该报告不展示 files 依赖，不能作为实际打包内容证明。
 - MIT wrapper 与 BSD WebRTC 许可已追加，未来 assets拷贝规则包含 notices；未执行 assets阶段或APK构建。Phone/原生发起入口继续待接，不能仅因检测器已编译便声称电话可用。
+
+## Phone 实际通话入口
+
+- 新增 `NativeCallBridge.java` 与 `call-client.js`，固定在宿主注册；用户明确点 Call 后才解析当前保存小机的 Voice/Mind 配置、请求麦克风、创建 CallSession 并启动 CallService。配置仅在内存，不写日志/Intent/本机文件。初始Starting，真实 ready 才Listening，错误与待保存状态可见，End/Retry/重新附着沿用同一会话。
+- MainActivity 增加原生通话麦克风回调，界面销毁取消尚未完成的权限请求，不后台偷偷弹窗或开麦。CallModelBridge/CallSession 补关闭保存确认给 Phone，未成功前保留重试且不允许新通话覆盖。
+- `calls.js` 保留现有页面与头像/最小化，用真实状态/正文替换保存联系人的样例文字；浏览器和内置未保存卡片保留明确预览。`calls.css` 仅补 Call/Retry 状态操作。原有音量滑条通过 CallSession/CallSpeechQueue/CallPcmPlayback 调整本通话播放，不修改系统音量。
+- `contacts-store.js` 的删除/导入及 `messages.js` 的普通私聊发起，增加当前通话联系人互斥；已有 dirty 只暂存本轮 hunk。IFCallReplies 内的普通聊天忙判断保持单独，不让通话把自己判成忙。
+- 挂断时 Native 已识别但尚未提交的用户文字随 close 传给 JS，按已接受 revision 去重，实际保存成功才确认关闭；未完成识别的音频取消，不能把未识别音频说成已有文字。沿用原保存重试对象，失败保留输入。
+- Node 仅检查配置快照/状态/关闭文字去重的直接逻辑，SDK35编译所有原生；不调用真实平台、不打包、不装手机。暂不实现本轮之外手机控制；定时来电与音乐后台仍保留原目标。
+
+## Phone 入口源码结果
+
+- NativeCallBridge/call-client 已连接保存联系人、当前 Mind/Voice 配置、显式 Call、权限与 CallSession；Phone 显示实际启动/监听/播放/错误/待保存状态，支持挂断、重试、音量及重新附着。同联系人普通聊天、导入及删除受到互斥。
+- 挂断传递已识别待提交输入，以实际已接受 revision 和固定 message ID 去重；保存失败保留对象，确认成功后释放唯一宿主。修正配置失败时显示旧通话正文及权限请求异常遗留 pending 的窗口。
+- 13 项 Node 定向检查、calls/messages 语法与 SDK35 全部原生编译通过；使用假模型/配置，无真实网络、开麦或 APK。后台/锁屏/划掉与声学效果待真机；定时来电、后台音乐和手机控制仍未完成，Goal 保持 active。

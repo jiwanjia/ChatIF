@@ -285,6 +285,11 @@
   }
 
   async function requestReply(contact) {
+    if (window.IFCallClient?.owns(contact.id)) {
+      outcomes.set(contact.id, {failed: true, text: 'Finish the voice call and save its text before starting a chat reply.'});
+      if (root && activeContact === contact.id) updateRequestState(contact);
+      return;
+    }
     if (pending.has(contact.id)) return;
     const startIndex = store.thread(contact.id).length;
     const controller = new AbortController();
@@ -344,6 +349,10 @@
     const submitMessage = async (choiceText) => {
       const choice = typeof choiceText === 'string';
       const contactId = activeContact;
+      if (window.IFCallClient?.owns(contactId)) {
+        root.querySelector('.chat-status-text').textContent = 'Finish the voice call and save its text before sending here. Your draft is kept.';
+        return false;
+      }
       const text = choice ? choiceText : input.value.trim();
       const stickers = choice ? [] : selectedStickers.get(activeContact) || [];
       const files = choice ? [] : selectedFiles.get(activeContact) || [];
