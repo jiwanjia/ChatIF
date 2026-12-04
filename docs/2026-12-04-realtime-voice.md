@@ -310,3 +310,16 @@
 - Phone 点保存联系人直接调用既有 begin；恢复已有通话不重拨，来电仍显式 Answer。通话页撤下 Call/Arrange a call；列表头右上角进入平铺 Settings，包含声音 Profile、预约和系统权限。结束后回列表，配置错误可重试，未伪装连接成功。
 - 6个修改脚本语法与15项既有 Node 检查通过（api-settings/shared-connections/call-client）；390px 同名 CLI 交互验证直接拨号/恢复/结束、设置/预约/取消、显式来电接听、自动目录/用途选项、MP3 默认、自填刷新保留/保存重开、ElevenLabs 类型过滤、目录503保留及 Contacts覆盖/恢复默认，截图已看。首次脚本忘记解除测试页面初始 inert，修正夹具后通过，不记作产品缺陷；初次页面资源 music-providers.js 一次连接拒绝为预览资源加载记录，重载后本轮交互无 pageerror。
 - 未调用真实平台/付费声音、未打包/安装/改版本；0.9.2 APK仍为此前版本。源码与模拟交互通过不代表真机声音/后台验收。全局目标继续保留真机验证缺口；本次只精确提交反馈涉及源码，既有其他任务差异不混入。
+
+## 再次授权：反馈版 Personal 单包
+
+- 月月明确要求打包 Personal；只把当前已验证源码打为 0.9.3-test/code65，不构建 General、不安装手机、不安装依赖，保留旧0.9.2包。
+- 修改 android/app/build.gradle、android/build-test.ps1、android/verify-apk.py 的版本、独立web-assets-65路径及产物名；verify-apk明确核对新增voice-models入口及Phone直接拨号/设置代码入包。沿用现有离线JDK/Gradle/SDK与签名。
+- 前轮15项Node与浏览器反馈交互已有通过证据，本轮只做构建、签名/包名版本、包内源码逐字节和新增入口验证，不重复功能回归、不使用真实声音API。README追加交付信息，本计划记录证据，HOME DEVLOG短记录；精确提交版本/验证与新增记录并正常push main，既有其他任务dirty不混入。
+
+## 反馈版 Personal 交付结果
+
+- 离线构建 Personal 0.9.3-test/code65 成功（50秒），产物 `.tmp/android/IF-0.9.3-personal-test.apk`，17,398,589 bytes；SHA256 `162a2a66b1f49aeb2914c33b9c95e13ebad7212846489c3fdaa8a5e326f9b9d0`。旧0.9.2保留，未构建General、未安装手机或依赖。
+- 198项运行资源与当前源码/暂存/包内逐字节一致；新增voice-models脚本被页面引用，Phone设置/直接拨号及第二次Call撤下已实际入包。原通话/VAD/第三方许可与Personal素材均保留。
+- aapt2确认原包名com.yueyue.ifphone、code65/0.9.3-test、compile35/target34；APK v2签名通过，证书SHA256 `2339a67e8fed85b52c99468278e80c54c408c86f5aa982c197aa7986431f7538` 与旧0.9.2一致。首次独立签名取值命令未继承构建进程JAVA_HOME，沿原JDK17重取后两包证书一致；不是APK签名失败。
+- 本次包纳入此前已交付且仍在工作区的其他任务源码状态，Git只提交本轮版本/验证与追加记录。实际声音、插话与后台/锁屏仍待月月真机试用，不标全局目标完成。

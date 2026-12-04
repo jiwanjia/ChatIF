@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-64'
-apk = root / f'.tmp/android/IF-0.9.2-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-65'
+apk = root / f'.tmp/android/IF-0.9.3-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -58,8 +58,10 @@ with zipfile.ZipFile(apk) as package:
                 assert builtin_key.encode('utf-8') not in data, f'Plaintext private key packed in {name}'
                 assert builtin_key.split('\n')[0][:40].encode('utf-8') not in data, f'Private key fragment packed in {name}'
     dex_files = [package.read(name) for name in package.namelist() if re.fullmatch(r'classes\d*\.dex', name)]
-    for name in ('call-client.js', 'call-replies.js', 'call-runtime.js', 'scheduled-calls.js', 'music-playback.js'):
+    for name in ('call-client.js', 'call-replies.js', 'call-runtime.js', 'scheduled-calls.js', 'music-playback.js', 'voice-models.js'):
         assert name in actual and name in html, f'Missing call/music entry: {name}'
+    assert b'data-phone-settings' in assets['calls.js'] and b'startCall();' in assets['calls.js'], 'Missing Phone feedback entry'
+    assert b'data-call-start' not in assets['calls.js'], 'Old second Call button packaged'
     assert 'licenses/THIRD_PARTY_NOTICES.md' in actual, 'Missing bundled third-party notices'
     for native in ('CallService', 'CallSession', 'CallModelBridge', 'NativeCallBridge', 'CallWebRtcVad',
                    'CallRingerService', 'CallInvitation', 'CallInvitationBridge', 'MusicPlaybackBridge', 'MusicPlaybackService'):
