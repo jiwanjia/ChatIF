@@ -737,3 +737,5 @@ Opening Notes can also recover the device's latest valid legacy checkpoint, labe
 ## Native call audio foundation
 
 The native `CallTurnState`, `CallUtteranceBuffer`, `CallAudioCapture`, `CallPcmPlayback` and `CallWaveAudio` classes own reply revisions, retained interrupted text, speech pre-roll, single-recorder capture and streamed PCM playback contracts. Source attribution is in `android/THIRD_PARTY_NOTICES.md`. These modules are not yet connected to a call service or the Phone UI; Phone remains a preview. Integration scope and verification are tracked in [the realtime voice plan](docs/2026-12-04-realtime-voice.md).
+
+`CallService` now supplies the foreground microphone lifetime and explicit hangup action. `CallHttpRequest` and `CallVoiceConfiguration`/`CallVoiceTransport` handle cancellable native Voice requests; `CallSpeechChunks`/`CallSpeechQueue` preserve text offsets and serialize synthesis/playback. The complete audio/model session and Phone UI are not connected yet, so this remains an implementation foundation rather than usable calls.
