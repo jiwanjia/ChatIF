@@ -55,8 +55,8 @@
   function remove(id) {
     if (!state.contacts.some(contact => contact.id === id)) throw Error('This profile is unavailable.');
     const groups = state.groups.filter(group => group.members.includes(id));
-    if ([id, ...groups.map(group => group.id)].some(chat => window.IFMessages?.isReplying?.(chat) || window.IFCallClient?.owns(chat))) {
-      throw Error('Finish or stop replies and calls in this conversation and its groups before deleting this profile.');
+    if ([id, ...groups.map(group => group.id)].some(chat => window.IFMessages?.isReplying?.(chat) || window.IFCallClient?.owns(chat) || window.IFScheduledCalls?.owns(chat))) {
+      throw Error('Finish replies/calls and cancel this companion’s appointment before deleting this profile.');
     }
     const previous = state;
     state = {...state, contacts: state.contacts.filter(contact => contact.id !== id),
@@ -173,7 +173,7 @@
       let id = targets[index];
       if (id) {
         if (!state.contacts.some(contact => contact.id === id)) throw Error('The selected companion is unavailable. Choose another destination.');
-        if (window.IFMessages?.isReplying?.(id) || window.IFCallClient?.owns(id)) throw Error('Finish or stop this companion’s reply or call before importing. Nothing was imported.');
+        if (window.IFMessages?.isReplying?.(id) || window.IFCallClient?.owns(id) || window.IFScheduledCalls?.owns(id)) throw Error('Finish replies/calls and cancel this companion’s appointment before importing. Nothing was imported.');
       } else {
         id = crypto.randomUUID();
         next.contacts.push({id, name: conversation.name, caption: 'Imported conversation', avatar: '', prompt: '', useGlobal: false,

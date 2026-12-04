@@ -28,6 +28,7 @@ public final class NativeCallBridge {
     private boolean running;
     private boolean pending;
     private boolean savePending;
+    private String invitationId = "";
     private volatile String snapshot = "{}";
 
     NativeCallBridge(AppRuntime runtime, Context context, WebView web, Supplier<Activity> screen) {
@@ -56,6 +57,7 @@ public final class NativeCallBridge {
             if (selected.isEmpty() || selected.length() > 100 || selectedName.length() > 100) throw new IllegalArgumentException();
             contactId = selected;
             name = selectedName;
+            invitationId = value.optString("invitationId");
             error = "";
             text = "";
             spoken = 0;
@@ -75,7 +77,8 @@ public final class NativeCallBridge {
                 if (owner != permissionRevision) return;
                 pending = false;
                 if (!allowed) { fail("Microphone access was not granted. Open IF and try again."); return; }
-                start(config);
+                try { start(config); }
+                catch (RuntimeException failure) { fail("The incoming call could not be accepted. Check its saved appointment and try again."); }
             });
         } catch (Exception failure) {
             permissionRevision++;
@@ -85,6 +88,16 @@ public final class NativeCallBridge {
     }
 
     private void start(CallVoiceConfiguration config) {
+        if (!invitationId.isEmpty()) {
+            if (!CallInvitation.accept(context, invitationId, contactId)) {
+                fail("This incoming call expired or was cancelled. You can call back instead.");
+                return;
+            }
+            CallRingerService.dismiss(context, invitationId);
+        } else if (CallInvitation.read(context).optString("status").equals("ringing")) {
+            fail("Answer or decline the incoming call before starting another.");
+            return;
+        }
         web.onResume();
         status = "Starting call";
         running = true;

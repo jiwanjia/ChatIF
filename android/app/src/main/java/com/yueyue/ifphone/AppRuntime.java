@@ -39,6 +39,16 @@ final class AppRuntime {
         return instance;
     }
 
+    /** Deliver appointment changes to an existing screen/runtime without starting a second host. */
+    static void invitationChanged() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            AppRuntime selected = instance;
+            if (selected != null && LocalAssets.HOME.equals(selected.web.getUrl())) {
+                selected.web.evaluateJavascript("window.IFScheduledCalls?.sync()", null);
+            }
+        });
+    }
+
     private AppRuntime(Context app) {
         this.app = app;
         context = new MutableContextWrapper(app);
@@ -59,6 +69,7 @@ final class AppRuntime {
         web.addJavascriptInterface(callModel, "IFAndroidCallModel");
         calls = new NativeCallBridge(this, app, web, () -> screen);
         web.addJavascriptInterface(calls, "IFAndroidCall");
+        web.addJavascriptInterface(new CallInvitationBridge(app, () -> screen), "IFAndroidCallInvitation");
         replies = new ReplyNotifications(app, () -> screen, AppRuntime::releaseIfIdle);
         web.addJavascriptInterface(replies, "IFAndroidReplies");
         web.addJavascriptInterface(new CredentialStore(app), "IFAndroidCredentials");
@@ -102,8 +113,9 @@ final class AppRuntime {
     void background(Activity owner, boolean value) {
         if (screen != owner) return;
         replies.background(value);
-        if (!value || CallService.active() || replies.active()) web.onResume();
+        if (!value || retainers > 0 || CallService.active() || replies.active()) web.onResume();
         else web.onPause();
+        if (!value) web.evaluateJavascript("window.IFScheduledCalls?.sync()", null);
     }
 
     /** Keep pending call text alive until its asynchronous save has actually completed. */

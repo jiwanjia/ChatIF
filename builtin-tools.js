@@ -4,6 +4,11 @@
   const tool = (name, description, properties, required) => ({type: 'function', function: {name, description,
     parameters: {type: 'object', properties, required, additionalProperties: false}}});
   const definitions = {
+    calls: tool('companion_call', 'Arrange a local incoming call from yourself after the user agrees on a time. The phone rings; only the user answering opens the microphone. One device appointment at a time. Requires Android notification/exact-alarm access. Never claim success if this tool fails.', {
+      action: property('string', {enum: ['status', 'schedule', 'cancel']}),
+      at: property('string', {maxLength: 40, description: 'For schedule: ISO date and time with explicit UTC offset, 5 seconds to 30 days in the future. Use current_time to resolve relative times.'}),
+      reason: property('string', {minLength: 1, maxLength: 500, description: 'For schedule: agreed reason, visible on the incoming call.'}),
+    }, ['action']),
     time: tool('current_time', 'Read the device date, time, weekday and UTC offset.', {
       timezone: property('string', {minLength: 1, maxLength: 80, description: 'Optional IANA time zone, e.g. Asia/Seoul. Default: device time zone.'}),
     }, []),
@@ -63,6 +68,7 @@
     }}})
   }, ['questions']);
   const requiredByAction = {
+    calls: {schedule: ['at', 'reason']},
     stickers: {read: ['sticker_id'], send: ['sticker_id'], remove: ['sticker_id'], add: ['file_id', 'name', 'description'], edit: ['sticker_id', 'name', 'description']},
     files: {read: ['file_id']}, search: {search: ['query'], read: ['message_index']}, music: {search: ['query']},
   };
@@ -135,6 +141,7 @@
       provider: state.current?.provider || song.provider, message: state.message || ''};
   }
   async function execute(kind, args, turn) {
+    if (kind === 'calls') return window.IFScheduledCalls.tool(args, turn);
     if (kind === 'questions') {
       if (turn.questions) throw Error('This reply already has question cards.');
       turn.questions = window.IFChatChoices.validate(args.questions);

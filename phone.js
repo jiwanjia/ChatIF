@@ -58,18 +58,26 @@ function openRoom() {
     room.dataset.phase = 'open';
     phoneHome.inert = false;
     leaveButton.focus({ preventScroll: true });
+    if (window.IFScheduledCalls?.state().status === 'ringing') openApp(document.querySelector('[data-app="phone"]'));
   }, reducedMotion ? 0 : 850);
 }
 
 function closeRoom() {
   clearTimeout(entranceTimeout);
   closeApp();
-  window.IFCalls.end();
   phoneHome.inert = true;
   room.dataset.phase = 'closed';
   entranceGesture.inert = false;
   entranceGesture.focus({ preventScroll: true });
 }
+
+document.addEventListener('if-call-invitation', () => {
+  if (window.IFScheduledCalls.state().status !== 'ringing') return;
+  if (room.dataset.phase === 'closed') openRoom();
+  else if (room.dataset.phase === 'open' && (appPanel.hidden || appPanel.dataset.app !== 'phone')) {
+    openApp(document.querySelector('[data-app="phone"]'));
+  }
+});
 
 const previews = {
   settings: iconThemeSettingsMarkup(),
@@ -194,3 +202,5 @@ document.addEventListener('keydown', event => {
 updateRoomTime();
 setInterval(updateRoomTime, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) updateRoomTime(); });
+try { window.IFScheduledCalls?.sync(); }
+catch { /* Phone shows the saved appointment error when opened. */ }

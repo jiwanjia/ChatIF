@@ -209,3 +209,24 @@
 - NativeCallBridge/call-client 已连接保存联系人、当前 Mind/Voice 配置、显式 Call、权限与 CallSession；Phone 显示实际启动/监听/播放/错误/待保存状态，支持挂断、重试、音量及重新附着。同联系人普通聊天、导入及删除受到互斥。
 - 挂断传递已识别待提交输入，以实际已接受 revision 和固定 message ID 去重；保存失败保留对象，确认成功后释放唯一宿主。修正配置失败时显示旧通话正文及权限请求异常遗留 pending 的窗口。
 - 13 项 Node 定向检查、calls/messages 语法与 SDK35 全部原生编译通过；使用假模型/配置，无真实网络、开麦或 APK。后台/锁屏/划掉与声学效果待真机；定时来电、后台音乐和手机控制仍未完成，Goal 保持 active。
+
+## 定时来电闭环实施
+
+- 新增 CallInvitation.java，持久化唯一待来电的随机 ID、联系人 ID/名称、时间、原因及来源会话，不保存声音/模型凭据；原生 exact alarm 到点从 Receiver 启动响铃，旧 ID、取消及重复广播不能复活来电。重启/时间变化仅恢复未来约定，已错过的记为 missed，不自动开麦。
+- 新增 CallRingerService.java：mediaPlayback 前台服务持有原生循环铃声、有限响铃时长、通知打开/拒接动作；接通仍经可见 MainActivity 与原有麦克风权限流程，来电本身不创建 CallSession、不调用模型。已有通话时记 busy，拒接/超时停止播放并保留可见状态。
+- 新增 CallInvitationBridge.java 与 scheduled-calls.js，注册到 AppRuntime；Phone 允许查看约定、设置分钟后回电、取消、接听或拒接，显示系统权限及错误。MainActivity 恢复后同步来电；phone.js 以原导航显示邀请，不自动接听。
+- builtin-tools.js 增加 companion_call 的 status/schedule/cancel，绑定当前真实小机及 conversationId，tool-settings/profile-tools 增加独立默认关闭授权；团聊不安排私自来电。Chat 与 Phone 共用一个原生约定，已有约定不静默覆盖。此段不把用户单独开启 Tomato 变成控制/来电触发。
+- Manifest 增加精确定时、重启恢复及 mediaPlayback 声明；仅源码声明，实际通知/精确定时授权由用户在可见 Phone 入口主动操作。不安装依赖、不改变电脑/设备配置、不打 APK、不发真实 API。Android 官方合同参考 https://developer.android.com/develop/background-work/services/alarms 与 notifications/time-sensitive。
+- 最小检查：原生 SDK35 编译；JS 假桥检查同小机归属、拒绝覆盖、权限不足/取消/接听配置路径。README 仅追加职责导航，提交仅本批内容；实际锁屏响铃仍须真机验收。
+
+- 补充同一约定归属：contacts-store 删除/覆盖导入前检查待来电联系人，避免仍在响铃时失去接听所需配置；用户先从 Phone 取消约定即可操作。scheduled-calls 提供只读 owns 查询并沿用原互斥入口。
+
+- 导航接线时核对“关界面不挂断”：phone.js 的 closeRoom 不再隐式调用通话 End；保留显式挂断按钮。AppRuntime 在待保存占用期间同样保持 WebView 恢复态，不按暂时没有 CallService 就暂停它。
+
+## 定时来电源码结果
+
+- Phone 的约定表单和默认关闭的 companion_call 工具已连接同一原生约定；保留联系人/原因/来源/绝对时间，拒绝静默覆盖和跨小机取消，团聊不能安排私聊来电。安排前复用原 Mind/Voice 配置检查。
+- CallInvitation 通过 setAlarmClock 保存精确约定，Receiver 不依赖 WebView 创建响铃服务；CallRingerService 播放系统铃声、提供通知打开/拒接、60秒无人接听截止，响铃不收音。Phone Answer 把随机邀请 ID 带给原 NativeCallBridge，权限返回后重新核实邀请仍可接，才启动现有 CallSession。取消/过期/旧广播不能被当作接听。
+- 原生约定变化只通知已有 AppRuntime，不创建第二个宿主；重启/改时只恢复未来约定，错过、忙线、启动失败均保留状态。系统通知与精确定时权限由 Phone 可见按钮交用户操作；未在电脑/手机执行配置变更。
+- SDK35 全部 Java 编译、JS 语法与5项假桥 Node 检查通过；覆盖共享约定归属/不覆盖、工具撤权/群聊/时区/Voice缺失、显式接听/过期隔离。未实际触发 Android AlarmManager、ForegroundService、扬声器或锁屏通知，不能据此宣称真机闭环验收。
+- closeRoom 已去掉隐式挂断；待保存 runtime 占用也保持 WebView 恢复态。后台音乐、Tomato 节点到小机任务入口、手机控制及真正后台/锁屏/划掉验证仍未完成；Goal 保持 active。

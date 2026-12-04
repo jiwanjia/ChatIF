@@ -15,6 +15,7 @@
   let ball;
   let openProfile;
   let callError = '';
+  let invitationPoll;
 
   function avatar(person) {
     const content = person.custom ? (person.avatar ? `<img src="${escapeText(person.avatar)}" alt="">` : escapeText(Array.from(person.name)[0] || '')) : '';
@@ -59,7 +60,8 @@
       <button class="call-avatar-button" type="button" aria-label="Minimize call with ${displayName}">${avatar(contact)}<span>tap to keep me close</span></button>
       <div class="call-transcript" aria-label="${live ? 'Call transcript' : 'Sample voice transcript'}">${live ? '<p class="call-live-text">Tap Call when you are ready.</p>' : '<p>今天有没有什么，<br>想慢慢说给我听？</p><p>不用急，<br>我们还有一点时间。</p><p>就这样待一会儿，<br>也很好。</p>'}<small>${live ? 'Generated words are kept when you interrupt.' : 'Sample words · No audio playing'}</small></div>
       ${live ? '<p class="call-error" role="status"></p><div class="call-actions"><button type="button" data-call-start>Call</button><button type="button" data-call-retry hidden>Retry audio / save</button></div>' : ''}
-      <label class="call-volume"><span aria-hidden="true">−</span><input type="range" min="0" max="100" value="${volume}" aria-label="Preview volume"><span aria-hidden="true">＋</span><output>${volume}%</output></label>
+      ${live ? '<section class="call-appointment"><p data-call-appointment role="status"></p><div class="call-actions"><button type="button" data-call-answer hidden>Answer</button><button type="button" data-call-cancel hidden>Cancel appointment</button><button type="button" data-call-permissions hidden>Allow scheduled calls</button></div><details><summary>Arrange a call</summary><form data-call-schedule><label>Call me in <input name="minutes" type="number" min="1" max="43200" value="5" required> minutes</label><label>Reason <input name="reason" maxlength="500" value="Our agreed call" required></label><button type="submit">Schedule call</button></form></details></section>' : ''}
+      <label class="call-volume"><span aria-hidden="true">−</span><input type="range" min="0" max="100" value="${volume}" aria-label="Call volume"><span aria-hidden="true">＋</span><output>${volume}%</output></label>
       <footer class="call-footer"><button class="call-end" type="button" aria-label="${live ? 'End call or return' : 'End call preview'}">${handset}</button><span>End call</span></footer>
     </section>`;
     root.querySelector('.call-avatar-button').addEventListener('click', minimize);
@@ -71,15 +73,57 @@
       updateLive();
     });
     root.querySelector('[data-call-retry]')?.addEventListener('click', () => { callError = ''; window.IFCallClient.retry(); updateLive(); });
+    const appointmentAction = action => {
+      callError = '';
+      try { action(); } catch (error) { callError = error.message; }
+      updateLive();
+      updateInvitation();
+    };
+    root.querySelector('[data-call-answer]')?.addEventListener('click', () => appointmentAction(() => window.IFScheduledCalls.answer()));
+    root.querySelector('[data-call-cancel]')?.addEventListener('click', () => appointmentAction(() => window.IFScheduledCalls.cancel(contact.id)));
+    root.querySelector('[data-call-permissions]')?.addEventListener('click', () => appointmentAction(() => window.IFScheduledCalls.permissions()));
+    root.querySelector('[data-call-schedule]')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      const minutes = Number(data.get('minutes'));
+      appointmentAction(() => window.IFScheduledCalls.schedule(contact.id, Date.now() + minutes * 60000, String(data.get('reason'))));
+    });
     const transcript = root.querySelector('.call-transcript');
     transcript.scrollTop = transcript.scrollHeight;
-    root.querySelector('input').addEventListener('input', event => {
+    root.querySelector('input[type=range]').addEventListener('input', event => {
       volume = Number(event.target.value);
       root.querySelector('output').textContent = `${volume}%`;
       if (live) window.IFCallClient?.volume(volume);
     });
     updateLive();
+    updateInvitation();
   }
+
+  function updateInvitation() {
+    const label = root?.querySelector('[data-call-appointment]');
+    if (!label || !contact) return;
+    const state = window.IFScheduledCalls?.state() || {};
+    const pending = ['scheduled', 'ringing'].includes(state.status);
+    const same = state.contactId === contact.id;
+    const ringing = same && state.status === 'ringing';
+    label.textContent = same && state.status ? `${state.status} · ${new Date(state.at).toLocaleString()} · ${state.reason}`
+      : pending ? 'Another companion has a call appointment. Cancel it before scheduling another.' : 'Arrange a call here or ask your companion in Chat.';
+    root.querySelector('[data-call-answer]').hidden = !ringing;
+    root.querySelector('[data-call-answer]').disabled = !!window.IFCallClient?.owns(contact.id);
+    root.querySelector('[data-call-cancel]').hidden = !same || !pending;
+    root.querySelector('[data-call-cancel]').textContent = ringing ? 'Decline' : 'Cancel appointment';
+    root.querySelector('[data-call-permissions]').hidden = !window.IFAndroidCallInvitation || !!(state.exactAllowed && state.notificationsAllowed);
+    root.querySelector('[data-call-schedule] button').disabled = pending || !window.IFAndroidCallInvitation;
+    if (ringing) root.querySelector('[data-call-start]').hidden = true;
+  }
+
+  document.addEventListener('if-call-invitation', () => {
+    const state = window.IFScheduledCalls.state();
+    if (root && state.status === 'ringing' && contact?.id !== state.contactId && !window.IFCallClient?.owns(contact?.id)) {
+      contact = findPerson(state.contactId);
+      render();
+    } else updateInvitation();
+  });
 
   function updateLive() {
     if (!root || !contact || !root.querySelector('.call-live-text')) return;
@@ -94,6 +138,7 @@
 
   document.addEventListener('if-call-changed', () => {
     updateLive();
+    updateInvitation();
     if (!root && contact && window.IFContactsStore.get(contact.id) && !window.IFCallClient.owns(contact.id)) ball.hidden = true;
   });
 
@@ -114,11 +159,21 @@
     window.IFCallClient?.sync();
     const active = window.IFCallClient?.state();
     if (active && window.IFCallClient.owns(active.contactId)) contact = findPerson(active.contactId);
+    try {
+      const invitation = window.IFScheduledCalls?.sync();
+      if (invitation?.status === 'ringing' && !active?.running) contact = findPerson(invitation.contactId);
+    } catch (error) { callError = error.message; }
+    clearInterval(invitationPoll);
+    invitationPoll = setInterval(() => {
+      try { window.IFScheduledCalls?.sync(); }
+      catch (error) { callError = error.message; updateLive(); }
+    }, 1000);
     ball.hidden = true;
     render();
   }
 
   function unmount() {
+    clearInterval(invitationPoll);
     window.IFChatAppearance.pageBackground(root);
     root = undefined;
     ball.hidden = !contact;
