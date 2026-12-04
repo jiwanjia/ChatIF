@@ -62,6 +62,7 @@
       lastRevision = revision;
       const signal = turn.controller.signal;
       try {
+        emit('accepted', turn);
         turn.toolTurn = await window.IFChatTools.createTurn(contactId, {profile, signal, stickersEnabled: profile.stickerTools !== false});
         if (!owns(turn)) return;
         const notes = window.IFToolSettings.settings(profile).notebook && window.IFNotebookStore

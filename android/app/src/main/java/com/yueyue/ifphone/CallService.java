@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class CallService extends Service {
     interface Session extends AutoCloseable {
         String companionName();
-        void start(Runnable endCall) throws Exception;
+        void start(Runnable ready, Runnable endCall) throws Exception;
         void failed(String message);
         /** Suspend/resume call audio for system focus changes without ending the session. */
         void audioFocus(boolean available);
@@ -98,8 +98,11 @@ public final class CallService extends Service {
                 if (started && current == selected) selected.session.audioFocus(available);
             });
             started = true;
-            selected.session.start(() -> main.post(this::stopSelf));
-            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION, notification(selected, true));
+            selected.session.start(() -> main.post(() -> {
+                if (current == selected && started) {
+                    ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION, notification(selected, true));
+                }
+            }), () -> main.post(this::stopSelf));
         } catch (Exception error) {
             try { selected.session.failed("The background call could not start. Check microphone access and try again."); }
             finally { stopSelf(); }

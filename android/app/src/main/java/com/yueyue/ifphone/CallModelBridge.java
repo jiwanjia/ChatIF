@@ -12,6 +12,7 @@ import org.json.JSONObject;
 public final class CallModelBridge {
     interface Listener {
         void ready();
+        void accepted(long revision);
         void text(long revision, String text, boolean complete);
         void saved(long revision, String operation);
         void failed(long revision, String operation, String message);
@@ -72,6 +73,10 @@ public final class CallModelBridge {
         command(call, 0, "close", "null");
     }
 
+    void retryClose(Listener owner) {
+        if (current != null && current.listener == owner && current.closing) close();
+    }
+
     private Slot requireCurrent() {
         if (current == null) throw new IllegalStateException("The call model is not open.");
         return current;
@@ -107,6 +112,8 @@ public final class CallModelBridge {
             } else if (type.equals("ready") && !call.closing && !call.ready && revision == 0) {
                 call.ready = true;
                 call.listener.ready();
+            } else if (type.equals("accepted") && !call.closing && revision == call.revision && revision > 0) {
+                call.listener.accepted(revision);
             } else if ((type.equals("text") || type.equals("generated")) && !call.closing
                     && revision == call.revision && call.savingRevision == 0 && revision > 0) {
                 call.listener.text(revision, payload.getString("text"), type.equals("generated"));

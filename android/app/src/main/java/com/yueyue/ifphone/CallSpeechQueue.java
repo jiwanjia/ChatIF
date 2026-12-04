@@ -127,8 +127,10 @@ final class CallSpeechQueue implements AutoCloseable {
 
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
-            request.close();
-            synchronized (this) { if (playback != null) playback.close(); }
+            CallPcmPlayback current;
+            synchronized (this) { current = playback; }
+            try { if (current != null) current.close(); }
+            finally { request.close(); }
         }
     }
 }

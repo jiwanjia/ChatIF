@@ -160,3 +160,20 @@ test('failed native close retains its object, retries once and ignores old sessi
   assert.equal(env.events.length, count);
   assert.equal(env.history().length, 2);
 });
+
+test('native transcript acceptance follows durable user storage and is absent on write failure', async () => {
+  const env = setup(async () => ({text: 'Reply'}));
+  const bridge = env.context.IFCallRuntime;
+  bridge.open('call-one', env.profile.id);
+  env.fail(true);
+  await bridge.command('call-one', 1, 'start', 'Keep this input');
+  assert.equal(env.events.some(item => item.type === 'accepted'), false);
+  assert.equal(env.events.at(-1).type, 'failed');
+  assert.equal(env.history().length, 0);
+  env.fail(false);
+  await bridge.command('call-one', 2, 'start', 'Keep this input');
+  const accepted = env.events.find(item => item.type === 'accepted');
+  assert.equal(accepted.revision, 2);
+  assert.equal(env.history()[0].text, 'Keep this input');
+  await bridge.command('call-one', 0, 'close', null);
+});

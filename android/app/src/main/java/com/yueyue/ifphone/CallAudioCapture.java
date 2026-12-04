@@ -7,6 +7,7 @@ import android.media.audiofx.AcousticEchoCanceler;
 import android.media.audiofx.NoiseSuppressor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** A single native recorder owned by the call runtime, never by its Activity. */
 final class CallAudioCapture implements AutoCloseable {
@@ -30,6 +31,9 @@ final class CallAudioCapture implements AutoCloseable {
     private final CallUtteranceBuffer buffer;
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean released = new AtomicBoolean();
+    private final AtomicLong generation = new AtomicLong();
+    private final Object pauseLock = new Object();
+    private volatile boolean paused;
     private volatile AudioRecord recorder;
     private AcousticEchoCanceler echo;
     private NoiseSuppressor noise;
@@ -90,20 +94,35 @@ final class CallAudioCapture implements AutoCloseable {
 
     private void capture() {
         short[] frame = new short[FRAME_SAMPLES];
+        long previousGeneration = -1;
         try {
             while (!closed.get()) {
+                synchronized (pauseLock) {
+                    while (paused && !closed.get()) pauseLock.wait();
+                }
+                if (closed.get()) break;
+                long currentGeneration = generation.get();
+                if (currentGeneration != previousGeneration) buffer.reset();
+                previousGeneration = currentGeneration;
                 int filled = 0;
-                while (filled < frame.length && !closed.get()) {
+                while (filled < frame.length && !closed.get() && !paused && generation.get() == currentGeneration) {
                     int count = recorder.read(frame, filled, frame.length - filled, AudioRecord.READ_BLOCKING);
-                    if (count <= 0) throw new IllegalStateException("The system stopped call microphone capture.");
+                    if (count <= 0) {
+                        if (closed.get() || paused || generation.get() != currentGeneration) break;
+                        throw new IllegalStateException("The system stopped call microphone capture.");
+                    }
                     filled += count;
                 }
                 if (closed.get()) break;
+                if (paused || generation.get() != currentGeneration) continue;
                 CallUtteranceBuffer.Event event = buffer.accept(frame, filled, detector.isSpeech(frame));
                 if (event == null || closed.get()) continue;
                 if (event.kind == CallUtteranceBuffer.Kind.START) listener.speechStarted(callId);
                 else listener.utterance(callId, event.samples);
             }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            if (!closed.get()) listener.failed(callId, "Call microphone capture was interrupted.");
         } catch (RuntimeException error) {
             if (!closed.get()) listener.failed(callId, "Call audio stopped. Check microphone access and try again.");
         } finally {
@@ -112,8 +131,30 @@ final class CallAudioCapture implements AutoCloseable {
         }
     }
 
+    synchronized void pause(boolean value) {
+        if (closed.get()) throw new IllegalStateException("The call microphone needs to be restarted.");
+        if (paused == value) return;
+        if (value) {
+            paused = true;
+            generation.incrementAndGet();
+            recorder.stop();
+        } else {
+            recorder.startRecording();
+            if (recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                throw new IllegalStateException("The call microphone did not resume.");
+            }
+            generation.incrementAndGet();
+            paused = false;
+            synchronized (pauseLock) { pauseLock.notifyAll(); }
+        }
+    }
+
+    boolean ended() { return closed.get(); }
+    boolean released() { return owner.get() != this; }
+
     @Override public synchronized void close() {
         if (!closed.compareAndSet(false, true)) return;
+        synchronized (pauseLock) { pauseLock.notifyAll(); }
         AudioRecord current = recorder;
         if (current == null) {
             release();
