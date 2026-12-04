@@ -187,3 +187,10 @@
 - 安装 `com.github.gkonovalov.android-vad:webrtc:2.0.9` 的固定 AAR，核对下载大小、SHA256、AAR内容及源码 tag `125958b79449a7d428d5d439d2f26fb2ca24e749`；保留上游许可证。源码目标SDK35，Java调用参数沿用16kHz/480样本，分段时长由现有 CallUtteranceBuffer 唯一负责，避免双重延迟。
 - 新增 `CallWebRtcVad.java` 适配现有检测器接口；android/app/build.gradle 仅添加外部AAR引用与已有 Kotlin2.2.0，不混入旧打包版本 dirty；共享目录用 Gradle属性或环境配置覆盖，默认D:/tools。只做 SDK35/依赖类编译，不执行APK构建、安装手机或系统配置变更。
 - 更新 `D:/tools/INDEX.md` 的依赖位置，android/THIRD_PARTY_NOTICES.md 追加实际上游许可，README 原职责段给统一目录引用。许可随未来APK assets阶段纳入，不能只在开发文档中留一份；本轮可加 assets拷贝规则但不执行打包。
+
+## VAD 安装与接入结果
+
+- VAD 已按明确授权下载到上述 D:/tools 唯一目录，INDEX 已登记。实际 JitPack AAR 为 155926 bytes（较先前只读记录差16 bytes）；远端 SHA1 匹配，SHA256 为 `92901a8a7b786b25f84096cac269c180f768d3f312e9008afde9c382c76aa59c`，已核对 classes.jar、四个 Android ABI 的 JNI 与 AAR metadata。
+- CallWebRtcVad 使用固定 16k/480 帧、AGGRESSIVE，库内语音/静音时长都设0，现有缓冲独自控制150ms起音与可配停顿。已使用实际 AAR 类和已有 Kotlin2.2.0 jar 编译全部原生源码，未在Windows运行Android JNI或声学测试。
+- Gradle 按 `ifAndroidLibraries` / `IF_ANDROID_LIBRARIES` 定位共享库，默认 D:/tools/android-libraries；`ifKotlinRuntime` 可指定已有运行库，否则从现有 Gradle 缓存取唯一2.2.0 jar。无 Maven元数据/额外运行库下载。离线 dependencies 任务配置通过；该报告不展示 files 依赖，不能作为实际打包内容证明。
+- MIT wrapper 与 BSD WebRTC 许可已追加，未来 assets拷贝规则包含 notices；未执行 assets阶段或APK构建。Phone/原生发起入口继续待接，不能仅因检测器已编译便声称电话可用。

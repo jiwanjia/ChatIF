@@ -1,5 +1,18 @@
 plugins { id 'com.android.application' }
 
+def callLibraries = providers.gradleProperty('ifAndroidLibraries')
+    .orElse(providers.environmentVariable('IF_ANDROID_LIBRARIES'))
+    .orElse('D:/tools/android-libraries')
+def callKotlin = providers.gradleProperty('ifKotlinRuntime').map { file(it) }.orElse(providers.provider {
+    fileTree("${gradle.gradleUserHomeDir}/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.2.0") {
+        include '**/kotlin-stdlib-2.2.0.jar'
+    }.singleFile
+})
+dependencies {
+    implementation files("${callLibraries.get()}/webrtc/2.0.9/webrtc-2.0.9.aar")
+    implementation files(callKotlin)
+}
+
 buildDir = file('../../.tmp/android/app')
 android {
     namespace 'com.yueyue.ifphone'
@@ -42,6 +55,7 @@ android {
                 exclude '**/yueyue-poses-upright.png', '**/yueyue-yan-cuddle-preview.png'
             }
         }
+        from('../THIRD_PARTY_NOTICES.md') { into('licenses') }
         into("../../.tmp/android/${audience}/web-assets-59")
         doLast {
             def config = file("../../.tmp/android/${audience}/web-assets-59/edition-config.js")
