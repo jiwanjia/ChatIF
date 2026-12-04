@@ -10,8 +10,12 @@
   }
   function text(message, history = []) {
     const prose = message.from === 'them' ? clean(message.text) : String(message.text || '');
+    const call = message.call;
+    const playback = message.from === 'them' && call && Number.isInteger(call.spokenCharacters)
+      && call.spokenCharacters >= 0 && call.spokenCharacters <= String(message.text || '').length
+      ? `[Call audio: the first ${call.spokenCharacters} of ${String(message.text || '').length} text characters were fully played. Hearing the remaining generated text is unconfirmed.${call.interrupted ? ' This reply was interrupted.' : ''}]` : '';
     const questions = (message.questions || []).map(item => `${item.question}\n${item.options.map((option,index) => `${index + 1}. ${option}`).join('\n')}`).join('\n\n');
-    const body = [prose,questions].filter(Boolean).join('\n\n');
+    const body = [prose,questions,playback].filter(Boolean).join('\n\n');
     const quoted = Number.isInteger(message.quoteIndex) ? history[message.quoteIndex] : null;
     if (!quoted) return body;
     const speaker = quoted.author || (quoted.from === 'me' ? 'You' : 'Companion');
@@ -24,6 +28,7 @@
       const projected = {...message, text: text(message, history)};
       delete projected.quoteIndex;
       delete projected.questions;
+      delete projected.call;
       return projected;
     });
   }

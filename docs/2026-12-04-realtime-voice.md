@@ -98,3 +98,17 @@
 ## 取舍确认更正
 
 - 前文“月月随后澄清取舍”的记录不能作为已确认偏好使用：月月已指出理解反了，当前已询问具体方向，尚未收到明确选择。不得按该段裁减体验、降低稳定性或更改明确功能；后台/锁屏、插话、现有小机与声音配置的要求继续有效。
+
+## 通话模型与保存接入
+
+- 新增 `call-replies.js`，供后续原生通话桥持有一个小机的模型会话；复用 IFChatTools.createTurn/saveReply、Worldbook、Notes、SessionMemory 与 IFChatAPI，不另实现模型协议、联系人库或工具权限。暂不开放 Phone 按钮，不调用真实接口。
+- 通话轮次按 revision 隔离；插话立即 abort 现有模型/工具请求并冻结已生成正文与已完成播放边界，不等供应商返回才保留正文。正常生成结束不等同于播放完成；原生播放队列完成后再提交最终听到边界。保存失败保留待存对象并阻挡下一轮，提供原对象重试，不静默丢字或重复追加。
+- 修改 `chat-context.js`，只在模型输入投影中附加通话听到边界，原聊天正文不裁剪；重复 resolve 不重复附加提示。不宣称未完整播放部分已被听到。
+- 新增少量 `call-replies.test.cjs` 定向检查：插话保存、迟到回调、正常播放完成、保存失败重试与上下文投影；全部使用假模型/工具，无真实请求。不运行全量回归。本批模块尚未由原生桥加载，不把模型合同视为已接通的后台通话。
+
+## 通话模型接入结果
+
+- `call-replies.js` 已实现上述模型轮次合同：现有小机 prompt、Worldbook、Notes、SessionMemory 与工具循环继续沿用；原生方通过 start/played/interrupt/finish/close 驱动，生成完成与播放完成分开，迟到文字不会写入已冻结轮次。
+- 5 个定向 Node 场景通过，使用真实 contacts-store/chat-tools 保存函数及模拟模型：完整插话正文/边界、供应商忽略 abort 的迟到响应、正常播放确认、写入失败保留与单次重试、模型中途失败/关闭、重复上下文投影。无真实网络或凭据。
+- 保存失败时 pending 对象留在当前会话内存，不清空或允许下一轮覆盖；重试沿用固定 message ID，已追加但通知失败时不重复存入。进程死亡后的未保存恢复尚无完成证据，不作耐久保证。
+- 本批尚未加载到 Phone 或原生通话桥。后台宿主仍须使唯一模型/联系人存储实例独立于 Activity；现有 ConversationFiles/InlineComponents/WuxiangInterface/MusicTransport/ReplyNotifications 持有 Activity，不能只把 WebView 引用放进 Service 便宣称关闭界面后可用。真实通话、VAD、来电、音乐后台与真机验收继续未完成。
