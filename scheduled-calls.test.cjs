@@ -15,6 +15,12 @@ function fixture() {
     IFToolSettings: {settings: () => ({calls: allowed})},
     IFAndroidCallInvitation: {
       state: () => JSON.stringify(stored),
+      call(json) {
+        if (['scheduled', 'ringing'].includes(stored.status)) return JSON.stringify({error: 'An incoming call is already pending.'});
+        stored = {...JSON.parse(json), id: 'immediate', at: Date.now(), status: 'ringing', expires: Date.now() + 60000,
+          exactAllowed: false};
+        return JSON.stringify(stored);
+      },
       schedule(json) {
         if (['scheduled', 'ringing'].includes(stored.status)) return JSON.stringify({error: 'Cancel the existing appointment first.'});
         schedules++;
@@ -77,4 +83,18 @@ test('only explicit answer starts the existing call client, with the exact invit
   expire();
   assert.throws(() => client.answer(), /expired/);
   assert.equal(answers.length, 1);
+});
+
+test('one authorized call tool requests immediate ringing without a time or exact-alarm grant', () => {
+  const {client, answers, permission} = fixture();
+  const turn = {profile: {id: 'a'}, conversationId: 'a'};
+  const value = client.tool({action: 'call'}, turn);
+  assert.equal(value.status, 'ringing');
+  assert.equal(value.contactId, 'a');
+  assert.equal(value.source, 'a');
+  assert.equal(value.exactAllowed, false);
+  assert.equal(answers.length, 0);
+  assert.throws(() => client.tool({action: 'call'}, turn), /already pending/);
+  permission(false);
+  assert.throws(() => client.tool({action: 'call'}, turn), /permission was removed/);
 });

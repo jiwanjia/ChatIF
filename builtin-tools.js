@@ -4,10 +4,10 @@
   const tool = (name, description, properties, required) => ({type: 'function', function: {name, description,
     parameters: {type: 'object', properties, required, additionalProperties: false}}});
   const definitions = {
-    calls: tool('companion_call', 'Arrange a local incoming call from yourself after the user agrees on a time. The phone rings; only the user answering opens the microphone. One device appointment at a time. Requires Android notification/exact-alarm access. Never claim success if this tool fails.', {
-      action: property('string', {enum: ['status', 'schedule', 'cancel']}),
+    calls: tool('companion_call', 'Call the user now with action=call, or arrange a later call with schedule. This rings the phone; only the user answering opens the microphone. Uses your existing Mind/Voice connections and granted Call tool permission. End your written reply promptly after a successful call request. One incoming call/appointment at a time. Requires Android notifications; only scheduling needs exact alarms. Never claim success if the tool fails.', {
+      action: property('string', {enum: ['call', 'status', 'schedule', 'cancel']}),
       at: property('string', {maxLength: 40, description: 'For schedule: ISO date and time with explicit UTC offset, 5 seconds to 30 days in the future. Use current_time to resolve relative times.'}),
-      reason: property('string', {minLength: 1, maxLength: 500, description: 'For schedule: agreed reason, visible on the incoming call.'}),
+      reason: property('string', {minLength: 1, maxLength: 500, description: 'Call reason visible on the incoming call. Required for schedule; optional for call.'}),
     }, ['action']),
     time: tool('current_time', 'Read the device date, time, weekday and UTC offset.', {
       timezone: property('string', {minLength: 1, maxLength: 80, description: 'Optional IANA time zone, e.g. Asia/Seoul. Default: device time zone.'}),

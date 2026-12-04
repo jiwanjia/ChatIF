@@ -37,10 +37,19 @@ public final class CallInvitationBridge {
     }
 
     @JavascriptInterface public String schedule(String json) {
+        return request(json, false);
+    }
+
+    @JavascriptInterface public String call(String json) {
+        return request(json, true);
+    }
+
+    private String request(String json, boolean immediate) {
         try {
             if (json == null || json.length() > 4000) throw new IllegalArgumentException("Invalid call appointment.");
             if (!notificationsAllowed()) throw new IllegalStateException("Allow IF notifications from Phone before scheduling a call.");
-            return CallInvitation.schedule(context, new JSONObject(json)).toString();
+            JSONObject value = new JSONObject(json);
+            return (immediate ? CallInvitation.call(context, value) : CallInvitation.schedule(context, value)).toString();
         } catch (Exception error) { return failure(error); }
     }
 

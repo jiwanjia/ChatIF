@@ -61,12 +61,21 @@ public final class CallInvitation extends BroadcastReceiver {
     }
 
     static synchronized JSONObject schedule(Context context, JSONObject input) throws Exception {
+        return create(context, input, false);
+    }
+
+    static synchronized JSONObject call(Context context, JSONObject input) throws Exception {
+        return create(context, input, true);
+    }
+
+    private static JSONObject create(Context context, JSONObject input, boolean immediate) throws Exception {
         JSONObject previous = read(context);
         if (pending(previous)) throw new IllegalStateException("Cancel the existing appointment before scheduling another.");
-        if (!exactAllowed(context)) throw new IllegalStateException("Allow exact alarms from Phone before scheduling a call.");
-        long at = input.getLong("at");
+        if (immediate && CallService.active()) throw new IllegalStateException("Another IF call is already active.");
+        if (!immediate && !exactAllowed(context)) throw new IllegalStateException("Allow exact alarms from Phone before scheduling a call.");
+        long at = immediate ? System.currentTimeMillis() : input.getLong("at");
         long delay = at - System.currentTimeMillis();
-        if (delay < 5000 || delay > 30L * 24 * 3600000) throw new IllegalArgumentException("Choose a call time from 5 seconds to 30 days ahead.");
+        if (!immediate && (delay < 5000 || delay > 30L * 24 * 3600000)) throw new IllegalArgumentException("Choose a call time from 5 seconds to 30 days ahead.");
         String contact = input.getString("contactId");
         String name = input.getString("name");
         String reason = input.getString("reason");
@@ -76,9 +85,14 @@ public final class CallInvitation extends BroadcastReceiver {
             throw new IllegalArgumentException("Choose a saved companion and a bounded call reason.");
         }
         JSONObject value = new JSONObject().put("id", UUID.randomUUID().toString()).put("contactId", contact)
-            .put("name", name).put("reason", reason).put("source", source).put("at", at).put("status", "scheduled");
+            .put("name", name).put("reason", reason).put("source", source).put("at", at)
+            .put("status", immediate ? "ringing" : "scheduled");
+        if (immediate) value.put("expires", at + 60000);
         write(context, value);
-        try { arm(context, value); }
+        try {
+            if (immediate) context.startForegroundService(new Intent(context, CallRingerService.class).putExtra("id", value.getString("id")));
+            else arm(context, value);
+        }
         catch (RuntimeException error) {
             change(context, value.optString("id"), "failed");
             throw error;

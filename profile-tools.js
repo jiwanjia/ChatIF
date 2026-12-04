@@ -4,7 +4,7 @@
     files: 'Chat files · read only', search: 'Conversation history · search / read', notebook: 'Notebook · write / search / read',
     music: 'Music · search / play / current song / lyrics', component:'HTML components · create / save in Files', voice: 'Voice messages · paid API generation'};
   labels.questions = 'Choice cards · ask questions';
-  labels.calls = 'Companion calls · schedule / view / cancel';
+  labels.calls = 'Companion calls · call now / schedule / cancel';
   const esc = value => window.IFContactsView.escape(value);
   function markup(profile) {
     const settings = window.IFToolSettings.settings(profile);

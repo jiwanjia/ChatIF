@@ -42,6 +42,14 @@
     if (turn.group) throw Error('Arrange companion calls in a private conversation.');
     const profile = window.IFContactsStore.get(turn.profile.id);
     if (!profile || !window.IFToolSettings.settings(profile).calls) throw Error('Call scheduling permission was removed.');
+    if (args.action === 'call') {
+      window.IFCallClient.check(profile.id);
+      if (typeof bridge().call !== 'function') throw Error('Calling now requires the updated Android app.');
+      const value = result(bridge().call(JSON.stringify({contactId: profile.id, name: profile.name,
+        reason: args.reason || 'Companion call', source: turn.conversationId})));
+      sync();
+      return value;
+    }
     if (args.action === 'schedule') {
       if (typeof args.at !== 'string' || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(args.at)) throw Error('Use an ISO date and time with a UTC offset.');
       return schedule(profile.id, Date.parse(args.at), args.reason, turn.conversationId);
