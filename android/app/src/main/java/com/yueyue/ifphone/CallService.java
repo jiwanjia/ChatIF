@@ -35,6 +35,7 @@ public final class CallService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Prepared current;
     private PowerManager.WakeLock wake;
+    private CallAudioFocus audioFocus;
     private boolean started;
 
     static boolean active() { return reserved.get() != null; }
@@ -90,6 +91,11 @@ public final class CallService extends Service {
             PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
             wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "IF:VoiceCall");
             wake.acquire();
+            audioFocus = new CallAudioFocus(this, main);
+            audioFocus.open(() -> {
+                try { selected.session.failed("Another audio session interrupted this call. Start a new call when ready."); }
+                finally { stopSelf(); }
+            });
             started = true;
             selected.session.start(() -> main.post(this::stopSelf));
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION, notification(selected, true));
@@ -135,9 +141,13 @@ public final class CallService extends Service {
             if (call != null) call.session.close();
         } finally {
             if (call != null) reserved.compareAndSet(call, null);
-            if (wake != null && wake.isHeld()) wake.release();
-            stopForeground(STOP_FOREGROUND_REMOVE);
-            super.onDestroy();
+            try {
+                if (audioFocus != null) audioFocus.close();
+            } finally {
+                if (wake != null && wake.isHeld()) wake.release();
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                super.onDestroy();
+            }
         }
     }
 

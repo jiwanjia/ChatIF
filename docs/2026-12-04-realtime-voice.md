@@ -112,3 +112,16 @@
 - 5 个定向 Node 场景通过，使用真实 contacts-store/chat-tools 保存函数及模拟模型：完整插话正文/边界、供应商忽略 abort 的迟到响应、正常播放确认、写入失败保留与单次重试、模型中途失败/关闭、重复上下文投影。无真实网络或凭据。
 - 保存失败时 pending 对象留在当前会话内存，不清空或允许下一轮覆盖；重试沿用固定 message ID，已追加但通知失败时不重复存入。进程死亡后的未保存恢复尚无完成证据，不作耐久保证。
 - 本批尚未加载到 Phone 或原生通话桥。后台宿主仍须使唯一模型/联系人存储实例独立于 Activity；现有 ConversationFiles/InlineComponents/WuxiangInterface/MusicTransport/ReplyNotifications 持有 Activity，不能只把 WebView 引用放进 Service 便宣称关闭界面后可用。真实通话、VAD、来电、音乐后台与真机验收继续未完成。
+
+## 通话音频焦点与宿主选择
+
+- 后台宿主有保留唯一现有 WebView 与原生重写两条实际路径；推荐前者复用 IF 现有循环/存储，但需要解绑 Activity 相关桥接。已向月月询问，未收到选择前不改 MainActivity、存储所有权或这些桥接，不把自动 goal 续行当批准。
+- 独立新增 `CallAudioFocus.java` 并接入 `CallService`，由通话服务统一请求 voice-communication 音频焦点与通信模式；焦点申请失败不启动麦克风，其他系统音频会话夺走焦点时结束当前通话并如实通知，不自动恢复收音。关闭释放焦点并恢复本次设置的音频模式，不更改系统音量或强制扬声器/蓝牙路由。
+- Manifest 追加原生通信模式所需的普通 MODIFY_AUDIO_SETTINGS 权限；这是源码声明，不执行设备配置变更。本批只用现有 SDK35 编译，焦点竞争与实际路由留待真机，不新增平台模拟测试或打包。
+
+## 当前宿主决定与跨平台边界
+
+- 月月先选择了保留唯一 WebView，随后考虑 Java，现明确决定“还是先 webview”，原因是未来也希望在 iOS 使用。当前按保留 WebView/JavaScript 业务、原生承接音频与后台生命周期的方向继续；不进行模型/工具循环的 Java 重写。此前“等待宿主选择”不再是阻碍。
+- Android 的唯一模型/存储运行实例由后台宿主持有，界面解绑后仍可继续；iOS 复用界面与可复用业务代码，但麦克风、后台音频、来电和系统生命周期必须采用 iOS 原生适配，不能承诺 Android 保留 WebView 的具体办法可直接迁到 iOS。本轮不扩展为完整 iOS 客户端或安装跨平台框架。
+- 开源对照以当前仓库正文为准：Hermes Vox 为 Android/Kotlin；agentring 明确 Android/Kotlin 与 iPhone/Swift 分开实现，iOS 使用 CallKit/PushKit。是否用 WebView、是否用原生声音服务、Agent 在哪里运行属于不同层，不能仅由界面技术推断后台能力。
+- CallAudioFocus 与 CallService 的焦点接入已用现有 SDK35 编译通过；未运行设备、未验证音频竞争/路由、未打包。界面与音频跨平台边界仍需后续代码接入证明。
