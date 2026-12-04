@@ -125,3 +125,23 @@
 - Android 的唯一模型/存储运行实例由后台宿主持有，界面解绑后仍可继续；iOS 复用界面与可复用业务代码，但麦克风、后台音频、来电和系统生命周期必须采用 iOS 原生适配，不能承诺 Android 保留 WebView 的具体办法可直接迁到 iOS。本轮不扩展为完整 iOS 客户端或安装跨平台框架。
 - 开源对照以当前仓库正文为准：Hermes Vox 为 Android/Kotlin；agentring 明确 Android/Kotlin 与 iPhone/Swift 分开实现，iOS 使用 CallKit/PushKit。是否用 WebView、是否用原生声音服务、Agent 在哪里运行属于不同层，不能仅由界面技术推断后台能力。
 - CallAudioFocus 与 CallService 的焦点接入已用现有 SDK35 编译通过；未运行设备、未验证音频竞争/路由、未打包。界面与音频跨平台边界仍需后续代码接入证明。
+
+## 唯一后台宿主实施
+
+- 月月明确授权哥哥选择，原则为轻量、稳定、减少重复、能复用则复用；允许界面恢复慢，不能因关界面而断开。采用既有 WebView/JS 业务 + 原生通话服务，不再为语言选型中断实施。
+- 新增 `AppRuntime.java` 持有唯一 WebView、MCP/凭据/音乐请求和回复通知。使用 MutableContextWrapper，界面附着时绑定 Activity，销毁时移除父视图、重置应用 Context；活跃通话/回复期间不销毁模型宿主，不重载页面、不新建联系人存储。无界面且无活跃工作时释放。
+- 新增 `RuntimeUiBindings.java`：桥对象固定注册，文件选择/Inline/Wuxiang 的 Activity 实现只在界面附着期间存在；原桥转发到当前实现，避免动态替换 JavascriptInterface 要求页面重载。界面分离释放选文件/子窗口/内联原生视图，不触碰模型或历史。
+- 调整 `MainActivity.java` 仅负责窗口、权限和宿主附着/分离；调整 `MusicTransport.java`、`ReplyNotifications.java`、`BreakReminder.java`、`ExternalMediaBridge.java`，让可后台运行的请求/读写只持有应用 Context，界面操作通过当前 Activity 获取。音乐既有 dirty 功能完整保留，暂存只含宿主相关差异。
+- `inline-layout.js` 增加重新附着时的内联视图重建入口，`WuxiangInterface.java` 在所属界面销毁时关闭原生窗口并同步默认视图；保留主页面与输入，重建子视图不重启对话。`CallService.java` 结束后通知空闲宿主释放。
+- 仅现有 SDK35 编译与本次生命周期边界的少量源码核对，不打包、不启动设备。当前尚无真实会话/VAD/Phone 接通，不能据此宣称锁屏/划掉验收通过。
+- 补充脱离视图后的回调入口：`McpTransport.java`、`ShareImport.java` 和 MusicTransport 使用主线程 Handler 投递结果，不能依赖已脱离窗口的 View.post；RuntimeUiBindings 同样使用 Handler，并以附着代次丢弃属于旧界面的排队请求。后台宿主后续桥接须持有保存完成前的运行时占用，不能在挂断时销毁尚未保存的文字。
+- 按月月最新“不可以断”的原则更正之前焦点处置：系统音频焦点变化传给 Session.audioFocus，由实际会话暂停/恢复音频，不把普通焦点丢失直接当挂断。当前尚无 Session 实现，必须在后续组合实现这项合同，不能空实现后启用通话。
+- README 只在原生通话基础段追加唯一宿主与 UI 桥职责导航；暂存保留既有音乐/版本记录差异。
+
+## 唯一宿主源码结果
+
+- 已把 WebView 的创建/加载/销毁从 MainActivity 移到 AppRuntime；通话/回复或待保存占用期间保留同一实例，重新附着不重载页面。保留待保存占用接口，后续通话桥必须在实际保存完成后释放，失败时保留，不能仅按挂断事件释放。
+- Activity 析构只拆下窗口与 UI 绑定，不关闭持有中的 MCP、声音模型状态或主页面。UI 桥固定注册，重建选文件、Inline、Wuxiang 的实际实现时不替换桥对象；旧界面排队操作有代次隔离。
+- MCP/分享/音乐请求改用主线程 Handler 回调；音乐登录窗口分离，后台网络实例继续复用。既有网易云校验 dirty 保持，精确暂存未混入。
+- SDK35 原生源码编译与 inline-layout.js 语法检查通过；首轮编译查出通知 Context 迁移遗漏并已修正。未构建 APK、未启动 Android，实际后台 JS 调度/重新附着/子视图与系统杀进程行为仍需真机。
+- 当前尚缺通话原生桥与音频会话组合、VAD 授权/实体库、Phone UI、来电调度和后台音乐服务。宿主拆分是源码进展，不是已可拨打电话的回执。

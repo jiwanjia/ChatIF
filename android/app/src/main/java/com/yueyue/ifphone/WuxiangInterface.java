@@ -167,6 +167,12 @@ final class WuxiangInterface {
         session = null;
     }
 
+    void screenClosed() {
+        String key = session;
+        dispose();
+        if (key != null) callback("nativeClosed", key);
+    }
+
     void dispose() {
         notifyDismiss = false;
         if (dialog != null) {

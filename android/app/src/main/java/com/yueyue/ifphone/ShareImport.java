@@ -1,5 +1,8 @@
 package com.yueyue.ifphone;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -15,6 +18,7 @@ import org.json.JSONObject;
 
 /** One fixed public read endpoint: no credentials, cookies, redirects or arbitrary URLs. */
 final class ShareImport {
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
@@ -77,7 +81,7 @@ final class ShareImport {
             JSONObject result = new JSONObject().put("body", body);
             if (!error.isEmpty()) result.put("error", error);
             String payload = Base64.encodeToString(result.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-            web.post(() -> {
+            main.post(() -> {
                 if (!closed && LocalAssets.HOME.equals(web.getUrl())) {
                     web.evaluateJavascript("window.IFShareImportResult?.('" + requestId + "','" + payload + "')", null);
                 }

@@ -1,6 +1,9 @@
 package com.yueyue.ifphone;
 
 import android.app.Activity;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -21,6 +24,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -37,7 +41,9 @@ final class MusicTransport {
         "cloudsearch/get/web", "song/enhance/player/url", "song/lyric", "nuser/account/get");
     private static final char[] SECRET_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".toCharArray();
 
-    private final Activity activity;
+    private final Context context;
+    private final Supplier<Activity> screen;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final WebView web;
     private final ExecutorService workers = Executors.newFixedThreadPool(2);
     private final Map<String, HttpsURLConnection> active = new ConcurrentHashMap<>();
@@ -46,7 +52,13 @@ final class MusicTransport {
     private volatile boolean closed;
     private final NetEaseSignIn signIn = new NetEaseSignIn();
 
-    MusicTransport(Activity activity, WebView web) { this.activity = activity; this.web = web; }
+    MusicTransport(Context context, WebView web, Supplier<Activity> screen) {
+        this.context = context.getApplicationContext();
+        this.web = web;
+        this.screen = screen;
+    }
+
+    void detachScreen() { signIn.close(); }
 
     @JavascriptInterface public void request(String encoded) {
         if (closed || encoded == null || encoded.length() > 100000) return;
@@ -56,14 +68,14 @@ final class MusicTransport {
     @JavascriptInterface public void cancel(String id) {
         if (!id.matches("[a-f0-9]{32}")) return;
         cancelled.add(id);
-        activity.runOnUiThread(() -> signIn.cancel(id));
+        main.post(() -> signIn.cancel(id));
         HttpsURLConnection connection = active.remove(id);
         if (connection != null) connection.disconnect();
     }
 
     @JavascriptInterface public String device() {
         try {
-            String appVersion = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+            String appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
             if (appVersion == null || appVersion.isBlank()) return "{}";
             return new JSONObject()
                 .put("deviceType", "mobile")
@@ -83,8 +95,9 @@ final class MusicTransport {
         try {
             String id = new JSONObject(encoded).getString("id");
             if (closed || !id.matches("[a-f0-9]{32}")) return;
-            activity.runOnUiThread(() -> {
-                if (!closed && !cancelled.remove(id)) signIn.open(activity, id, result -> deliver(id, result));
+            main.post(() -> {
+                Activity owner = screen.get();
+                if (!closed && !cancelled.remove(id) && owner != null) signIn.open(owner, id, result -> deliver(id, result));
             });
         } catch (Exception ignored) { }
     }
@@ -94,8 +107,11 @@ final class MusicTransport {
             URL url = new URL(value);
             if (!"https".equals(url.getProtocol()) || url.getUserInfo() != null || url.getPort() != -1
                     || !Arrays.asList("163cn.tv", "music.163.com").contains(url.getHost())) return;
-            activity.runOnUiThread(() -> {
-                try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value))); }
+            main.post(() -> {
+                try {
+                    Activity owner = screen.get();
+                    if (owner != null) owner.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
+                }
                 catch (Exception ignored) { /* Authorization URL remains visible in the UI. */ }
             });
         } catch (Exception ignored) { /* No arbitrary intent URLs. */ }
@@ -297,7 +313,7 @@ final class MusicTransport {
 
     private void deliver(String id, JSONObject result) {
         String payload = Base64.encodeToString(result.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-        web.post(() -> {
+        main.post(() -> {
             if (!closed && LocalAssets.HOME.equals(web.getUrl())) {
                 web.evaluateJavascript("window.IFMusicNativeResult?.('" + id + "','" + payload + "')", null);
             }

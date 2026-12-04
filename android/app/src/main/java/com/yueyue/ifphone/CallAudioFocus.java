@@ -6,6 +6,7 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Handler;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /** One accepted call's audio focus and communication mode, independent of its screen. */
 final class CallAudioFocus implements AutoCloseable {
@@ -23,7 +24,7 @@ final class CallAudioFocus implements AutoCloseable {
     }
 
     /** The call service must already be foreground before requesting focus. */
-    void open(Runnable interrupted) {
+    void open(Consumer<Boolean> available) {
         if (used || closed.get()) throw new IllegalStateException("Call audio focus was already used.");
         used = true;
         if (audio == null) throw new IllegalStateException("System call audio is unavailable.");
@@ -33,8 +34,7 @@ final class CallAudioFocus implements AutoCloseable {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAcceptsDelayedFocusGain(false).setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener(change -> {
-                // No automatic microphone restart after another call or system audio interruption.
-                if (change < 0 && !closed.get()) interrupted.run();
+                if (!closed.get() && change != 0) available.accept(change > 0);
             }, main).build();
         try {
             if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {

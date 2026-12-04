@@ -1,6 +1,5 @@
 package com.yueyue.ifphone;
 
-import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -20,22 +19,22 @@ import java.util.List;
 
 /** Reads and controls whichever music app is playing; no network, no account data. */
 public final class ExternalMediaBridge {
-    private final Activity activity;
+    private final Context context;
 
-    ExternalMediaBridge(Activity activity) { this.activity = activity; }
+    ExternalMediaBridge(Context context) { this.context = context.getApplicationContext(); }
 
     private boolean granted() {
         try {
-            String enabled = Settings.Secure.getString(activity.getContentResolver(), "enabled_notification_listeners");
-            return enabled != null && enabled.contains(activity.getPackageName());
+            String enabled = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
+            return enabled != null && enabled.contains(context.getPackageName());
         } catch (Exception error) { return false; }
     }
 
     private MediaController current() {
         if (!granted()) return null;
         try {
-            MediaSessionManager manager = (MediaSessionManager) activity.getSystemService(Context.MEDIA_SESSION_SERVICE);
-            List<MediaController> list = manager.getActiveSessions(new ComponentName(activity, ExternalMediaService.class));
+            MediaSessionManager manager = (MediaSessionManager) context.getSystemService(Context.MEDIA_SESSION_SERVICE);
+            List<MediaController> list = manager.getActiveSessions(new ComponentName(context, ExternalMediaService.class));
             MediaController fallback = null;
             for (MediaController controller : list) {
                 MediaMetadata metadata = controller.getMetadata();
@@ -51,7 +50,7 @@ public final class ExternalMediaBridge {
     @JavascriptInterface public String permission() { return granted() ? "granted" : "missing"; }
 
     @JavascriptInterface public void openPermission() {
-        try { activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+        try { context.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (Exception ignored) { /* The system settings screen is optional. */ }
     }
 

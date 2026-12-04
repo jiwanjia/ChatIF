@@ -45,5 +45,9 @@
     node.style.height = `${Math.max(1,Math.min(32000,height))}px`;
     if (follow) scroll.scrollTop = scroll.scrollHeight;
   }
-  window.IFInlineLayout = {bind,resized};
+  function reattach() {
+    mounted.clear();
+    bind(document);
+  }
+  window.IFInlineLayout = {bind,resized,reattach};
 })();

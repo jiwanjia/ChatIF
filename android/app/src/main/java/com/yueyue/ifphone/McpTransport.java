@@ -1,5 +1,8 @@
 package com.yueyue.ifphone;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -18,6 +21,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Narrow MCP POST bridge for bundled UI; no redirects, cookies or arbitrary headers. */
 final class McpTransport {
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final WebView web;
     private final ExecutorService workers = Executors.newFixedThreadPool(2);
     private final Map<String, HttpsURLConnection> active = new ConcurrentHashMap<>();
@@ -116,7 +120,7 @@ final class McpTransport {
 
     private void deliver(String id, JSONObject result) {
         String payload = Base64.encodeToString(result.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-        web.post(() -> {
+        main.post(() -> {
             if (!closed && LocalAssets.HOME.equals(web.getUrl())) {
                 web.evaluateJavascript("window.IFMCPNativeResult?.('" + id + "','" + payload + "')", null);
             }

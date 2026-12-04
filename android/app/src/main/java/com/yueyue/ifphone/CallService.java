@@ -24,6 +24,8 @@ public final class CallService extends Service {
         String companionName();
         void start(Runnable endCall) throws Exception;
         void failed(String message);
+        /** Suspend/resume call audio for system focus changes without ending the session. */
+        void audioFocus(boolean available);
         @Override void close();
     }
 
@@ -92,9 +94,8 @@ public final class CallService extends Service {
             wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "IF:VoiceCall");
             wake.acquire();
             audioFocus = new CallAudioFocus(this, main);
-            audioFocus.open(() -> {
-                try { selected.session.failed("Another audio session interrupted this call. Start a new call when ready."); }
-                finally { stopSelf(); }
+            audioFocus.open(available -> {
+                if (started && current == selected) selected.session.audioFocus(available);
             });
             started = true;
             selected.session.start(() -> main.post(this::stopSelf));
@@ -141,6 +142,7 @@ public final class CallService extends Service {
             if (call != null) call.session.close();
         } finally {
             if (call != null) reserved.compareAndSet(call, null);
+            AppRuntime.releaseIfIdle();
             try {
                 if (audioFocus != null) audioFocus.close();
             } finally {
