@@ -33,16 +33,22 @@
     if (!validId(item?.id)) throw Error('Invalid sticker ID.');
     return {id: item.id, name: text(item.name, 80), description: text(item.description, 500)};
   }
+  async function metadata(item) {
+    if (!item.fileId || typeof item.name === 'string') return item;
+    const file = await window.IFFileStore.get(item.fileId);
+    return {...item, name: file.name.slice(0, 80), description: file.description || file.name};
+  }
   async function get(id, archived = false) {
     if (!validId(id)) throw Error('Invalid sticker ID.');
     const item = await read('catalog', id);
     if (!item || (!archived && !item.active)) throw Error('Sticker is no longer in this catalog.');
-    return snapshot(item);
+    return snapshot(await metadata(item));
   }
   async function list(query = '', offset = 0) {
     if (typeof query !== 'string' || query.length > 200 || !Number.isInteger(offset) || offset < 0) throw Error('Invalid sticker search.');
     const needle = query.toLocaleLowerCase();
-    const all = (await read('catalog')).filter(item => item.active && `${item.name}\n${item.description}`.toLocaleLowerCase().includes(needle));
+    const entries = await Promise.all((await read('catalog')).filter(item => item.active).map(metadata));
+    const all = entries.filter(item => `${item.name}\n${item.description}`.toLocaleLowerCase().includes(needle));
     all.sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
     return {stickers: all.slice(offset, offset + 50).map(snapshot), next_offset: all.length > offset + 50 ? offset + 50 : null};
   }
@@ -55,17 +61,42 @@
   async function collect(fileId, name, description) {
     name = text(name, 80);
     description = text(description, 500);
-    const file = await window.IFFileStore.get(fileId);
-    if (!file.type.startsWith('image/')) throw Error('Choose an image for a sticker.');
-    const old = (await read('catalog')).find(item => item.fileId === fileId && item.active);
-    if (old) return snapshot(old);
-    const item = {id: crypto.randomUUID().replaceAll('-', ''), fileId, name, description, active: true, created: Date.now()};
-    await write(item);
-    return snapshot(item);
+    if (!window.IFFileStore.validId(fileId)) throw Error('Invalid file reference.');
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(['files', 'catalog'], 'readwrite');
+      const files = transaction.objectStore('files');
+      const catalog = transaction.objectStore('catalog');
+      let saved;
+      let failure = 'Sticker was not saved. Free device storage and retry.';
+      const fileRequest = files.get(fileId);
+      fileRequest.onsuccess = () => {
+        const file = fileRequest.result;
+        if (!file?.type.startsWith('image/')) {
+          failure = 'Choose an image for a sticker.';
+          transaction.abort();
+          return;
+        }
+        const entries = catalog.getAll();
+        entries.onsuccess = () => {
+          const old = entries.result.find(item => item.fileId === fileId && item.active);
+          const reference = {id: old?.id || crypto.randomUUID().replaceAll('-', ''), fileId,
+            active: true, created: old?.created ?? Date.now()};
+          try {
+            files.put({...file, name, description});
+            catalog.put(reference);
+            saved = snapshot({...reference, name, description});
+          } catch { transaction.abort(); }
+        };
+      };
+      transaction.oncomplete = () => resolve(saved);
+      transaction.onabort = transaction.onerror = () => reject(Error(failure));
+    });
   }
   async function edit(id, name, description) {
     await get(id);
     const item = await read('catalog', id);
+    if (item.fileId) return collect(item.fileId, name, description);
     await write({...item, name: text(name, 80), description: text(description, 500)});
   }
   async function remove(id) {

@@ -36,7 +36,7 @@
 .album-caption { margin: 0 10px 8px; font: italic 12px/1.5 Georgia,serif; color: #a58e80; overflow-wrap: anywhere; flex-shrink: 0; max-height: 36px; overflow-y: auto; }
 .album-controls { display: flex; justify-content: center; align-items: center; gap: 25px; flex-shrink: 0; }
 .album-controls[hidden],.album-caption[hidden] { display: none; }
-.album-controls button { display:grid; place-items:center; width:28px; height:28px; padding:0; transform:translateY(3px); border-radius:50%; border:1px solid #d6c8ba7a; background:#fff7; color:#ac9585; font:20px/1 Georgia,serif; }
+.album-controls button { display:grid; place-items:center; width:28px; height:28px; padding:0; transform:translateY(5px); border-radius:50%; border:1px solid #d6c8ba7a; background:#fff7; color:#ac9585; font:20px/1 Georgia,serif; }
 .album-controls button:disabled { opacity: .3; cursor: default; }.album-counter { font-size: 8px; letter-spacing: 2px; color: #ac998b; }
 .album-footer { display: grid; justify-items: center; flex-shrink: 0; padding-top: 6px; }
 .album-hint { font: italic 11px/1.6 Georgia,serif; color: #b09a8a; margin: 4px 0 14px; }

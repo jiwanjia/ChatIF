@@ -64,40 +64,30 @@
         <div class="file-preview-content">${galleryEnabled ? '<div data-photo-gallery></div>' : mediaMarkup(item, objectUrl, text)}</div>
         <p class="file-preview-source">${item.id ? esc(window.IFFileStore.sourceLabel(item.source)) : ''}</p>
         <div data-preview-shares>${shareMarkup(shares.filter(share => share.fileId === id))}</div>
-        <form data-file-preview-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>
-        <label>Description<textarea name="description" rows="2" maxlength="500">${esc(item.description)}</textarea></label>${galleryEnabled ? '<div class="file-preview-actions">' : ''}<button type="submit" ${item.id ? '' : 'disabled'}>Save details</button>
-        ${galleryEnabled ? '<button type="button" data-collect-file' + (item.id ? '' : ' disabled') + '>Add to stickers</button></div>' : ''}</form>
-        ${canCollect && !galleryEnabled ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}
+        <form data-file-preview-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="${canCollect ? 80 : 180}"></label>
+        <label>Description<textarea name="description" rows="2" maxlength="500" ${canCollect ? 'required' : ''}>${esc(item.description)}</textarea></label>${canCollect ? '<div class="file-preview-actions">' : ''}<button type="submit" ${item.id ? '' : 'disabled'}>${canCollect ? 'Save' : 'Save details'}</button>${canCollect ? '</div>' : ''}</form>
         <p class="file-preview-status" role="status"></p>`;
       card.querySelector('[data-file-preview-close]').addEventListener('click', close);
-      card.querySelector('[data-collect-file]')?.addEventListener('click', async event => {
-        const button = event.currentTarget;
-        const form = card.querySelector('[data-file-preview-details]');
-        button.disabled = true;
-        try {
-          await window.IFFiles.collect(item, form.elements.name.value, form.elements.description.value);
-          card.querySelector('.file-preview-status').textContent = 'Added to stickers.';
-        } catch (error) {
-          card.querySelector('.file-preview-status').textContent = error.message;
-        } finally { button.disabled = false; }
-      });
       card.querySelector('[data-file-preview-details]').addEventListener('submit', async event => {
         event.preventDefault();
         const status = card.querySelector('.file-preview-status');
         const name = event.target.elements.name.value;
         const description = event.target.elements.description.value;
         const savedId = item.id;
+        const button = event.currentTarget.querySelector('[type=submit]');
+        button.disabled = true;
         try {
-          await window.IFFileStore.edit(savedId, name, description);
+          if (canCollect) await window.IFStickers.collect(savedId, name, description);
+          else await window.IFFileStore.edit(savedId, name, description);
           if (item.id === savedId) {
             item = {...item, name: name.trim(), description: description.trim()};
-            status.textContent = 'Saved on this device.';
+            status.textContent = canCollect ? 'Saved to stickers.' : 'Saved on this device.';
             card.querySelector('h3').textContent = name.trim();
           }
           options.onSaved?.();
         } catch (error) {
           status.textContent = error.message;
-        }
+        } finally { button.disabled = !item.id; }
       });
       if (galleryEnabled) {
         const form = card.querySelector('[data-file-preview-details]');
