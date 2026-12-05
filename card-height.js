@@ -3,7 +3,6 @@
   const card = document.querySelector('.companion-card');
   const handle = card.querySelector('.card-resize-handle');
   const content = document.querySelector('.home-content');
-  const musicArea = document.querySelector('.music-area');
   const appGrid = document.querySelector('.app-grid');
   const announce = window.IFHomeLayoutNotice;
   const key = 'if.cardRows';
@@ -25,13 +24,15 @@
     card.classList.remove('is-compact-card');
     const naturalHeight = card.offsetHeight;
     step = document.querySelector('.dock .app-icon').offsetHeight + 24;
-    const musicTop = content.offsetTop + content.clientHeight - musicArea.offsetHeight;
     const appSize = document.querySelector('.dock .app-icon').offsetHeight;
     const twoRows = 2 * (appSize + 23) + 9;
     const reservedGrid = Math.max(appGrid.offsetHeight, twoRows);
-    const max = naturalHeight + musicTop - appGrid.offsetTop - reservedGrid - 34;
+    const viewport = appGrid.closest('.home-page-viewport');
+    const gridStyle = getComputedStyle(appGrid);
+    const margins = parseFloat(gridStyle.marginTop) + parseFloat(gridStyle.marginBottom);
+    const max = viewport.clientHeight - reservedGrid - margins - 8;
     maximum = Math.max(96, max);
-    base = Math.max(96, Math.min(naturalHeight - 12, maximum));
+    base = Math.max(96, Math.min(naturalHeight - 24, maximum));
     const min = Math.min(base, 125);
     available = [0];
     for (let index = -3; index <= 3; index++) {
