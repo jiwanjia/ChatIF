@@ -21,8 +21,8 @@ android {
         applicationId 'com.yueyue.ifphone'
         minSdk 26
         targetSdk 34
-        versionCode 67
-        versionName '0.9.5-test'
+        versionCode 68
+        versionName '0.9.6-test'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -33,8 +33,8 @@ android {
         personal { dimension 'audience' }
         general { dimension 'audience'; applicationIdSuffix '.public' }
     }
-    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-67')]
-    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-67')]
+    sourceSets.personal.assets.srcDirs = [file('../../.tmp/android/personal/web-assets-68')]
+    sourceSets.general.assets.srcDirs = [file('../../.tmp/android/general/web-assets-68')]
 }
 
 ['personal', 'general'].each { audience ->
@@ -64,11 +64,11 @@ android {
                 }
             }
         }
-        into("../../.tmp/android/${audience}/web-assets-67")
+        into("../../.tmp/android/${audience}/web-assets-68")
         doLast {
-            def config = file("../../.tmp/android/${audience}/web-assets-67/edition-config.js")
+            def config = file("../../.tmp/android/${audience}/web-assets-68/edition-config.js")
             config.text = "/* Generated audience configuration. */\nwindow.IFEdition = {personal: ${audience == 'personal'}};\n"
-            file("../../.tmp/android/${audience}/web-assets-67/netease-builtin.js").delete()
+            file("../../.tmp/android/${audience}/web-assets-68/netease-builtin.js").delete()
         }
     }
     tasks.configureEach { task ->

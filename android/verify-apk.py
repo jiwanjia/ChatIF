@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-67'
-apk = root / f'.tmp/android/IF-0.9.5-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-68'
+apk = root / f'.tmp/android/IF-0.9.6-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -99,6 +99,13 @@ with zipfile.ZipFile(apk) as package:
         assert any(marker in dex for dex in dex_files), f'Missing native import/keyboard support: {marker.decode()}'
     for name in ('session-memory.js', 'notebook-store.js', 'notebook.js', 'collection-store.js', 'collection-dialog.js', 'notebook-categories.js', 'background-replies.js', 'music-waveform.js'):
         assert name in actual and name in html, f'Missing Notes/background/music dependency: {name}'
+    for name in ('collection-manager.js', 'collection-archive.js', 'notebook-transfer.js'):
+        assert name in actual and name in html, f'Missing collection transfer dependency: {name}'
+    notes_entry = assets['notebook.js'].decode('utf-8')
+    assert 'Import and export My notes' in notes_entry, 'Missing Notes transfer entry'
+    assert "IFActionIcons.render('import')}${window.IFActionIcons.render('export')" in notes_entry, 'Missing Notes transfer SVG pair'
+    assert 'IFCollectionManager.icon' not in notes_entry, 'Notes still uses Subtract entry'
+    assert any(b'exportCollection' in dex for dex in dex_files), 'Missing native collection save bridge'
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert reference in actual, f'Missing entry-point dependency: {reference}'
 print(f'APK runtime assets verified: {len(expected)} files')
