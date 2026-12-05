@@ -10,8 +10,8 @@ import sys
 
 audience = sys.argv[1] if len(sys.argv) > 1 else 'personal'
 assert audience in ('personal', 'general'), 'Choose personal or general'
-staged = root / f'.tmp/android/{audience}/web-assets-66'
-apk = root / f'.tmp/android/IF-0.9.4-{audience}-test.apk'
+staged = root / f'.tmp/android/{audience}/web-assets-67'
+apk = root / f'.tmp/android/IF-0.9.5-{audience}-test.apk'
 expected = {path.relative_to(staged).as_posix(): path for path in staged.rglob('*') if path.is_file()}
 assert expected, 'No runtime assets were staged'
 with zipfile.ZipFile(apk) as package:
@@ -97,7 +97,7 @@ with zipfile.ZipFile(apk) as package:
                    b'Lcom/yueyue/ifphone/KeyboardLayout;', b'Lcom/yueyue/ifphone/InlineComponents;',
                    b'Lcom/yueyue/ifphone/ReplyService;', b'Lcom/yueyue/ifphone/ReplyNotifications;'):
         assert any(marker in dex for dex in dex_files), f'Missing native import/keyboard support: {marker.decode()}'
-    for name in ('session-memory.js', 'notebook-store.js', 'notebook.js', 'background-replies.js', 'music-waveform.js'):
+    for name in ('session-memory.js', 'notebook-store.js', 'notebook.js', 'collection-store.js', 'collection-dialog.js', 'notebook-categories.js', 'background-replies.js', 'music-waveform.js'):
         assert name in actual and name in html, f'Missing Notes/background/music dependency: {name}'
     for reference in re.findall(r'(?:src|href)="([^"#:]+)"', html):
         assert reference in actual, f'Missing entry-point dependency: {reference}'

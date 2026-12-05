@@ -773,3 +773,8 @@ Photo keeps the existing book model, with adjacent-book swipe transitions and PH
 My Notes opens a two-column life / meal / chat / work category grid, with rename pens, + category and clothing-icon cover selection. Existing private notes appear in chat through a read-time default; companion notes remain separate. Category pages retain paper cards/search/editing, and chat retains its conversation filter. Category covers share the existing Files image store. Each user note can Start Tomato using its current title, with active timers protected; later note edits affect the next start only.
 
 20 focused Node checks passed. Isolated 390px CLI checks exercised category creation/rename/cover, note save/edit/reopen, save-failure draft retention and retry, category/conversation filters, book creation/swipe, photo/sticker references, linked-category navigation, Tomato title and reload persistence. No APK/version update or phone acceptance. Scope: [Photo/Notes plan](docs/2026-12-05-photo-notes-collections.md).
+
+
+## 0.9.5-test · Personal and General
+
+Both editions package the latest Photo books, My Notes categories/shaped covers/navigation, enlarged book titles and centered Contacts Delete. Personal: .tmp/android/IF-0.9.5-personal-test.apk (17,416,019 bytes); General: .tmp/android/IF-0.9.5-general-test.apk (10,680,447 bytes). Offline build succeeded; built-in v2 signing checks passed. At Yueyue’s request no additional package checks were run. No device acceptance is claimed. [Package scope](docs/2026-12-05-package-0.9.5.md).
