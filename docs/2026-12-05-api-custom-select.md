@@ -1,0 +1,7 @@
+将 API connections 和语音模型的系统下拉框换成页面内自定义菜单，并解释电话的听、回答、说三个环节。
+
+Scope: one api-select.js control enhances existing selects in API connections and shared voice-model fields. Keep native values, options, validation and events for existing save/model-loading logic; no account/catalogue/call changes. Add its script to index.html without including existing unrelated changes. Theme styles live in api-settings.css. No APK or dependencies. Verify selection, dynamic options, manual choice, keyboard dismissal and form values with one small browser fixture through existing Playwright CLI. Commit/push only this task's changes; retain unrelated dirty files.
+
+Also shorten shared voice-model labels/help to match the requested reduction in annotations; model identifiers and defaults remain unchanged.
+
+Result: nine isolated 390px Chromium checks passed for custom selection/events, form values, hidden native controls, dynamic options, Escape/outside dismissal, manual model entry and keyboard selection. Preview visually reviewed at .tmp/api-select-preview.png. Initial blank-origin fixture exposed unnecessary secure-context UUID use; menu IDs now use a local counter. JavaScript syntax and the 14 existing API/shared-account checks passed. No real API, phone or APK validation. The Android assets glob already includes the new JS file. No HOME production responsibility, architecture, navigation or active Memo changes.

@@ -2,7 +2,7 @@
 (() => {
   const defaults = {speech: 'eleven_multilingual_v2', transcription: 'scribe_v2'};
   function markup(esc, names, values = {}, inherit = false) {
-    return `<div class="voice-model-choices">${['speech', 'transcription'].map(kind => `<div data-voice-model="${kind}"><label class="contacts-field api-manager-field"><span>${kind === 'speech' ? 'Speech model · their speaking voice' : 'Transcription model · understands your speech'}</span><select data-voice-choice="${kind}" aria-label="${kind === 'speech' ? 'Speech' : 'Transcription'} model"></select></label><label class="contacts-field api-manager-field" data-voice-manual hidden><span>Custom model ID</span><input name="${names[kind]}" value="${esc(values[kind] || '')}" maxlength="150" autocomplete="off"></label></div>`).join('')}
+    return `<div class="voice-model-choices">${['speech', 'transcription'].map(kind => `<div data-voice-model="${kind}"><label class="contacts-field api-manager-field"><span>${kind === 'speech' ? 'Speech model' : 'Listening model'}</span><select data-voice-choice="${kind}" aria-label="${kind === 'speech' ? 'Speech' : 'Listening'} model"></select></label><label class="contacts-field api-manager-field" data-voice-manual hidden><span>Custom model ID</span><input name="${names[kind]}" value="${esc(values[kind] || '')}" maxlength="150" autocomplete="off"></label></div>`).join('')}
       <p class="contacts-footnote api-manager-hint" data-voice-help></p><button type="button" class="contacts-secondary api-manager-secondary" data-voice-fetch>Refresh voice models</button><p class="contacts-footnote api-manager-hint" data-voice-model-status role="status"></p>
       <span data-voice-inherit ${inherit ? '' : 'hidden'}></span></div>`;
   }
@@ -37,9 +37,9 @@
     }
     populate();
     root.querySelector('[data-voice-help]').textContent = provider === 'elevenlabs'
-      ? 'ElevenLabs: the speaking model and transcription model have different jobs. Automatic uses the existing IF defaults. Voice ID chooses the person’s voice.'
+      ? 'Listening and speech use this connection. Replies use Mind.'
       : provider === 'deepseek' ? 'Custom /tools/asr + /tools/tts service. No model IDs are sent. This is not an official DeepSeek speech API.'
-      : 'Speech makes their voice. Transcription understands your speech. Choose the matching audio models from your platform; chat models cannot replace them.';
+      : 'Choose audio models for listening and speech. Replies use Mind.';
     button.hidden = !provider || provider === 'deepseek';
     root.addEventListener('change', event => {
       const select = event.target.closest('[data-voice-choice]');
@@ -58,7 +58,7 @@
       if (button.hidden || button.disabled) return;
       const current = configuration();
       if (!current.key?.trim() || !current.baseUrl?.trim()) {
-        status.textContent = 'Enter the platform URL and key to load its models. You can also enter an ID manually.';
+        status.textContent = 'Enter URL and key to load models, or enter a model ID manually.';
         return;
       }
       button.disabled = true;

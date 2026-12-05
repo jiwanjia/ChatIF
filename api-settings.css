@@ -63,6 +63,17 @@
 .contacts-preset-help { opacity:.65; }
 .voice-model-choices [hidden], .api-manager-field[hidden], [data-voice-format-help][hidden] { display:none !important; }
 .voice-model-choices { min-width:0; }
+.api-select { display:block; min-width:0; }
+.api-select-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:43px; padding:11px 12px; border:1px solid rgb(var(--if-border-rgb,184 200 180) / .55); border-radius:12px; background:#ffffff90; color:inherit; font:inherit; font-size:12px; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.api-select-trigger::after { content:'⌄'; flex-shrink:0; opacity:.6; }
+.api-select-trigger[aria-expanded=true]::after { transform:rotate(180deg); }
+.api-select-menu { display:block; max-height:220px; overflow:auto; overscroll-behavior:contain; margin-top:6px; padding:5px; border:1px solid rgb(var(--if-border-rgb,184 200 180) / .55); border-radius:13px; background:rgb(var(--if-panel-rgb,246 246 239)); }
+.api-select [hidden] { display:none!important; }
+.api-select-menu button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; border:0; border-radius:9px; padding:11px 9px; background:none; color:inherit; font:inherit; font-size:12px; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.api-select-menu button[aria-selected=true] { background:rgb(var(--if-soft-rgb,212 223 206) / .6); }
+.api-select-menu button[aria-selected=true]::after { content:'✓'; flex-shrink:0; }
+.api-select :is(button):focus-visible { outline:2px solid rgb(var(--if-accent-rgb,113 139 114)); outline-offset:-2px; }
+.api-select button:disabled { opacity:.45; cursor:default; }
 .contacts-preset-ready { padding:14px; border-radius:12px; background:rgb(var(--if-soft-rgb,212 223 206) / .45); }
 .contacts-preset-ready[hidden], [data-manual-connection][hidden] { display:none; }
 @media(max-width:350px) { .api-manager-section { padding:20px 13px; }.panel-content .api-manager-title h2 { font-size:28px; }.api-platform-shortcuts { gap:8px; } }
