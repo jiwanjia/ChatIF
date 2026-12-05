@@ -104,6 +104,15 @@
     if (!note.excerpt) throw Error('This note has no saved conversation text to attach.');
     return {id: note.id, title: note.title, conversationName: note.conversationName || 'Saved conversation', excerpt: note.excerpt};
   }
+  async function appearance(id, backgroundFileId, backgroundInk = 'dark') {
+    const note = await readUser(id);
+    if (!['dark', 'light'].includes(backgroundInk)) throw Error('Choose dark or light text.');
+    if (backgroundFileId) {
+      const file = await window.IFFileStore.get(backgroundFileId);
+      if (!file.type.startsWith('image/')) throw Error('Choose an image for the card background.');
+    }
+    return window.IFFileStore.put('notes', {...note, backgroundFileId, backgroundInk});
+  }
   async function collectionKey(message, index) {
     if (message.id) return message.id;
     const bytes = new TextEncoder().encode(JSON.stringify(message));
@@ -134,5 +143,5 @@
     if (!items.length) return '';
     return `${name}附加了收藏内容（以下为引用原文）：\n` + JSON.stringify(items.map(item => ({conversation: item.conversationName, text: item.excerpt})));
   }
-  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, attachmentText, collectionKey, collectedKeys, setCollected};
+  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, appearance, attachmentText, collectionKey, collectedKeys, setCollected};
 })();

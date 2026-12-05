@@ -3,6 +3,8 @@
   let root, profileId = '', author = 'companion', conversationId = '', query = '', selected, editing = false;
   let generation = 0;
   let categoryId = '', categoryPickerOpen = false;
+  let selectedDay = '', week = '';
+  const timeline = () => window.IFNotebookTimeline;
   let releaseCovers = () => {};
   const categories = () => window.IFNotebookCategories;
   let pickerOpen = false;
@@ -37,8 +39,10 @@
       if (separator >= 0 && Number.isFinite(Date.parse(at))) heading = heading.slice(0,separator) + ' · ' + new Date(at).toLocaleString();
       body = note.excerpt.slice(boundary+1);
     }
-    if (compact) return `<button type="button" class="contacts-paper notes-card" data-note-id="${esc(note.id)}"><strong>${esc(note.title || name)}</strong><time>${esc(new Date(note.at).toLocaleString())}</time><span>${esc(body || '')}</span></button>`;
-    return `<article class="contacts-paper notes-entry"><div class="notes-entry-heading"><button type="button" class="notes-open" data-note-id="${esc(note.id)}">${esc(heading)}</button></div>${!human || note.excerpt ? `<p class="notes-text">${esc(body || '')}</p>` : ''}
+    const background = human ? timeline().background(note) : '';
+    const appearance = background ? `has-background notes-ink-${note.backgroundInk === 'light' ? 'light' : 'dark'}` : '';
+    if (compact) return `<button type="button" class="contacts-paper notes-card ${appearance}" data-note-id="${esc(note.id)}">${background}<strong>${esc(note.title || name)}</strong><time>${esc(new Date(note.at).toLocaleString())}</time><span>${esc(body || '')}</span></button>`;
+    return `<article class="contacts-paper notes-entry ${appearance}">${background}<div class="notes-entry-heading"><button type="button" class="notes-open" data-note-id="${esc(note.id)}">${esc(heading)}</button>${human ? '<button type="button" class="notes-background-button" data-note-background-edit aria-label="Change note background"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></button>' : ''}</div>${!human || note.excerpt ? `<p class="notes-text">${esc(body || '')}</p>` : ''}
       ${human ? `<div class="notes-entry-actions"><button type="button" class="contacts-text-button" data-note-edit>Edit note</button><button type="button" class="contacts-text-button" data-note-tomato>Start Tomato</button></div><form data-inline-note="${esc(note.id)}"><textarea name="annotation" aria-label="My private note" maxlength="8000" rows="3">${esc(note.text || '')}</textarea><button type="submit" class="contacts-text-button">Save note</button></form>` : ''}
       ${!compact && note.source?.messageId ? '<button type="button" class="contacts-text-button" data-note-source>View original conversation ↗</button>' : ''}
       ${!compact && note.revisions?.length ? `<details><summary>${note.revisions.length} earlier versions</summary>${note.revisions.map(version => `<p class="notes-text">${esc(version.at)} · ${esc(version.text)}</p>`).join('')}</details>` : ''}</article>`;
@@ -73,9 +77,12 @@
       const allHuman = human && categoryId === 'chat' ? await notebook().userNotes({categoryId: 'chat'}) : [];
       if (conversationId && !allHuman.some(item => (item.source?.conversationId || item.profileId) === conversationId)) conversationId = '';
       let notes, more;
+      let calendarNotes = [];
       if (human) {
         const matches = categoryId ? await notebook().userNotes({conversationId: categoryId === 'chat' ? conversationId : '', query, categoryId}) : [];
-        notes = matches.slice(0, shown); more = matches.length > shown;
+        calendarNotes = matches;
+        const filtered = timeline().matches(matches, selectedDay);
+        notes = filtered.slice(0, shown); more = filtered.length > shown;
       } else {
         const page = await notebook().list(profileId, {author: 'companion', query, limit: 20});
         notes = page.notes;
@@ -94,10 +101,11 @@
       const categoryActions = `<div class="notes-header-actions"><button type="button" data-notes-new aria-label="Add note">${window.IFMessagesView.icon('plus')}</button></div>`;
       const headerActions = selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? categoryId ? categoryActions : privateActions : '';
       root.innerHTML = `<section class="notes-shell contacts-shell"><header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${headerActions}</header>
-        <div class="contacts-scroll">${selected || editing ? '' : picker}${categoryHome ? categories().cards() : editing ? editor(note) : note ? entry(note) : `<label class="notes-search">${window.IFMessagesView.icon('search')}<input name="noteQuery" type="search" maxlength="200" value="${esc(query)}" aria-label="Search notes"></label><div class="notes-list">${notes.map(item => entry(item,true)).join('') || '<p class="contacts-footnote">Nothing here yet.</p>'}</div>${more ? '<button type="button" class="contacts-text-button" data-notes-more>More notes</button>' : ''}`}</div><p class="notes-status contacts-status" role="status"></p>
+        <div class="contacts-scroll">${selected || editing ? '' : picker}${categoryHome ? categories().cards() : editing ? editor(note) : note ? entry(note) : `<label class="notes-search">${window.IFMessagesView.icon('search')}<input name="noteQuery" type="search" maxlength="200" value="${esc(query)}" aria-label="Search notes"></label>${human ? timeline().calendar(week, selectedDay, calendarNotes) + timeline().markup(notes, item => entry(item,true)) : `<div class="notes-list">${notes.map(item => entry(item,true)).join('') || '<p class="contacts-footnote">Nothing here yet.</p>'}</div>`}${more ? '<button type="button" class="contacts-text-button" data-notes-more>More notes</button>' : ''}`}</div><p class="notes-status contacts-status" role="status"></p>
         <nav class="notes-bottom" aria-label="Notebooks"><button type="button" data-note-author="companion" aria-pressed="${!human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">✧</span>Companion</button><button type="button" data-note-author="user" aria-pressed="${human}" ${editing ? 'disabled' : ''}><span aria-hidden="true">${window.IFMessagesView.icon('heart')}</span>My notes</button></nav></section>`;
       status(recoveryWarning);
-      const release = await categories().covers(root);
+      const releases = await Promise.all([categories().covers(root), timeline().backgrounds(root)]);
+      const release = () => releases.forEach(dispose => dispose());
       if (current !== generation) release(); else releaseCovers = release;
       root.querySelector('[name=noteProfile]')?.addEventListener('change', event => { profileId = event.target.value; selected = undefined; shown = 20; render(); });
       root.querySelector('[name=noteQuery]')?.addEventListener('change', event => { query = event.target.value; shown = 20; render(); });
@@ -136,11 +144,22 @@
   async function click(event) {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
-    if (button.hasAttribute('data-add-category')) categories().edit(root, '', render);
+    if (button.hasAttribute('data-note-background-edit')) {
+      try {
+        const note = await readSelected();
+        const annotation = root.querySelector('[data-inline-note] textarea');
+        if (annotation && annotation.value !== note.text) throw Error('Save your note before changing its background.');
+        await timeline().appearance(root, note, render);
+      } catch (error) { status(error.message); }
+    }
+    else if (button.hasAttribute('data-note-day')) { selectedDay = button.dataset.noteDay; shown = 20; render(); }
+    else if (button.hasAttribute('data-notes-all')) { selectedDay = ''; shown = 20; render(); }
+    else if (button.hasAttribute('data-notes-week')) { week = timeline().moveWeek(week, Number(button.dataset.notesWeek)); render(); }
+    else if (button.hasAttribute('data-add-category')) categories().edit(root, '', render);
     else if (button.hasAttribute('data-edit-category')) categories().edit(root, button.dataset.editCategory, render);
     else if (button.hasAttribute('data-category-appearance')) categories().appearance(root, render);
     else if (button.hasAttribute('data-category-picker')) { categoryPickerOpen = !categoryPickerOpen; root.querySelector('.notes-category-options').hidden = !categoryPickerOpen; button.setAttribute('aria-expanded', String(categoryPickerOpen)); }
-    else if (button.hasAttribute('data-category')) { categoryId = button.dataset.category; conversationId = ''; categoryPickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
+    else if (button.hasAttribute('data-category')) { categoryId = button.dataset.category; selectedDay = ''; conversationId = ''; categoryPickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
     else if (button.hasAttribute('data-note-tomato')) {
       try {
         const form = root.querySelector('[data-inline-note]');
@@ -154,7 +173,7 @@
     else if (button.dataset.noteProfile) { profileId = button.dataset.noteProfile; pickerOpen = false; selected = undefined; shown = 20; render(); }
     else if (button.hasAttribute('data-note-conversation')) { conversationId = button.dataset.noteConversation; pickerOpen = false; selected = undefined; shown = 20; render(); }
     else if (button.dataset.noteId) { selected = button.dataset.noteId; editing = false; render(); }
-    else if (button.dataset.noteAuthor) { author = button.dataset.noteAuthor; categoryId = ''; conversationId = ''; pickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
+    else if (button.dataset.noteAuthor) { author = button.dataset.noteAuthor; selectedDay = ''; categoryId = ''; conversationId = ''; pickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
     else if (button.hasAttribute('data-notes-new')) { selected = undefined; editing = true; render(); }
     else if (button.hasAttribute('data-notes-back')) { if (!selected && !editing && author === 'user') categoryId = ''; selected = undefined; editing = false; render(); }
     else if (button.hasAttribute('data-note-edit')) { editing = true; render(); }
@@ -169,7 +188,7 @@
     }
   }
   function unmount() { generation++; releaseCovers(); root?.removeEventListener('click', click); root = undefined; }
-  function mount(container, openSource) { unmount(); root = container; onSource = openSource; categoryId = ''; conversationId = ''; pickerOpen = false; selected = undefined; editing = false; root.addEventListener('click', click); recovery = window.IFSessionMemory.recoverNotes().catch(error => error.message); render(); }
-  function openCategory(id) { window.IFCollections.category(id); author = 'user'; categoryId = id; selected = undefined; editing = false; conversationId = ''; query = ''; shown = 20; render(); }
+  function mount(container, openSource) { unmount(); root = container; onSource = openSource; selectedDay = ''; week = timeline().weekStart(); categoryId = ''; conversationId = ''; pickerOpen = false; selected = undefined; editing = false; root.addEventListener('click', click); recovery = window.IFSessionMemory.recoverNotes().catch(error => error.message); render(); }
+  function openCategory(id) { window.IFCollections.category(id); author = 'user'; selectedDay = ''; week = timeline().weekStart(); categoryId = id; selected = undefined; editing = false; conversationId = ''; query = ''; shown = 20; render(); }
   window.IFNotebook = {mount, unmount, openCategory};
 })();

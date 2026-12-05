@@ -17,7 +17,7 @@ function fixture() {
     }};
   const localStorage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('Full'); values.set(key, value); }};
   const context = vm.createContext({window, localStorage, crypto: webcrypto, setInterval() {}, document: {addEventListener() {}, hidden: false}});
-  for (const name of ['collection-store', 'notebook-store', 'pomodoro']) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
+  for (const name of ['collection-store', 'notebook-store', 'notebook-timeline', 'pomodoro']) vm.runInContext(fs.readFileSync(name + '.js', 'utf8'), context);
   return {window, notes, values, fail: value => { fail = value; }};
 }
 
@@ -59,6 +59,33 @@ test('note save failure preserves the previous record and revisions', async () =
   await assert.rejects(f.window.IFNotebookStore.editUser(note.id, 'Draft', 'Typed draft', 'meal'), /Not saved/);
   assert.equal(f.notes.get(note.id).title, 'Original');
   assert.equal(f.notes.get(note.id).revisions.length, 0);
+});
+
+test('note backgrounds retain original content and survive edits; failed appearance saves keep the original', async () => {
+  const f = fixture(), notes = f.window.IFNotebookStore;
+  const original = await notes.add('', {author: 'user', title: 'Original', text: 'Full text', categoryId: 'life'});
+  const saved = await notes.appearance(original.id, 'one', 'light');
+  assert.equal(saved.text, original.text);
+  assert.equal(saved.at, original.at);
+  assert.equal(saved.revisions.length, 0);
+  const edited = await notes.editUser(original.id, 'Edited', 'Still here');
+  assert.equal(edited.backgroundFileId, 'one');
+  assert.equal(edited.backgroundInk, 'light');
+  f.fail(true);
+  await assert.rejects(notes.appearance(original.id, 'two'), /Not saved/);
+  assert.equal(f.notes.get(original.id).backgroundFileId, 'one');
+  assert.equal(f.notes.get(original.id).text, 'Still here');
+});
+
+test('local week navigation crosses month/year boundaries and All retains older notes', () => {
+  const timeline = fixture().window.IFNotebookTimeline;
+  assert.equal(timeline.weekStart(new Date(2026, 11, 6, 1)), '2026-11-30');
+  assert.equal(timeline.moveWeek('2026-12-28', 1), '2027-01-04');
+  assert.equal(timeline.moveWeek('2027-01-04', -1), '2026-12-28');
+  const notes = [{at: new Date(2026, 11, 5, 23).toISOString()}, {at: new Date(2026, 9, 1).toISOString()}];
+  assert.equal(timeline.matches(notes, '2026-12-05').length, 1);
+  assert.equal(timeline.matches(notes, '').length, 2);
+  assert.equal(timeline.dayKey('invalid'), '');
 });
 
 test('Start Tomato uses the note title, rejects active timers and never changes the note', () => {
