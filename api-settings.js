@@ -52,7 +52,7 @@
       if (row) { editor.hidden = false; row.setAttribute('aria-expanded','true'); }
       editor.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
         <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
-        <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API key', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p><button type="button" class="api-manager-secondary" data-api-fetch>Fetch models <span>↓</span></button><p class="api-model-status" role="status"></p></section>
+        <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API key', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p>${window.IFModelLoadFeedback.markup('data-api-fetch')}<p class="api-model-status" role="status"></p></section>
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
         <section class="api-manager-section"><h3><span>04</span> Speech &amp; transcription</h3>
           <label class="contacts-switch"><span>Chat enabled</span><input type="checkbox" name="chatEnabled" ${draft.chatEnabled !== false ? 'checked' : ''}></label>
@@ -77,6 +77,7 @@
     page.querySelector('[name=connectionProvider]').closest('label').hidden = voiceOnly;
     page.querySelector('.api-platform-shortcuts').hidden = voiceOnly;
     page.querySelector('[data-api-fetch]').hidden = voiceOnly;
+    page.querySelector('[data-api-fetch]').after(page.querySelector('[data-voice-fetch]'), page.querySelector('[data-voice-model-status]'));
     page.querySelector('.api-model-status').hidden = voiceOnly;
     page.querySelector('[name=modelSearch]').closest('section').hidden = voiceOnly;
     page.querySelector('[name=connectionVoiceProvider]').closest('section').hidden = !voiceOnly && !shared;
@@ -124,16 +125,23 @@
     const controller = new AbortController(); request = controller;
     const node = page.querySelector('.api-model-status');
     const button = page.querySelector('[data-api-fetch]');
-    button.disabled = true; node.textContent = 'Fetching available models…';
+    window.IFModelLoadFeedback.set(button, 'loading'); node.textContent = 'Loading models…';
     try {
       const result = await presets().models({...current}, current.key, controller.signal);
       if (controller.signal.aborted || current !== draft || !node.isConnected) return;
+      if (!result.length) throw Error('No models returned. Enter a model ID manually.');
       models = result;
       if (!models.includes(draft.model)) draft.model = '';
       populateModels();
-      node.textContent = result.length ? `${result.length} models found. Search and choose below.` : 'No chat models returned. You can use the manual fallback.';
+      window.IFModelLoadFeedback.set(button, 'success');
+      node.textContent = `${result.length} models loaded.`;
       page.querySelector('[name=modelSearch]').focus({preventScroll: true});
-    } catch (error) { if (!controller.signal.aborted && node.isConnected) node.textContent = error.message; }
+    } catch (error) {
+      if (!controller.signal.aborted && node.isConnected) {
+        window.IFModelLoadFeedback.set(button, 'error');
+        node.textContent = error.message;
+      }
+    }
     finally { if (node.isConnected && request === controller) button.disabled = false; }
   }
   function input(event) {
@@ -142,9 +150,11 @@
     capture();
     if (['connectionProvider', 'connectionUrl', 'connectionKey'].includes(event.target.name)) {
       voiceBinding?.();
+      window.IFModelLoadFeedback.set(page.querySelector('[data-voice-fetch]'), 'idle');
+      page.querySelector('[data-voice-model-status]').textContent = '';
       cancelRequest(); models = []; draft.model = '';
       page.querySelector('[name=manualModel]').value = '';
-      page.querySelector('[data-api-fetch]').disabled = false;
+      window.IFModelLoadFeedback.set(page.querySelector('[data-api-fetch]'), 'idle');
       page.querySelector('.api-model-status').textContent = 'Connection changed. Fetch models for these values.';
       populateModels();
     }

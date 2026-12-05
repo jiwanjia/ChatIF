@@ -51,6 +51,16 @@
 .api-platform-shortcuts span { opacity:.5; }
 .api-settings-page .api-manager-secondary { display:flex; width:100%; justify-content:center; gap:15px; align-items:center; min-height:43px; padding:12px; margin:21px 0 13px; border:1px solid rgb(var(--if-accent-rgb,113 139 114) / .5); background:#fff9; border-radius:13px; font-size:12px; cursor:pointer; }
 .api-model-status { margin:0; overflow-wrap:anywhere; }
+.api-settings-page .model-refresh,.voice-model-choices .model-refresh { position:relative; display:flex; justify-content:center; width:100%; min-height:43px; box-sizing:border-box; padding:12px 42px; border:1px solid rgb(var(--if-accent-rgb,113 139 114) / .5); border-radius:13px; background:#fff9; color:inherit; font:inherit; font-size:12px; line-height:1.5; cursor:pointer; transition:transform .12s,background .12s; -webkit-tap-highlight-color:transparent; }
+.model-refresh:active { transform:scale(.97); background:rgb(var(--if-soft-rgb,212 223 206) / .65)!important; }
+.model-refresh .model-refresh-result { position:absolute; right:15px; top:50%; margin-top:-11px; width:22px; height:22px; font:700 19px/22px system-ui,sans-serif; }
+.model-refresh[data-load-state=loading] { opacity:1!important; cursor:wait; }
+.model-refresh[data-load-state=loading] .model-refresh-result { animation:model-refresh-spin .8s linear infinite; }
+.model-refresh[data-load-state=success] .model-refresh-result { color:#278348; }
+.model-refresh[data-load-state=error] .model-refresh-result { color:#ac4944; }
+.api-model-status:empty,[data-voice-model-status]:empty { display:none; }
+@keyframes model-refresh-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .model-refresh,.model-refresh-result { transition:none!important; animation:none!important; } }
 .api-selected-model { font-size:10px; line-height:1.8; margin:14px 0 0; overflow-wrap:anywhere; }
 .api-model-manual { margin-top:23px; padding-top:17px; border-top:1px solid rgb(var(--if-border-rgb,184 200 180) / .35); }
 .api-model-manual summary { font-size:10px; opacity:.65; cursor:pointer; }

@@ -3,7 +3,7 @@
   const defaults = {speech: 'eleven_multilingual_v2', transcription: 'scribe_v2'};
   function markup(esc, names, values = {}, inherit = false) {
     return `<div class="voice-model-choices">${['speech', 'transcription'].map(kind => `<div data-voice-model="${kind}"><label class="contacts-field api-manager-field"><span>${kind === 'speech' ? 'Speech model' : 'Listening model'}</span><select data-voice-choice="${kind}" aria-label="${kind === 'speech' ? 'Speech' : 'Listening'} model"></select></label><label class="contacts-field api-manager-field" data-voice-manual hidden><span>Custom model ID</span><input name="${names[kind]}" value="${esc(values[kind] || '')}" maxlength="150" autocomplete="off"></label></div>`).join('')}
-      <p class="contacts-footnote api-manager-hint" data-voice-help></p><button type="button" class="contacts-secondary api-manager-secondary" data-voice-fetch>Refresh voice models</button><p class="contacts-footnote api-manager-hint" data-voice-model-status role="status"></p>
+      <p class="contacts-footnote api-manager-hint" data-voice-help></p>${window.IFModelLoadFeedback.markup('data-voice-fetch')}<p class="contacts-footnote api-manager-hint" data-voice-model-status role="status"></p>
       <span data-voice-inherit ${inherit ? '' : 'hidden'}></span></div>`;
   }
   function bind(container, configuration) {
@@ -12,11 +12,12 @@
     const controller = new AbortController();
     let config;
     try { config = configuration(); }
-    catch (error) { root.querySelector('[data-voice-model-status]').textContent = error.message; return () => controller.abort(); }
+    catch (error) { container.querySelector('[data-voice-model-status]').textContent = error.message; return () => controller.abort(); }
     const provider = config.voiceProvider;
     const inherited = !root.querySelector('[data-voice-inherit]').hidden;
-    const button = root.querySelector('[data-voice-fetch]');
-    const status = root.querySelector('[data-voice-model-status]');
+    const button = container.querySelector('[data-voice-fetch]');
+    const status = container.querySelector('[data-voice-model-status]');
+    window.IFModelLoadFeedback.set(button, 'idle');
     const fields = [...root.querySelectorAll('[data-voice-model]')];
     function populate(catalog = {}) {
       for (const field of fields) {
@@ -54,15 +55,16 @@
         input.dispatchEvent(new Event('input', {bubbles: true}));
       }
     }, {signal: controller.signal});
-    async function load() {
+    async function load(manual = false) {
       if (button.hidden || button.disabled) return;
       const current = configuration();
       if (!current.key?.trim() || !current.baseUrl?.trim()) {
-        status.textContent = 'Enter URL and key to load models, or enter a model ID manually.';
+        if (manual) window.IFModelLoadFeedback.set(button, 'error');
+        status.textContent = manual ? 'Enter the URL and API key first.' : '';
         return;
       }
-      button.disabled = true;
-      status.textContent = 'Loading voice models… No audio or text is sent.';
+      window.IFModelLoadFeedback.set(button, 'loading');
+      status.textContent = 'Loading models…';
       const request = new AbortController();
       const cancel = () => request.abort();
       controller.signal.addEventListener('abort', cancel, {once: true});
@@ -83,18 +85,22 @@
           catalog = {speech: ids, transcription: ids};
         }
         if (controller.signal.aborted || request.signal.aborted || !root.isConnected) return;
+        if (!catalog.speech.length) throw Error('No speech models returned. Enter a model ID manually.');
         populate(catalog);
-        status.textContent = provider === 'elevenlabs' ? 'Speaking models loaded. Transcription uses Scribe v2 or a custom ID.'
-          : 'Platform models loaded. The directory does not confirm audio support; check your platform’s speech and transcription model names.';
+        window.IFModelLoadFeedback.set(button, 'success');
+        status.textContent = `${catalog.speech.length} models loaded.`;
       } catch (error) {
-        if (!controller.signal.aborted && root.isConnected) status.textContent = `${error instanceof TypeError ? 'Could not load models. Check the URL, network and platform CORS support.' : error.message} Your entries are kept; manual IDs remain available.`;
+        if (!controller.signal.aborted && root.isConnected) {
+          window.IFModelLoadFeedback.set(button, 'error');
+          status.textContent = error instanceof TypeError ? 'Could not load models. Check URL, network and CORS.' : error.message;
+        }
       } finally {
         clearTimeout(timeout);
         controller.signal.removeEventListener('abort', cancel);
         if (!controller.signal.aborted) button.disabled = false;
       }
     }
-    button.addEventListener('click', load, {signal: controller.signal});
+    button.addEventListener('click', () => load(true), {signal: controller.signal});
     load();
     return () => controller.abort();
   }
