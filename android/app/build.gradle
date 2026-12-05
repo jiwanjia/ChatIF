@@ -42,7 +42,7 @@ android {
         from('../..') {
             include 'index.html', '*.css', '*.js'
             include 'examples/wuxiang-interface.html'
-            include 'examples/wuxiang-presets.json'
+            if (audience == 'general') include 'examples/wuxiang-presets.json'
             include 'assets/mint-room-soft-v6.png', 'assets/sky-*.jpg', 'assets/door.svg'
             include 'assets/icons/*.png', 'assets/icons/*.svg', 'assets/profile/*.svg', 'assets/profile/public-cover.jpg'
             include 'assets/album/*.glb', 'assets/album/*.png'
@@ -56,6 +56,14 @@ android {
             }
         }
         from('../THIRD_PARTY_NOTICES.md') { into('licenses') }
+        if (audience == 'personal') {
+            from('../../.local/wuxiang-presets.json') { into('examples') }
+            doFirst {
+                if (!file('../../.local/wuxiang-presets.json').isFile()) {
+                    throw new GradleException('Personal preset source is missing: .local/wuxiang-presets.json')
+                }
+            }
+        }
         into("../../.tmp/android/${audience}/web-assets-65")
         doLast {
             def config = file("../../.tmp/android/${audience}/web-assets-65/edition-config.js")

@@ -25,6 +25,8 @@ with zipfile.ZipFile(apk) as package:
             assert source.read_text(encoding='utf-8') == expected_config, 'Wrong audience configuration'
         elif name == 'licenses/THIRD_PARTY_NOTICES.md':
             assert source.read_bytes() == (root / 'android/THIRD_PARTY_NOTICES.md').read_bytes(), 'Outdated third-party notices'
+        elif name == 'examples/wuxiang-presets.json' and audience == 'personal':
+            assert source.read_bytes() == (root / '.local/wuxiang-presets.json').read_bytes(), 'Wrong Personal preset source'
         else:
             assert source.read_bytes() == (root / name).read_bytes(), f'Staged asset differs from current source: {name}'
         assert name == 'licenses/THIRD_PARTY_NOTICES.md' or not name.endswith(('.md', '.py', '.ps1')), f'Non-runtime source packaged: {name}'
@@ -40,9 +42,18 @@ with zipfile.ZipFile(apk) as package:
         assert private <= actual, 'Personal edition lost original visual assets'
     else:
         assert not private & actual, 'Personal visual assets leaked into general edition'
+        personal_presets = root / '.local/wuxiang-presets.json'
+        if personal_presets.is_file():
+            private_preset_data = personal_presets.read_bytes()
+            assert all(private_preset_data != package.read('assets/' + name) for name in actual), 'Personal presets leaked into general edition'
         forbidden_hashes = {hashlib.sha256((root / name).read_bytes()).digest() for name in private}
         assert not any(hashlib.sha256(package.read('assets/' + name)).digest() in forbidden_hashes for name in actual), 'Renamed private visual leaked'
     html = package.read('assets/index.html').decode('utf-8')
+    assert 'examples/wuxiang-presets.json' in actual, 'Missing starter presets'
+    if audience == 'general':
+        starter = json.loads(package.read('assets/examples/wuxiang-presets.json'))
+        assert len(starter['books']) == 6, 'General needs six blank starter templates'
+        assert all(not entry['content'].strip() for book in starter['books'] for entry in book['entries']), 'General starter templates contain prompt text'
     assert 'netease-builtin.js' not in html, 'Runtime still loads a built-in credential file'
     assets = {name: package.read('assets/' + name) for name in actual}
     for name in ('music-store.js', 'music-network.js', 'music-netease.js', 'music-netease-local.js', 'music-external.js',
