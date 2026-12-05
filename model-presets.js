@@ -31,8 +31,8 @@
     if (!['', 'compatible', 'elevenlabs', 'deepseek'].includes(voiceProvider)) throw Error('Choose a supported voice format.');
     if (!chatEnabled && !voiceProvider) throw Error('Enable chat or voice for this connection.');
     const linked = window.IFContactsStore?.list() || [];
-    if ((!chatEnabled && linked.some(profile => profile.chatConnectionId === connection.id))
-        || (!voiceProvider && linked.some(profile => profile.voiceConnectionId === connection.id))) {
+    if (previous && ((!chatEnabled && linked.some(profile => profile.chatConnectionId === previous.id))
+        || (!voiceProvider && linked.some(profile => profile.voiceConnectionId === previous.id)))) {
       throw Error('A companion uses this capability. Unlink it in Contacts before disabling it.');
     }
     const voiceModel = String(connection.voiceModel || '').trim();

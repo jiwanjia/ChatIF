@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const {webcrypto} = require('node:crypto');
-function fixture(fetch = async () => { throw Error('Unexpected network request'); }) {
+function fixture(fetch = async () => { throw Error('Unexpected network request'); }, contacts = []) {
   const values = new Map();
+  values.set('if-contacts-v1', JSON.stringify({version: 1, contacts, threads: {}, drafts: {}}));
   let failMetadata = false, failCredentials = false;
   const localStorage = {getItem: key => values.get(key) ?? null, setItem(key, value) {
     if (failMetadata && key === 'if.model-presets.v1') throw Error('fixture metadata quota');
@@ -17,6 +18,22 @@ function fixture(fetch = async () => { throw Error('Unexpected network request')
   return {w: window, values, failMetadata: () => { failMetadata = true; }, failCredentials: () => { failCredentials = true; }};
 }
 const connection = {name: 'My platform', provider: 'compatible', baseUrl: 'https://example.test/v1/', model: 'chat-model'};
+
+test('new Mind and Voice connections save with legacy contacts missing connection IDs', () => {
+  const {w} = fixture(undefined, [{id: 'legacy-companion', name: 'Legacy companion'}]);
+  const mind = w.IFModelPresets.saveConnection(connection, 'fixture-mind');
+  const voice = w.IFModelPresets.saveConnection({...connection, name: 'Voice platform',
+    model: '', chatEnabled: false, voiceProvider: 'compatible'}, 'fixture-voice');
+  assert.notEqual(mind.id, voice.id);
+  assert.equal(w.IFModelPresets.get(mind.id).key, 'fixture-mind');
+  assert.equal(w.IFModelPresets.get(voice.id).key, 'fixture-voice');
+  assert.equal(w.IFContactsStore.get('legacy-companion').name, 'Legacy companion');
+  w.IFContactsStore.save({name: 'Linked companion', chatConnectionId: mind.id, voiceConnectionId: voice.id});
+  assert.throws(() => w.IFModelPresets.saveConnection({...mind, chatEnabled: false,
+    voiceProvider: 'compatible'}, 'fixture-mind'), /Unlink/);
+  assert.throws(() => w.IFModelPresets.saveConnection({...voice, chatEnabled: true,
+    model: 'chat-model', voiceProvider: ''}, 'fixture-voice'), /Unlink/);
+});
 
 test('named API accounts retain distinct keys; editing and profile auto-save never replace another named account', () => {
   const {w, values} = fixture();
