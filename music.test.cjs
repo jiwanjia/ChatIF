@@ -23,6 +23,9 @@ function fixture(names = ['credential-store','music-store','music-lyrics','music
     TextEncoder, TextDecoder, Uint8Array, atob, btoa, setTimeout, clearTimeout, setInterval, clearInterval, CustomEvent, Audio:FakeAudio,
     localStorage:{getItem:key=>values.get(key) || null, setItem(key,value) { if (fail && key === 'if.music.v1') throw Error('quota'); values.set(key,value); }, removeItem:key=>values.delete(key)}});
   for (const name of names) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('music-connection-view.js','utf8'),context);
+  // These tests exercise the controller with fake forms; browser checks own modal navigation.
+  window.IFMusicConnectionView.bind = () => {};
   return {w:window, values, audios, context, fail:()=>{fail=true;}};
 }
 const song = {provider:'audius', id:'abc123', title:'Fixture song', artist:'Fixture artist', duration:100, cover:'https://art.test/cover.png'};
@@ -546,7 +549,7 @@ test('new users can check and authorize the official connection through buttons'
   assert.deepEqual(calls,['netease','authorize','fixture-login']);
   assert.equal(ui.form.elements.appId.value,'');
   assert.equal(values.get('if.credentials.v1.music.netease'),undefined);
-  assert.equal(values.get('if.music.v1'),undefined);
+  assert.equal(w.IFMusicStore.neteaseMode(),'openapi');
 });
 
 test('direct sign-in starts an automatic check and keeps the sign-in retry available', async () => {
@@ -563,7 +566,8 @@ test('direct sign-in starts an automatic check and keeps the sign-in retry avail
   };
   const ui = connectionButtons(w,context);
   assert.equal(ui.directLogin.hidden,false);
-  assert.equal(ui.directLogout.hidden,true);
+  assert.equal(ui.directLogout.hidden,false);
+  assert.equal(ui.directLogout.disabled,true);
   await ui.click('data-music-direct-login');
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.ok(calls.includes('begin'));
@@ -571,12 +575,13 @@ test('direct sign-in starts an automatic check and keeps the sign-in retry avail
   assert.equal(ui.status.textContent,'Signed in.');
   assert.equal(ui.login.innerHTML,'');
   assert.equal(ui.directLogin.hidden,false);
-  assert.equal(ui.directLogin.textContent,'Sign in again');
+  assert.equal(ui.directLogin.textContent,'Sign in');
   assert.equal(ui.directLogout.hidden,false);
   await ui.click('data-music-direct-logout');
   assert.equal(calls[calls.length-1],'logout');
   assert.equal(ui.directLogin.hidden,false);
-  assert.equal(ui.directLogout.hidden,true);
+  assert.equal(ui.directLogout.hidden,false);
+  assert.equal(ui.directLogout.disabled,true);
   w.IFMusicConnections.unmount();
   assert.equal(values.get('if.credentials.v1.music.netease'),undefined);
 });
@@ -595,21 +600,21 @@ test('NetEase button failures preserve saved credentials and report the actual e
   assert.deepEqual(Array.from(values.entries()),before);
 });
 
-test('music forms always show NetEase credential fields and direct sign-in', () => {
+test('music dialog keeps Direct actions and separate developer fields', () => {
   const {w,context}=fixture();
   w.IFMessagesView={escapeText:value=>String(value)};
   vm.runInContext(fs.readFileSync('music-connections.js','utf8'),context);
   const markup=w.IFMusicConnections.markup();
-  assert.match(markup,/<summary>I have my own developer App ID<\/summary>/);
+  assert.match(markup,/data-music-developer>Use my own developer App ID<\/button>/);
   assert.match(markup,/<label>App ID/);
   assert.match(markup,/<label>Private key/);
   assert.match(markup,/<label>App secret/);
   assert.match(markup,/<button type="submit">Save<\/button>/);
   assert.match(markup,/<button type="button" data-music-direct-login>Sign in<\/button>/);
-  assert.match(markup,/<button type="button" data-music-direct-logout hidden>Sign out<\/button>/);
+  assert.match(markup,/<button type="button" data-music-direct-logout>Sign out<\/button>/);
   assert.match(markup,/data-music-authorize/);
   assert.match(markup,/data-music-direct-login/);
-  assert.match(markup,/Direct mode/);
+  assert.match(markup,/class="music-direct"/);
   assert.doesNotMatch(markup,/<label hidden>/);
   assert.doesNotMatch(markup,/built into this app/);
 });
@@ -719,7 +724,7 @@ test('mode buttons and scoped checks keep the active summary independent of the 
   assert.match(ui.summary.textContent,/^OpenAPI/);
   await ui.click('data-music-direct-check');
   assert.equal(ui.status.textContent,'Direct · Checked');
-  assert.equal(w.IFMusicStore.neteaseMode(),'openapi');
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
   await ui.click('data-music-check');
   assert.deepEqual(calls,['direct','openapi']);
   await ui.click('data-music-use-direct');

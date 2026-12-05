@@ -29,7 +29,7 @@
   }
   const layout = window.IFAppLayoutState.create([...byId.keys()], read('if.appLayout.v2'), read('if.appOrder'), read('if.dockCount'));
   let page = 0;
-  let pageSize = window.innerHeight <= 680 ? 4 : 8;
+  const pageSize = 8;
   let secondarySize = 8;
   let editing = false;
   let press, pressTimer, ghost, target, pageTimer, pendingPage;
@@ -214,6 +214,6 @@
   });
   done.addEventListener('click', () => { resetDrag(); setEditing(false); home.querySelector('.dock .app')?.focus({preventScroll:true}); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { resetDrag(); setEditing(false); } });
-  window.addEventListener('resize', () => { pageSize=window.innerHeight<=680?4:8; render(); });
+  window.addEventListener('resize', render);
   render();
 })();

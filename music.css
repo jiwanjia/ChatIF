@@ -32,6 +32,13 @@
 .music-segments span { display:block; padding:7px 8px; border-radius:999px; white-space:nowrap; font-size:11px; line-height:1.3; pointer-events:none; }
 .music-segments input:checked + span { background:var(--music-ink); color:rgb(var(--if-panel-rgb,238 241 230)); text-shadow:none; }
 .music-segments input:focus-visible + span { outline:2px solid currentColor; outline-offset:2px; }
+.music-segments { position:relative; isolation:isolate; touch-action:pan-y; }
+.music-segments, .music-segments * { -webkit-tap-highlight-color:transparent; }
+.music-segments[data-animated=true]::before { content:''; position:absolute; z-index:-1; left:var(--segment-x); top:3px; width:var(--segment-width); height:var(--segment-height); border-radius:999px; background:var(--music-ink,rgb(var(--if-ink-rgb,62 86 75))); transition:left .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1); pointer-events:none; }
+.music-segments[data-animated=true] input:checked + span { background:transparent; }
+.music-segments input:focus-visible + span { outline-color:rgb(var(--if-accent-rgb,113 139 114)); outline-offset:-2px; }
+.music-segments label span { transition:color .2s; }
+@media(prefers-reduced-motion:reduce) { .music-segments[data-animated=true]::before,.music-segments label span { transition:none; } }
 .music-playlist-tools { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:16px 0; }
 .music-playlist-tools > button,.music-playlist-tools > .music-import { display:flex; align-items:center; justify-content:center; height:46px; margin:0; padding:0; border-radius:999px; cursor:pointer; }
 .music-playlist-tools [data-confirm=yes] { outline:2px solid currentColor; outline-offset:2px; }
@@ -53,6 +60,25 @@
 .music-lyrics button.is-current { opacity:1; font-weight:600; }
 .music-lyrics p { white-space:pre-wrap; }
 .music-connections { border-block:1px solid #8a9f8925; margin:12px 0; }
+.music-page #music-connections-panel { position:absolute; z-index:30; inset:0; display:flex; align-items:center; justify-content:center; padding:18px; background:#0006; box-sizing:border-box; text-shadow:none; }
+.music-page .music-connections { box-sizing:border-box; width:100%; max-width:420px; max-height:100%; overflow:auto; overscroll-behavior:contain; margin:0; padding:18px; border:1px solid rgb(var(--if-border-rgb,184 200 180)); border-radius:24px; background:rgb(var(--if-panel-rgb,246 246 239)); color:rgb(var(--if-theme-ink-rgb,52 79 66)); box-shadow:0 16px 50px #0003; }
+.music-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+.music-page .music-dialog-heading h3 { margin:0; text-align:center; font:italic 20px/1.3 Georgia,serif; }
+.music-page .music-dialog-heading button { display:grid; place-items:center; flex-shrink:0; width:34px; height:34px; padding:0; border:0; background:none; font-size:25px; }
+.music-provider-picker { display:grid; gap:12px; padding:8px 0 14px; }
+.music-page .music-provider-picker button { display:flex; justify-content:space-between; align-items:center; min-height:54px; border-radius:16px; text-align:left; }
+.music-page .music-connection > summary { display:none; }
+.music-connection > summary::-webkit-details-marker { display:none; }
+.music-page .music-connection summary small { display:block; margin:5px 0 0; opacity:1; font-size:11px; }
+.music-page .music-direct { padding:12px 0 24px; }
+.music-page :is(.music-direct,.music-developer) { border:0; margin-top:0; }
+.music-page .music-connection .music-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.music-page .music-connection[data-music-provider-screen=audius] .music-actions { grid-template-columns:1fr 1fr; }
+.music-page .music-developer-link { display:block; margin:25px auto 0; padding:8px 0; border:0; background:none; font-size:10px; text-decoration:underline; text-underline-offset:3px; }
+.music-page .music-connections p { opacity:1; }
+.music-page .music-connections :is(input,textarea) { background:rgb(var(--if-panel-rgb,246 246 239)); }
+.music-page .music-connection-status { margin-top:16px; }
+.music-page .music-connection-status:empty { display:none; }
 #music-connections-panel > .music-connections > summary { display:none; }
 .music-connection { padding:0 5px 10px; }
 .music-playmode { padding-inline:0; }

@@ -26,9 +26,12 @@
     const naturalHeight = card.offsetHeight;
     step = document.querySelector('.dock .app-icon').offsetHeight + 24;
     const musicTop = content.offsetTop + content.clientHeight - musicArea.offsetHeight;
-    const max = naturalHeight + musicTop - appGrid.offsetTop - appGrid.offsetHeight - 34;
+    const appSize = document.querySelector('.dock .app-icon').offsetHeight;
+    const twoRows = 2 * (appSize + 23) + 9;
+    const reservedGrid = Math.max(appGrid.offsetHeight, twoRows);
+    const max = naturalHeight + musicTop - appGrid.offsetTop - reservedGrid - 34;
     maximum = Math.max(96, max);
-    base = Math.max(96, Math.min(naturalHeight, maximum));
+    base = Math.max(96, Math.min(naturalHeight - 12, maximum));
     const min = Math.min(base, 125);
     available = [0];
     for (let index = -3; index <= 3; index++) {

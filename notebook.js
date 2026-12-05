@@ -34,6 +34,7 @@
       if (separator >= 0 && Number.isFinite(Date.parse(at))) heading = heading.slice(0,separator) + ' · ' + new Date(at).toLocaleString();
       body = note.excerpt.slice(boundary+1);
     }
+    if (compact) return `<button type="button" class="contacts-paper notes-card" data-note-id="${esc(note.id)}"><strong>${esc(note.title || name)}</strong><time>${esc(new Date(note.at).toLocaleString())}</time><span>${esc(body || '')}</span></button>`;
     return `<article class="contacts-paper notes-entry"><div class="notes-entry-heading"><button type="button" class="notes-open" data-note-id="${esc(note.id)}">${esc(heading)}</button></div>${!human || note.excerpt ? `<p class="notes-text">${esc(body || '')}</p>` : ''}
       ${human ? `<form data-inline-note="${esc(note.id)}"><textarea name="annotation" aria-label="My private note" maxlength="8000" rows="3">${esc(note.text || '')}</textarea><button type="submit" class="contacts-text-button">Save note</button></form>` : ''}
       ${!compact && note.source?.messageId ? '<button type="button" class="contacts-text-button" data-note-source>View original conversation ↗</button>' : ''}

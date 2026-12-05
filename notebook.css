@@ -3,6 +3,11 @@
 .notes-filters button { flex: 1; padding: 11px 5px; border: 1px solid transparent; border-radius: 18px; background: #ffffff60; font-size: 11px; }
 .notes-filters button[aria-pressed=true] { border-color: rgb(var(--if-accent-rgb, 113 139 114)); }
 .notes-row { display: grid; width: 100%; gap: 8px; text-align: left; color: inherit; }
+.notes-list { display:grid; gap:12px; }
+.notes-list .notes-card { box-sizing:border-box; display:grid; grid-template-rows:22px 16px minmax(0,1fr); gap:8px; width:100%; height:144px; min-height:144px; margin:0; padding:16px; overflow:hidden; text-align:left; color:inherit; cursor:pointer; }
+.notes-card strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:18px/22px Georgia,serif; }
+.notes-card time { font:10px/16px system-ui,sans-serif; opacity:.7; }
+.notes-card > span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.7 system-ui,sans-serif; }
 .notes-row time, .notes-entry time { font-size: 10px; opacity: .65; }
 .notes-row strong, .notes-entry h3 { font: 21px/1.4 Georgia,serif; }
 .notes-row span { font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }

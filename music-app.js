@@ -18,6 +18,7 @@
     if (!root) return;
     const mode = player().snapshot().mode || 'list';
     for (const input of root.querySelectorAll('[name=musicPlayMode]')) input.checked = input.value === mode;
+    window.IFSegmentedControls?.refresh(root);
   }
   function status(text, duration = 0) {
     clearTimeout(statusTimer);
@@ -148,10 +149,7 @@
     if (!button) return;
     try {
       if (button.hasAttribute('data-music-connections')) {
-        const panel = root.querySelector('#music-connections-panel');
-        panel.hidden = !panel.hidden;
-        panel.querySelector('.music-connections').open = true;
-        button.setAttribute('aria-expanded',String(!panel.hidden));
+        window.IFMusicConnectionView.open(root);
       }
       if (button.hasAttribute('data-music-create-toggle')) {
         const form = root.querySelector('.music-create');
