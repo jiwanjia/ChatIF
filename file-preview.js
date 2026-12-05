@@ -58,8 +58,20 @@
         ${shares.length ? `<details><summary>Shared in ${shares.length} message(s)</summary>${shares.map(share => `<p>${esc(window.IFFileStore.sourceLabel(share))}</p>`).join('')}</details>` : ''}
         <form data-file-preview-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>
         <label>Description<textarea name="description" rows="2" maxlength="500">${esc(item.description)}</textarea></label><button>Save details</button></form>
+        ${options.allowStickerCollection && item.type.startsWith('image/') ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}
         <p class="file-preview-status" role="status"></p>`;
       card.querySelector('[data-file-preview-close]').addEventListener('click', close);
+      card.querySelector('[data-collect-file]')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const form = card.querySelector('[data-file-preview-details]');
+        button.disabled = true;
+        try {
+          await window.IFFiles.collect(item, form.elements.name.value, form.elements.description.value);
+          card.querySelector('.file-preview-status').textContent = 'Added to stickers.';
+        } catch (error) {
+          card.querySelector('.file-preview-status').textContent = error.message;
+        } finally { button.disabled = false; }
+      });
       card.querySelector('[data-file-preview-details]').addEventListener('submit', async event => {
         event.preventDefault();
         const status = card.querySelector('.file-preview-status');

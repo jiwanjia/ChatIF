@@ -27,6 +27,7 @@
     root.querySelector('.album-feature-photo').alt = photo?.title || '';
     root.querySelector('.album-shell').classList.toggle('is-open', opened);
     root.querySelector('.album-date').textContent = photo ? photo.sample ? 'A little collection · Sample' : window.IFFileStore.sourceLabel(photo.source) : 'Your book is ready to fill';
+    root.querySelector('[data-album-collect]').hidden = !opened || !photo || !!photo.sample || book().id === 'stickers';
     root.querySelector('.album-caption').textContent = photo?.title || '';
     root.querySelector('.album-counter').textContent = `${String(photos.length ? index + 1 : 0).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
     root.querySelector('[data-album-step="-1"]').disabled = index === 0;
@@ -43,7 +44,6 @@
     root.querySelector('[data-book-next]').disabled = switching || bookIndex === books.length - 1;
     root.querySelector('.album-book-nav').hidden = opened;
     root.querySelector('[data-album-add]').disabled = switching;
-    root.querySelector('[data-album-add]').hidden = opened && book().id === 'stickers';
     const link = root.querySelector('[data-book-notes]');
     link.hidden = !opened || !book().categoryId;
     link.textContent = book().categoryId ? `Notes · ${window.IFCollections.category(book().categoryId).name} ↗` : '';
@@ -172,11 +172,21 @@
     root.querySelectorAll('[data-album-step]').forEach(button => button.addEventListener('click', () => step(Number(button.dataset.albumStep))));
     const tools = document.createElement('div');
     tools.className = 'album-file-tools';
-    tools.innerHTML = '<button type="button" data-album-add>+ Add</button>';
+    tools.innerHTML = '<button type="button" data-album-add>+ Add</button><button type="button" data-album-collect hidden>Add to stickers</button>';
     root.querySelector('.album-shell').append(tools);
     tools.querySelector('[data-album-add]').onclick = () => {
       if (!opened) addBook();
       else addPhotos().catch(error => { if (root) root.querySelector('.album-status').textContent = error.message; });
+    };
+    tools.querySelector('[data-album-collect]').onclick = () => {
+      const photo = currentPhoto();
+      if (!photo || photo.sample) return;
+      const current = generation;
+      window.IFFilePreview.open(root, photo.id, {allowStickerCollection: true, onSaved: () => {
+        if (current !== generation || !root) return;
+        loadPhotos().then(() => { if (current === generation && root) update(); })
+          .catch(error => { if (current === generation && root) root.querySelector('.album-status').textContent = error.message; });
+      }});
     };
     root.querySelector('[data-book-prev]').onclick = () => switchBook(-1);
     root.querySelector('[data-book-next]').onclick = () => switchBook(1);
@@ -237,6 +247,7 @@
 
   function unmount() {
     generation++;
+    window.IFFilePreview.close();
     photoLoad++;
     scene?.dispose();
     scene = undefined;

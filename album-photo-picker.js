@@ -25,22 +25,29 @@
     return saved;
   }
   async function open(host, target, refresh) {
-    if (target.id === 'stickers') return;
     const items = await window.IFFileStore.list({images: true});
     if (!host.isConnected) return;
     const library = target.id === 'photo';
-    const included = new Set(target.fileIds || []);
+    const stickers = target.id === 'stickers';
+    const included = new Set(stickers ? (await window.IFCollections.photos(target)).map(item => item.id) : target.fileIds || []);
     const imports = new Map(), hashes = new Map(), urls = [];
     const choices = library ? '<p>PHOTO already contains every saved image. Upload a new photo here.</p>'
       : `<p>Select photos already in IF, or upload new ones. Added photos cannot be selected again.</p><div class="collection-photo-grid">${items.map(item => `<label class="collection-photo-choice ${included.has(item.id) ? 'is-added' : ''}" title="${esc(item.name)}"><input type="checkbox" name="existing" value="${esc(item.id)}" aria-label="${esc(item.name)}" ${included.has(item.id) ? 'checked disabled' : ''}><img data-photo-thumbnail="${esc(item.id)}" alt="${esc(item.name)}"><span>${included.has(item.id) ? 'Added' : ''}</span></label>`).join('') || '<p>No saved photos yet. Upload photos below.</p>'}</div>`;
-    const dialog = window.IFCollectionDialog.open(host, 'Add photos', `${choices}<label>Upload from device<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>`, 'Add photos', async form => {
+    const action = stickers ? 'Add stickers' : 'Add photos';
+    const dialog = window.IFCollectionDialog.open(host, action, `${choices}<label>Upload from device<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>`, action, async form => {
       const before = new Set((await window.IFCollections.photos(target)).map(item => item.id));
       const ids = [...form.querySelectorAll('[name=existing]:checked:not(:disabled)')].map(input => input.value);
       for (const file of form.elements.photos.files) ids.push((await importPhoto(file, items, imports, hashes)).id);
       if (!ids.length) throw Error('Choose photos to add.');
       const added = [...new Set(ids)].filter(id => !before.has(id));
-      if (!library && added.length) await window.IFCollections.addFiles(target.id, added);
-      await refresh(added.length ? `${added.length} photo${added.length === 1 ? '' : 's'} added.` : 'Already in this book. No duplicate added.');
+      if (stickers) {
+        for (const id of added) {
+          const item = await window.IFFileStore.get(id);
+          await window.IFStickers.collect(id, item.name.slice(0, 80), item.description || item.name);
+        }
+      } else if (!library && added.length) await window.IFCollections.addFiles(target.id, added);
+      const kind = stickers ? 'sticker' : 'photo';
+      await refresh(added.length ? `${added.length} ${kind}${added.length === 1 ? '' : 's'} added.` : 'Already in this book. No duplicate added.');
     });
     const release = () => urls.splice(0).forEach(url => URL.revokeObjectURL(url));
     dialog.addEventListener('close', release, {once: true});
