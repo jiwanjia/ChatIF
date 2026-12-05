@@ -44,19 +44,24 @@
     cancelRequest();
     voiceBinding?.();
     try {
-      const connection = id ? presets().get(id) : {name: '', provider: 'compatible', baseUrl: '', model: '', key: '',
-        chatEnabled: kind !== 'voice', voiceProvider: kind === 'voice' ? 'compatible' : ''};
-      draft = {...connection}; models = connection.model ? [connection.model] : [];
+      const initialPlatform = presets().platformOptions(kind === 'voice')
+        .find(item => item.id === (kind === 'voice' ? 'elevenlabs' : 'openai'));
+      const connection = id ? presets().get(id) : {name: initialPlatform.name, provider: initialPlatform.provider,
+        baseUrl: initialPlatform.baseUrl, model: '', key: '',
+        chatEnabled: kind !== 'voice', voiceProvider: kind === 'voice' ? initialPlatform.voiceProvider : ''};
+      draft = {...connection};
+      const platform = presets().platformFor(draft)?.id || 'custom';
+      models = connection.model ? [connection.model] : [];
       const row = id ? [...page.querySelectorAll('[data-api-edit]')].find(node => node.dataset.apiEdit === id) : null;
       const editor = row ? row.parentElement.querySelector('.api-inline-editor') : page;
       if (row) { editor.hidden = false; row.setAttribute('aria-expanded','true'); }
       editor.innerHTML = `<form class="api-manager-form"><header class="api-manager-heading"><button type="button" data-api-cancel>‹ Connections</button><span>${id ? 'EDIT CONNECTION' : 'NEW CONNECTION'}</span></header><div class="api-manager-title"><h2>${id ? 'Keep it connected.' : 'Where shall we connect?'}</h2><p>One setup, ready for your companions.</p></div>
-        <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<div class="api-platform-shortcuts"><button type="button" data-api-platform="openrouter">OpenRouter <span>↗</span></button><button type="button" data-api-platform="anthropic">Anthropic <span>↗</span></button></div><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
+        <section class="api-manager-section"><h3><span>01</span> Your platform</h3>${field('Connection name', 'connectionName', draft.name, 'required maxlength="60" placeholder="My OpenRouter" autocomplete="off"')}<label class="api-manager-field"><span>Platform</span><select name="connectionPlatform">${presets().platformOptions(draft.chatEnabled === false).map(item => `<option value="${item.id}" ${platform === item.id ? 'selected' : ''}>${item.name}</option>`).join('')}<option value="custom" ${platform === 'custom' ? 'selected' : ''}>Custom</option></select></label><label class="api-manager-field"><span>API type</span><select name="connectionProvider"><option value="compatible" ${draft.provider === 'compatible' ? 'selected' : ''}>Compatible API · OpenRouter & others</option><option value="anthropic" ${draft.provider === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>Gemini</option></select></label></section>
         <section class="api-manager-section"><h3><span>02</span> Connection details</h3>${field('Base URL', 'connectionUrl', draft.baseUrl, 'required type="url" maxlength="500" placeholder="https://openrouter.ai/api/v1" autocomplete="off"')}${field('API key', 'connectionKey', '', 'required type="password" autocomplete="off" placeholder="Your platform API key"')}<p class="api-manager-hint">Use the API base URL: /api/v1 for OpenRouter, /v1 for Anthropic, /v1beta for Gemini.</p>${window.IFModelLoadFeedback.markup('data-api-fetch')}<p class="api-model-status" role="status"></p></section>
         <section class="api-manager-section"><h3><span>03</span> Choose your model</h3>${field('Search models', 'modelSearch', '', 'type="search" placeholder="Find a model in the fetched list" autocomplete="off"')}<label class="api-manager-field"><span>Available models</span><select name="connectionModel" required></select></label><p class="api-selected-model"></p><details class="api-model-manual"><summary>Enter a model ID manually</summary>${field('Model ID', 'manualModel', '', 'maxlength="150" placeholder="Only if the platform cannot list models"')}</details></section>
         <section class="api-manager-section"><h3><span>04</span> Speech &amp; transcription</h3>
           <label class="contacts-switch"><span>Chat enabled</span><input type="checkbox" name="chatEnabled" ${draft.chatEnabled !== false ? 'checked' : ''}></label>
-          <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','Custom /tools speech service']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+          <label class="api-manager-field"><span>Voice API format</span><select name="connectionVoiceProvider"><option value="">Voice disabled</option>${[['compatible','Compatible audio · gateways & others'],['elevenlabs','ElevenLabs'],['deepseek','DeepSeek · ASR & TTS']].map(([value,label]) => `<option value="${value}" ${draft.voiceProvider === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           ${window.IFVoiceModels.markup(esc, {speech: 'connectionVoiceModel', transcription: 'connectionAsrModel'}, {speech: draft.voiceModel, transcription: draft.voiceAsrModel})}
           <label class="api-manager-field" data-voice-format><span>Voice message audio file</span><select name="connectionVoiceFormat">${[['mp3','MP3 (recommended)'],['wav','WAV'],['opus','Opus'],['flac','FLAC'],['aac','AAC']].map(([value,label]) => `<option value="${value}" ${(draft.voiceFormat || 'mp3') === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           <p class="api-manager-hint" data-voice-format-help>Your provider must support this format. Calls choose automatically.</p>
@@ -74,19 +79,26 @@
     const label = capabilityLabel(draft);
     page.querySelector('.api-manager-form .api-manager-title h2').textContent = `${label} connection.`;
     page.querySelector('.api-manager-form .api-manager-title p').textContent = voiceOnly ? 'Speech and transcription' : 'Chat model';
-    page.querySelector('[name=connectionProvider]').closest('label').hidden = voiceOnly;
-    page.querySelector('.api-platform-shortcuts').hidden = voiceOnly;
+    const custom = page.querySelector('[name=connectionPlatform]').value === 'custom';
+    page.querySelector('[name=connectionProvider]').closest('label').hidden = voiceOnly || !custom;
+    page.querySelector('[name=connectionUrl]').closest('label').hidden = !custom;
+    const voiceFormat = page.querySelector('[name=connectionVoiceProvider]').closest('label');
+    const voiceSection = page.querySelector('.voice-model-choices').closest('section');
+    page.querySelector('[name=connectionPlatform]').closest('section').append(voiceFormat);
+    voiceFormat.hidden = !custom || (!voiceOnly && !shared);
     page.querySelector('[data-api-fetch]').hidden = voiceOnly;
     page.querySelector('[data-api-fetch]').after(page.querySelector('[data-voice-fetch]'), page.querySelector('[data-voice-model-status]'));
     page.querySelector('.api-model-status').hidden = voiceOnly;
     page.querySelector('[name=modelSearch]').closest('section').hidden = voiceOnly;
-    page.querySelector('[name=connectionVoiceProvider]').closest('section').hidden = !voiceOnly && !shared;
+    voiceSection.hidden = !voiceOnly && !shared;
     page.querySelector('[name=chatEnabled]').closest('label').hidden = true;
     page.querySelector('[name=connectionVoiceProvider] option[value=""]').hidden = voiceOnly;
-    const hint = page.querySelector('[name=connectionVoiceProvider]').closest('section').lastElementChild;
+    const hint = voiceSection.lastElementChild;
     hint.textContent = shared ? 'Shared URL and key for Mind and Voice.'
       : 'Choose the API format your voice provider supports.';
-    if (voiceOnly) page.querySelector('.api-manager-hint').textContent = 'Use your voice provider’s base URL and key.';
+    page.querySelector('.api-manager-hint').textContent = custom
+      ? 'Enter your provider’s base URL and choose its API format.'
+      : 'Platform address and API format are built in. Enter your API key.';
   }
   function bindVoiceModels() {
     voiceBinding?.();
@@ -144,8 +156,27 @@
     }
     finally { if (node.isConnected && request === controller) button.disabled = false; }
   }
+  function selectPlatform() {
+    capture(); cancelRequest(); voiceBinding?.();
+    const platform = presets().platformOptions(draft.chatEnabled === false)
+      .find(item => item.id === page.querySelector('[name=connectionPlatform]').value);
+    if (platform) {
+      page.querySelector('[name=connectionProvider]').value = platform.provider;
+      page.querySelector('[name=connectionUrl]').value = platform.baseUrl;
+      page.querySelector('[name=connectionVoiceProvider]').value = draft.chatEnabled === false ? platform.voiceProvider : '';
+      page.querySelector('[name=connectionName]').value = platform.name;
+      page.querySelector('[name=connectionKey]').value = '';
+      for (const name of ['connectionVoiceModel', 'connectionAsrModel']) page.querySelector(`[name=${name}]`).value = '';
+    }
+    input({target: page.querySelector('[name=connectionUrl]')});
+    configureForm(); bindVoiceModels();
+  }
   function input(event) {
     if (!draft) return;
+    if (event.target.name === 'connectionPlatform') {
+      if (event.type === 'change') selectPlatform();
+      return;
+    }
     if (event.target.name === 'modelSearch') { populateModels(); return; }
     capture();
     if (['connectionProvider', 'connectionUrl', 'connectionKey'].includes(event.target.name)) {
@@ -166,7 +197,7 @@
   }
   function click(event) {
     const expanded = page?.querySelector('.api-connection-row[aria-expanded=true]')?.parentElement;
-    if (draft?.id && expanded && !expanded.contains(event.target)) showList();
+    if (draft?.id && expanded && event.target.isConnected && !expanded.contains(event.target)) showList();
     const button = event.target.closest('button');
     if (!button) return;
     if (button.hasAttribute('data-api-open')) {
@@ -180,17 +211,9 @@
     }
     else if (button.hasAttribute('data-api-cancel')) { showList(); panel.scrollTop = 0; }
     else if (button.hasAttribute('data-api-fetch')) fetchModels();
-    else if (button.dataset.apiPlatform) {
-      const anthropic = button.dataset.apiPlatform === 'anthropic';
-      page.querySelector('[name=connectionProvider]').value = anthropic ? 'anthropic' : 'compatible';
-      page.querySelector('[name=connectionUrl]').value = anthropic ? 'https://api.anthropic.com/v1' : 'https://openrouter.ai/api/v1';
-      if (!page.querySelector('[name=connectionName]').value.trim()) page.querySelector('[name=connectionName]').value = anthropic ? 'My Anthropic' : 'My OpenRouter';
-      // A platform change must never send a previously entered key to a different host.
-      page.querySelector('[name=connectionKey]').value = '';
-      input({target: page.querySelector('[name=connectionUrl]')});
-    } else if (button.hasAttribute('data-api-delete')) {
-      if (!window.confirm('Delete this saved connection? Connections used by companions must be unlinked first.')) return;
-      try { presets().removeConnection(draft.id); showList('Connection deleted.'); }
+    else if (button.hasAttribute('data-api-delete')) {
+      if (!window.confirm('Delete this saved connection? Linked companions will need another connection. Their profiles and conversations are kept.')) return;
+      try { presets().removeConnection(draft.id); showList('Connection deleted. Choose another connection for linked companions in Contacts.'); }
       catch (error) { showList(error.message); }
     }
   }

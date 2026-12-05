@@ -38,7 +38,16 @@ test('shared keys and current URL resolve for both companions while model choice
   assert.equal(JSON.parse(values.get(`if.usage.v1.${a.id}`)).input.tokens, 10);
   assert.equal(JSON.parse(values.get(`if.usage.v1.${b.id}`)).input.tokens, 10);
   assert.equal(w.IFCredentials.get('chat', a.id), '');
-  assert.throws(() => w.IFModelPresets.removeConnection(connection.id), /used by a companion/);
+  w.IFContactsStore.append(a.id, {from: 'me', text: 'Keep this conversation', time: '12:00'});
+  w.IFCredentials.set('chat', a.id, 'legacy-key-must-not-be-used');
+  w.IFModelPresets.removeConnection(connection.id);
+  assert.equal(w.IFModelPresets.list().length, 0);
+  assert.equal(w.IFCredentials.get('model', connection.id), '');
+  assert.equal(w.IFContactsStore.get(a.id).model, 'a-model');
+  assert.equal(w.IFContactsStore.thread(a.id)[0].text, 'Keep this conversation');
+  assert.throws(() => w.IFConnections.resolve(w.IFContactsStore.get(a.id), 'chat'), /deleted.*Choose another/);
+  assert.throws(() => w.IFConnections.key('chat', a.id), /deleted.*Choose another/);
+  assert.ok(w.IFModelPresets.markup(value => String(value), connection.id).includes('Deleted connection'));
 });
 
 test('compatible voice uses the same account with model/voice overrides and leaves chat counters unchanged', async () => {

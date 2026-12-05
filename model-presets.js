@@ -1,6 +1,23 @@
 /* Model connections are reusable; personality and tool permissions never are. */
 (() => {
   const storageKey = 'if.model-presets.v1';
+  const platforms = [
+    {id: 'deepseek', name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', provider: 'compatible', voiceProvider: 'deepseek'},
+    {id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', provider: 'compatible', voiceProvider: 'compatible'},
+    {id: 'anthropic', name: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', provider: 'anthropic'},
+    {id: 'openrouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', provider: 'compatible'},
+    {id: 'elevenlabs', name: 'ElevenLabs', baseUrl: 'https://api.elevenlabs.io/v1', provider: 'compatible', voiceProvider: 'elevenlabs', voiceOnly: true},
+    {id: 'gemini', name: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', provider: 'gemini'}
+  ];
+  function platformOptions(voiceOnly) {
+    return platforms.filter(item => voiceOnly ? item.voiceProvider : !item.voiceOnly);
+  }
+  function platformFor(connection) {
+    const baseUrl = (connection.baseUrl || '').trim().replace(/\/+$/, '');
+    return platformOptions(connection.chatEnabled === false).find(item => item.baseUrl === baseUrl
+      && item.provider === connection.provider
+      && (connection.chatEnabled === false ? item.voiceProvider === connection.voiceProvider : !connection.voiceProvider));
+  }
   function list() {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (!Array.isArray(saved)) throw Error('Saved model presets could not be read.');
@@ -59,14 +76,11 @@
     return {...record};
   }
   function removeConnection(id) {
-    if ((window.IFContactsStore?.list() || []).some(profile => profile.chatConnectionId === id || profile.voiceConnectionId === id)) {
-      throw Error('This connection is used by a companion. Choose another connection there before deleting it.');
-    }
     const saved = list();
     if (!saved.some(item => item.id === id)) throw Error('This saved connection is unavailable.');
     localStorage.setItem(storageKey, JSON.stringify(saved.filter(item => item.id !== id)));
     try { window.IFCredentials.set('model', id, ''); }
-    catch { throw Error('Connection removed, but its device-local key could not be cleared. Existing contacts keep their own connection copies.'); }
+    catch { throw Error('Connection removed, but its device-local key could not be cleared. Linked companions need another connection.'); }
   }
   function available() {
     const presets = list();
@@ -89,7 +103,9 @@
     try { presets = available(); } catch { return '<p role="status">Saved model presets could not be read.</p>'; }
     presets = presets.filter(item => !item.id.startsWith('contact:') && (kind === 'voice' ? item.voiceProvider : item.chatEnabled !== false));
     const name = kind === 'voice' ? 'voiceConnectionId' : 'modelPreset';
-    return `<label class="contacts-field"><span>${kind === 'voice' ? 'Voice' : 'Mind'} connection</span><select name="${name}"><option value="">Not configured</option>${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Manage URL and key once in Settings → API connections. Each companion keeps their own model and voice choices.</p>${kind === 'chat' ? `<p class="contacts-preset-ready" ${selected ? '' : 'hidden'}>Shared connection selected.</p>` : ''}`;
+    const missing = selected && !presets.some(item => item.id === selected)
+      ? `<option value="${escape(selected)}" selected disabled>Deleted connection · choose another</option>` : '';
+    return `<label class="contacts-field"><span>${kind === 'voice' ? 'Voice' : 'Mind'} connection</span><select name="${name}"><option value="">Not configured</option>${missing}${presets.map(item => `<option value="${escape(item.id)}" ${item.id === selected ? 'selected' : ''}>${escape(item.name || item.model)} · ${escape(item.baseUrl)}</option>`).join('')}</select></label><p class="contacts-preset-help">Manage URL and key once in Settings → API connections. Each companion keeps their own model and voice choices.</p>${kind === 'chat' ? `<p class="contacts-preset-ready" ${selected && !missing ? '' : 'hidden'}>Shared connection selected.</p>` : ''}`;
   }
   async function models(profile, key, signal) {
     if (!key?.trim()) throw Error('Enter the API key before fetching models.');
@@ -138,5 +154,5 @@
       signal?.removeEventListener('abort', cancel);
     }
   }
-  window.IFModelPresets = {save, get, markup, models, list, saveConnection, removeConnection};
+  window.IFModelPresets = {save, get, markup, models, list, saveConnection, removeConnection, platformOptions, platformFor};
 })();

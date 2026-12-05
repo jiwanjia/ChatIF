@@ -84,6 +84,12 @@
 .api-select-menu button[aria-selected=true]::after { content:'✓'; flex-shrink:0; }
 .api-select :is(button):focus-visible { outline:2px solid rgb(var(--if-accent-rgb,113 139 114)); outline-offset:-2px; }
 .api-select button:disabled { opacity:.45; cursor:default; }
+.api-select { --api-menu-bg:#fff; --api-menu-ink:#111; --api-menu-active:#ededed; --api-menu-border:#ccc; }
+[data-time="night"] .api-select { --api-menu-bg:#111; --api-menu-ink:#fff; --api-menu-active:#333; --api-menu-border:#555; }
+.api-select .api-select-trigger, .api-select .api-select-menu { background:var(--api-menu-bg); color:var(--api-menu-ink); border-color:var(--api-menu-border); }
+.api-select .api-select-menu button { color:var(--api-menu-ink); }
+.api-select .api-select-menu button:is(:hover,[aria-selected=true]) { background:var(--api-menu-active); }
+.api-select button:focus-visible { outline-color:var(--api-menu-ink); }
 .contacts-preset-ready { padding:14px; border-radius:12px; background:rgb(var(--if-soft-rgb,212 223 206) / .45); }
 .contacts-preset-ready[hidden], [data-manual-connection][hidden] { display:none; }
 @media(max-width:350px) { .api-manager-section { padding:20px 13px; }.panel-content .api-manager-title h2 { font-size:28px; }.api-platform-shortcuts { gap:8px; } }

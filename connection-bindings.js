@@ -4,6 +4,9 @@
   function account(profile, kind) {
     const id = profile?.[kind === 'chat' ? 'chatConnectionId' : 'voiceConnectionId'];
     if (!id) return null;
+    if (!presets().list().some(item => item.id === id)) {
+      throw Error('This connection was deleted. Choose another in Contacts.');
+    }
     const saved = presets().get(id);
     if (kind === 'chat' ? saved.chatEnabled === false : !saved.voiceProvider) {
       throw Error(`This connection no longer supports ${kind}. Choose another in Contacts.`);

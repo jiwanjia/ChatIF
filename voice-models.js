@@ -39,7 +39,7 @@
     populate();
     root.querySelector('[data-voice-help]').textContent = provider === 'elevenlabs'
       ? 'Listening and speech use this connection. Replies use Mind.'
-      : provider === 'deepseek' ? 'Custom /tools/asr + /tools/tts service. No model IDs are sent. This is not an official DeepSeek speech API.'
+      : provider === 'deepseek' ? 'DeepSeek ASR and TTS use this connection. No model selection or model-list request is needed.'
       : 'Choose audio models for listening and speech. Replies use Mind.';
     button.hidden = !provider || provider === 'deepseek';
     root.addEventListener('change', event => {
