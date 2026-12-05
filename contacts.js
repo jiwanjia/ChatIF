@@ -183,9 +183,6 @@
     screen = selected ? 'detail' : 'list'; render(); status(store.notice() || 'Saved on this device.');
   }
   function onChange(event) {
-    if (event.target.name === 'lorebookIds') {
-      event.target.closest('[data-preset-row]').querySelector('.contacts-preset-preview').hidden = !event.target.checked;
-    }
     if (event.target.name === 'modelPreset') {
       try {
         const id = event.target.value;
@@ -254,9 +251,7 @@
     draft = profile;
     screen = 'edit';
     render();
-    const voice = root.querySelector('[name=voiceProvider]').closest('details');
-    voice.open = true;
-    voice.scrollIntoView({block: 'start'});
+    root.querySelector('.contacts-scroll').scrollTop = 0;
   }
   window.IFContacts = { mount, unmount, back, openProfile };
 })();

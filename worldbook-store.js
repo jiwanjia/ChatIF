@@ -83,12 +83,28 @@
     return window.IFContactsStore.list().filter(profile => book.scope === 'global' || book.contactIds.includes(profile.id)
       || profile.lorebookIds?.includes(book.id));
   }
+  function previewText(book) {
+    const text = book.entries.map(entry => entry.content).join('\n\n');
+    const encoder = new TextEncoder();
+    let bytes = 0;
+    let excerpt = '';
+    for (const character of text) {
+      bytes += encoder.encode(character).length;
+      if (bytes > 1500) return excerpt + '…';
+      excerpt += character;
+    }
+    return excerpt;
+  }
   function selectionMarkup(profile, esc) {
-    return ['world','character'].map(kind => `<details class="contacts-paper" open><summary>${kind === 'world' ? 'World' : 'Character'} presets</summary><p class="contacts-footnote">Choose any number. Edit preset text in 無相; empty is fine.</p>${state.books.filter(book => book.kind === kind).map(book => {
-      const assigned = book.scope === 'global' || book.contactIds.includes(profile.id);
-      const active = assigned || profile.lorebookIds?.includes(book.id);
-      return `<div data-preset-row><label class="contacts-switch"><span>${esc(book.name)}${assigned ? ' · assigned in 無相' : ''}</span><input type="checkbox" name="lorebookIds" value="${esc(book.id)}" ${active ? 'checked' : ''} ${assigned ? 'disabled' : ''}></label><details class="contacts-preset-preview" ${active ? '' : 'hidden'}><summary>Preview setting${book.enabled ? '' : ' · disabled'}</summary>${book.entries.map(entry => `<strong>${esc(entry.title)}</strong><small>${entry.enabled ? entry.mode === 'always' ? 'Always' : 'Keywords' : 'Disabled'}</small><pre>${esc(entry.content || 'Empty setting')}</pre>`).join('')}</details></div>`;
-    }).join('') || '<p class="contacts-footnote">No presets yet. Create one in 無相 when you want.</p>'}</details>`).join('');
+    const retainedLinks = (profile.lorebookIds || []).map(id => `<input type="hidden" name="lorebookIds" value="${esc(id)}">`).join('');
+    return retainedLinks + ['world','character'].map(kind => {
+      const title = kind === 'world' ? 'World' : 'Character';
+      const books = state.books.filter(book => book.kind === kind && (book.scope === 'global'
+        || book.contactIds.includes(profile.id) || profile.lorebookIds?.includes(book.id)));
+      const content = books.map(book => `<div class="contacts-preset-preview"><strong>${esc(book.name)}</strong>${kind === 'world'
+        ? `<pre>${esc(previewText(book) || 'No prompt text yet.')}</pre>` : ''}</div>`).join('');
+      return `<details class="contacts-paper"><summary>${title}</summary>${content || `<p class="contacts-footnote">No ${title} presets bound. Add and bind them in 無相.</p>`}${books.length ? '<p class="contacts-footnote">Manage bindings in 無相.</p>' : ''}</details>`;
+    }).join('');
   }
   function validateSelection(profile) {
     for (const book of state.books.filter(book => book.scope === 'single' && profile.lorebookIds?.includes(book.id))) {
