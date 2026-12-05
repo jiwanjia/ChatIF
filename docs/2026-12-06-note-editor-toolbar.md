@@ -1,0 +1,5 @@
+按月月截图修改 Note 单页顶部：左上返回，右上依次图片按钮和 SVG 番茄按钮，移除重复 Notes/Note 标题及独立日期操作框。
+
+Scope: notebook.js reuses existing background/Tomato/back handlers in one editor toolbar; notebook.css owns the compact icon layout. Keep saved date as plain small text, optional uploaded background/excerpt preview, fields, save-in-place and original-source action. New notes show disabled background/Tomato actions until saved, since those actions require a saved note. Companion and timeline headers remain unchanged. No data or API changes. Check syntax/scoped diff and reuse the focused single-editor fixture to verify toolbar order and preserved actions. No APK or dependency changes; precise commit/push main and local short DEVLOG; check stable index/Memo only for changed facts.
+
+Result: 13 focused isolated browser checks passed, including toolbar order/back-picture-tomato SVG, absent duplicate headings, plain date, preserved actions/excerpt, shared new/edit fields, save-in-place and failure/background draft retention. JS syntax and scoped diff checks passed. No new responsibilities or active task status changes; FILE_INDEX/Memo need no update. No APK or phone acceptance.

@@ -73,6 +73,13 @@
 .notes-entry form button { margin-top:22px; }
 .notes-shell :is(.notes-entry textarea,.notes-editor textarea):focus { outline-offset:-2px; }
 .notes-editor > button[type=submit] { margin-top:18px; }
+.notes-editor-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:0 0 18px; }
+.notes-editor-toolbar > div { display:flex; gap:10px; }
+.notes-editor-toolbar button { display:grid; place-items:center; width:36px; height:36px; padding:6px; border:0; border-radius:10px; background:none; color:inherit; cursor:pointer; }
+.notes-editor-toolbar button:disabled { opacity:.35; cursor:default; }
+.notes-editor-toolbar svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.notes-editor-date { display:block; margin-bottom:14px; font:10px/1.6 system-ui,sans-serif; opacity:.65; }
+.notes-background-preview { min-height:76px; }
 .notes-companion-select { padding:8px 0; border:0; background:none; color:inherit; font:13px Georgia,serif; }
 .notes-owner-picker[hidden] { display:none; }
 .notes-mode-help, .notes-editor-help { margin:8px 0 18px; font-size:10px; line-height:1.75; opacity:.68; }
