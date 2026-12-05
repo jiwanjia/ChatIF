@@ -47,6 +47,26 @@ for (const provider of ['compatible', 'anthropic', 'gemini']) {
   });
 }
 
+test('My notes tools read the latest written text, reject writes and recheck Notebook permission', async () => {
+  const {w, profile, notes} = fixture();
+  const human = await w.IFNotebookStore.add('', {author: 'user', title: 'A new note', text: 'First written version'});
+  const turn = await w.IFChatTools.createTurn(profile.id, {profile});
+  const search = await turn.execute('notebook', {scope: 'user', action: 'search', query: 'First written'});
+  assert.equal(search.data.notes[0].id, human.id);
+  await w.IFNotebookStore.editUser(human.id, 'Updated title', 'Current written text');
+  const read = await turn.execute('notebook', {scope: 'user', action: 'read', note_id: human.id});
+  assert.equal(read.data.text, 'Current written text');
+  assert.equal(read.data.title, 'Updated title');
+  assert.equal(read.data.revisions, undefined);
+  assert.equal(notes.get(human.id).revisions.length, 0);
+  notes.set('collection', {id:'collection', author:'user', title:'Saved moment', text:'My annotation', excerpt:'Original conversation stays separate', at:human.at});
+  assert.equal((await turn.execute('notebook', {scope:'user',action:'read',note_id:'collection'})).data.excerpt, undefined);
+  assert.equal((await turn.execute('notebook', {scope:'user',action:'add',title:'No',text:'No writes'})).ok, false);
+  assert.equal((await turn.execute('notebook', {scope:'user',action:'edit',note_id:human.id,text:'No writes'})).ok, false);
+  w.IFContactsStore.save({...profile,toolSettings:{notebook:false}});
+  assert.equal((await turn.execute('notebook', {scope:'user',action:'read',note_id:human.id})).ok, false);
+});
+
 test('manual summary cancellation, API failure and changed selection publish no partial note or compression checkpoint', async () => {
   for (const mode of ['cancel', 'failure', 'changed']) {
     const {w, profile, notes, values} = fixture();
@@ -87,7 +107,7 @@ test('human notes from private and group chats stay private; explicit attachment
   assert.ok(!outgoing.includes('PRIVATE'));
   w.IFContactsStore.removeMessage(group.id, 0, w.IFContactsStore.thread(group.id)[0]);
   assert.equal((await w.IFNotebookStore.sharedExcerpt(saved.id)).excerpt, shared.excerpt);
-  assert.equal((await w.IFNotebookStore.readUser(saved.id)).revisions[0].text, 'PRIVATE annotation');
+  assert.equal((await w.IFNotebookStore.readUser(saved.id)).revisions.length, 0);
 });
 
 test('group summary defaults to earliest created member, persists selection with rollback, and prepares shared context once per round', async () => {
@@ -170,7 +190,7 @@ test('a discrete note refuses a changed selected source even when the API comple
   assert.equal(notes.size, 0);
 });
 
-test('heart toggles reuse a prior single-message collection while preserving private annotations and revision history', async () => {
+test('heart toggles reuse a prior single-message collection while preserving current private annotations', async () => {
   const {w, profile, notes} = fixture();
   w.IFContactsStore.append(profile.id, {from: 'them', text: 'Original moment'});
   const source = w.IFContactsStore.thread(profile.id)[0];
@@ -182,7 +202,7 @@ test('heart toggles reuse a prior single-message collection while preserving pri
   assert.equal((await w.IFNotebookStore.userNotes()).length, 1);
   await assert.rejects(w.IFNotebookStore.sharedExcerpt(saved.id), /no longer/);
   const kept = await w.IFNotebookStore.readUser(saved.id);
-  assert.equal(kept.text, 'Private revised note'); assert.equal(kept.revisions[0].text, 'Private first note');
+  assert.equal(kept.text, 'Private revised note'); assert.equal(kept.revisions.length, 0);
   await w.IFNotebookStore.setCollected(profile, 0, true, source);
   assert.equal(notes.size, 1);
   const outgoing = w.IFNotebookStore.attachmentText([await w.IFNotebookStore.sharedExcerpt(saved.id)], 'User');

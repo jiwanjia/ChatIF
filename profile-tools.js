@@ -1,7 +1,7 @@
 /* Profile-owned permissions and context policy; server inventory lives in Tools. */
 (() => {
   const labels = {time: 'Current time · date / time / time zone', timer: 'Tomato Clock · view / start / cancel', stickers: 'Stickers · read / send / add / edit / remove',
-    files: 'Chat files · read only', search: 'Conversation history · search / read', notebook: 'Notebook · write / search / read',
+    files: 'Chat files · read only', search: 'Conversation history · search / read', notebook: 'Notebook · own notes / My notes read only',
     music: 'Music · search / play / current song / lyrics', component:'HTML components · create / save in Files', voice: 'Voice messages · paid API generation'};
   labels.questions = 'Choice cards · ask questions';
   labels.calls = 'Companion calls · call now / schedule / cancel';

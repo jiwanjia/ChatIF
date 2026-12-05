@@ -31,8 +31,9 @@
       file_id: property('string', {description: 'For read: ID returned by list.'}),
       offset: property('integer', {minimum: 0, description: 'list: file index; read: character index. Default: 0; continue with next_offset.'}),
     }, ['action']),
-    notebook: tool('notebook', 'Keep a worthwhile note in your own notebook, or search/read your companion notes. Human notes and collections are private. Do not record every reply. Notes retain source references.', {
+    notebook: tool('notebook', 'Add/search/read your own companion notes. Use scope=user to search/read the user\'s My notes written text, including latest edits, read-only. Empty search lists recently changed notes. Saved conversation excerpts retain their original sharing rules. Do not record every reply.', {
       action: property('string', {enum: ['add', 'search', 'read']}),
+      scope: property('string', {enum: ['companion', 'user'], description: 'Default companion. user: search/read My notes written text only; cannot add or edit.'}),
       title: property('string', {minLength: 1, maxLength: 120}),
       text: property('string', {minLength: 1, maxLength: 8000}),
       query: property('string', {maxLength: 200}),
@@ -164,13 +165,27 @@
     if (kind === 'timer') return window.IFPomodoro.tool(args);
     if (kind === 'search') return window.IFSessionMemory.search(turn.conversationId, args);
     if (kind === 'notebook') {
+      if (args.scope === 'user') {
+        if (!['search', 'read'].includes(args.action)) throw Error('My notes are read-only for companions.');
+        const summary = note => ({id: note.id, title: note.title, author: 'user', category: note.categoryId || 'chat',
+          at: note.at, updated_at: note.updatedAt || note.at});
+        if (args.action === 'read') {
+          const note = await window.IFNotebookStore.readUser(args.note_id);
+          return {...summary(note), text: note.text};
+        }
+        const matches = (await window.IFNotebookStore.userNotes({query: args.query || ''}))
+          .sort((a,b) => (b.updatedAt || b.at).localeCompare(a.updatedAt || a.at));
+        const offset = args.offset || 0;
+        return {notes: matches.slice(offset, offset + 10).map(note => ({...summary(note), excerpt: note.text.slice(0,400)})),
+          next_offset: offset + 10 < matches.length ? offset + 10 : null};
+      }
       if (args.action === 'search') {
         const page = await window.IFNotebookStore.list(turn.profile.id, {author: 'companion', query: args.query || '', offset: args.offset || 0, limit: 10});
         return {...page, notes: page.notes.map(note => ({id: note.id, title: note.title, excerpt: note.text.slice(0, 400), author: note.author, at: note.at}))};
       }
       if (args.action === 'read') {
         const {revisions, ...note} = await window.IFNotebookStore.read(turn.profile.id, args.note_id);
-        if (note.author !== 'companion') throw Error('Human notes are private. Only explicitly attached conversation excerpts may be read.');
+        if (note.author !== 'companion') throw Error('Use scope=user for My notes written text. Saved conversation excerpts require explicit sharing.');
         return {...note, earlier_versions: revisions.length};
       }
       const history = window.IFContactsStore.thread(turn.conversationId);

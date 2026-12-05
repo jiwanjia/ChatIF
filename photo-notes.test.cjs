@@ -21,7 +21,7 @@ function fixture() {
   return {window, notes, values, fail: value => { fail = value; }};
 }
 
-test('legacy private notes appear only in chat; category changes retain source, revisions and companion isolation', async () => {
+test('legacy private notes appear only in chat; category changes retain source and companion isolation without keeping old text', async () => {
   const {window: w, notes} = fixture();
   notes.set('old', {id: 'old', author: 'user', title: 'Old', text: 'Kept', at: '2026-12-05', source: {messageId: 'original'}, revisions: []});
   notes.set('ai', {id: 'ai', author: 'companion', profileId: 'companion', title: 'Private to companion', text: 'Kept', at: '2026-12-05'});
@@ -30,7 +30,7 @@ test('legacy private notes appear only in chat; category changes retain source, 
   assert.equal(notes.get('old').categoryId, undefined);
   const edited = await w.IFNotebookStore.editUser('old', 'Renamed', 'Updated', 'work');
   assert.equal(edited.source.messageId, 'original');
-  assert.equal(edited.revisions[0].text, 'Kept');
+  assert.equal(edited.revisions.length, 0);
   assert.equal((await w.IFNotebookStore.userNotes({categoryId: 'work'})).length, 1);
   assert.equal((await w.IFNotebookStore.list('companion')).notes.length, 1);
 });
@@ -55,9 +55,13 @@ test('custom books reference files, defaults remain live, and failed metadata wr
 test('note save failure preserves the previous record and revisions', async () => {
   const f = fixture();
   const note = await f.window.IFNotebookStore.add('', {author: 'user', title: 'Original', text: 'Saved', categoryId: 'life'});
+  f.notes.set(note.id, {...note, revisions: [{text: 'Earlier saved version'}]});
   f.fail(true);
   await assert.rejects(f.window.IFNotebookStore.editUser(note.id, 'Draft', 'Typed draft', 'meal'), /Not saved/);
   assert.equal(f.notes.get(note.id).title, 'Original');
+  assert.equal(f.notes.get(note.id).revisions.length, 1);
+  f.fail(false);
+  await f.window.IFNotebookStore.editUser(note.id, 'Current', 'Latest text', 'life');
   assert.equal(f.notes.get(note.id).revisions.length, 0);
 });
 

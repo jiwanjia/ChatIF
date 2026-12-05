@@ -46,7 +46,7 @@
     if (note.author !== 'user') throw Error('Companion notes keep their author’s words. Add your own note instead.');
     if (!title?.trim() || title.length > 120 || !text?.trim() || text.length > 8000) throw Error('Use a title up to 120 and note up to 8,000 characters.');
     return window.IFFileStore.put('notes', {...note, title: title.trim(), text: text.trim(),
-      updatedAt: new Date().toISOString(), revisions: [...note.revisions, {title: note.title, text: note.text, at: note.updatedAt || note.at}]});
+      updatedAt: new Date().toISOString(), revisions: []});
   }
   async function overview(profileId) {
     const page = await list(profileId, {author: 'companion', limit: 3});
@@ -96,7 +96,7 @@
     if (categoryId) window.IFCollections.category(categoryId);
     if (!title?.trim() || title.length > 120 || typeof text !== 'string' || text.length > 8000) throw Error('Use a title up to 120 and note up to 8,000 characters.');
     return window.IFFileStore.put('notes', {...note, ...(categoryId ? {categoryId} : {}), title: title.trim(), text, updatedAt: new Date().toISOString(),
-      revisions: [...note.revisions, {title: note.title, text: note.text, at: note.updatedAt || note.at}]});
+      revisions: []});
   }
   async function sharedExcerpt(id) {
     const note = await readUser(id);
