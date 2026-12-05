@@ -12,7 +12,7 @@ function fixture() {
     getItem:key => values.get(key) || null,
     setItem(key,value) { if (quota) throw Error('quota'); values.set(key,value); },
   }});
-  for (const name of ['contacts-store','chat-appearance']) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
+  for (const name of ['contacts-store','chat-speaker-style','chat-appearance']) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
   return {window,values,context,failWrites:() => { quota = true; }};
 }
 

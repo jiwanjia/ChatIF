@@ -6,6 +6,7 @@ const vm = require('node:vm');
 function load(file, extra = {}) {
   const window = {IFMessagesView:{escapeText:value=>String(value).replaceAll('<','&lt;')}};
   const context = vm.createContext({window,...extra});
+  if (file === 'chat-appearance') vm.runInContext(fs.readFileSync('chat-speaker-style.js','utf8'),context);
   vm.runInContext(fs.readFileSync(file+'.js','utf8'),context);
   return {window,context};
 }

@@ -18,6 +18,8 @@
     value.fontSize = Number.isFinite(saved?.fontSize) ? Math.max(10, Math.min(24, saved.fontSize)) : 13;
     if (typeof saved?.background === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.background)) value.background = saved.background;
     if (typeof saved?.avatarFrame === 'string' && saved.avatarFrame.length <= 2 * 1024 * 1024 && /^data:image\/png;base64,[a-z\d+/=]+$/i.test(saved.avatarFrame)) value.avatarFrame = saved.avatarFrame;
+    if (typeof saved?.groupAvatar === 'string' && saved.groupAvatar.length <= 200000 && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(saved.groupAvatar)) value.groupAvatar = saved.groupAvatar;
+    value.speakers = window.IFChatSpeakerStyle.read(saved?.speakers, value);
     return value;
   }
   function save(id, value) { localStorage.setItem(key(id), JSON.stringify(value)); }
@@ -56,10 +58,8 @@
     const value = get(id);
     thread.style.setProperty('--chat-font', {system:'system-ui, sans-serif',serif:'Georgia, serif',mono:'monospace'}[value.font]);
     thread.style.setProperty('--chat-font-size', `${value.fontSize}px`);
-    for (const field of ['mode','alignment','material','shape','mine','theirs','showNames','showAvatars']) thread.dataset[field] = value[field];
-    thread.style.setProperty('--bubble-opacity', value.opacity / 100);
-    thread.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
-    thread.style.setProperty('--chat-avatar-frame',value.avatarFrame ? `url("${value.avatarFrame}")` : 'none');
+    for (const field of ['mode','alignment','shape']) thread.dataset[field] = value[field];
+    window.IFChatSpeakerStyle.apply(thread,value);
     thread.style.removeProperty('--chat-background');
     pageBackground(root, id);
   }
@@ -98,34 +98,21 @@
       ${select('alignment','Layout', [['faces','Face to face'],['faceless','Faceless']],value.alignment)}
       ${select('font','Message font', [['system','System'],['serif','Serif'],['mono','Monospace']],value.font)}
       <label class="chat-style-field"><span>Message size</span><input name="fontSize" type="range" min="10" max="24" value="${value.fontSize}"><output data-font-size>${value.fontSize}px</output></label>
-      <div class="chat-style-switches"><label>Show names<input type="checkbox" name="showNames" ${value.showNames ? 'checked' : ''}></label><label>Your bubbles<input type="checkbox" name="mine" ${value.mine ? 'checked' : ''}></label><label>Companion bubbles<input type="checkbox" name="theirs" ${value.theirs ? 'checked' : ''}></label><label>Show avatars<input type="checkbox" name="showAvatars" ${value.showAvatars ? 'checked' : ''}></label></div>
-      ${select('material','Bubble finish', [['default','Default'],['liquid','Liquid glass'],['frosted','Frosted glass']],value.material)}
-
-      <label class="chat-style-field"><span>Opacity <output>${value.opacity}%</output></span><input name="opacity" type="range" min="0" max="100" value="${value.opacity}"></label>
-      <label class="chat-style-field"><span>Bubble color</span><input name="color" type="color" value="${value.color}"></label>
-      <h3>Avatar frame</h3><label class="chat-background-picker"><span>Choose a frame ↗</span><input type="file" accept="image/png,image/webp" name="avatarFrame"></label><button type="button" data-frame-reset>Remove avatar frame</button><p>Use a square image with a transparent center. Applies to both speakers in this conversation.</p>
+      ${window.IFChatSpeakerStyle.markup(value, select, contact.kind === 'group' ? '<h3>Group avatar</h3><label class="chat-background-picker"><span>Choose a photo ↗</span><input type="file" accept="image/png,image/jpeg,image/webp" name="groupAvatar"></label><button type="button" data-group-avatar-reset>Restore group avatar</button><p data-group-avatar-status role="status"></p>' : '')}
       <h3>Background</h3><label class="chat-background-picker"><span>Choose a photo ↗</span><input type="file" accept="image/png,image/jpeg,image/webp" name="background"></label><button type="button" data-background-reset>Restore background</button><p class="chat-style-status" role="status"></p></div>`;
     root.querySelector('.chat-thread').append(panel);
     const status = text => panel.querySelector('.chat-style-status').textContent = text;
     function preview() {
       const node = panel.querySelector('.chat-style-preview');
-      node.dataset.material = value.material;
+      window.IFChatSpeakerStyle.apply(node,value);
       node.style.setProperty('--chat-font', {system:'system-ui, sans-serif',serif:'Georgia, serif',mono:'monospace'}[value.font]);
       node.style.setProperty('--chat-font-size', `${value.fontSize}px`);
       panel.querySelector('[data-font-size]').value = `${value.fontSize}px`;
       node.dataset.shape = value.shape;
       node.dataset.alignment = value.alignment;
-      node.dataset.mine = value.mine;
-      node.dataset.theirs = value.theirs;
-      node.dataset.showNames = value.showNames;
-      node.dataset.showAvatars = value.showAvatars;
-      node.style.setProperty('--bubble-color', value.color.match(/\w\w/g).map(part => parseInt(part,16)).join(' '));
-      node.style.setProperty('--bubble-opacity', value.opacity / 100);
-      node.style.setProperty('--preview-ink', value.opacity < 35 ? 'var(--chat-surface-ink)' : 'rgb(var(--if-theme-ink-rgb,52 79 66))');
-      node.style.setProperty('--chat-avatar-frame',value.avatarFrame ? `url("${value.avatarFrame}")` : 'none');
       const background = value.background || document.querySelector('.room-art')?.src;
       node.style.setProperty('background-image', background ? 'linear-gradient(#0004,#0004),url("' + background + '")' : 'none', 'important');
-      panel.querySelector('[name=opacity]').closest('label').querySelector('output').value = `${value.opacity}%`;
+      for (const side of ['mine','theirs']) panel.querySelector(`[data-speaker-opacity=${side}]`).value = `${value.speakers[side].opacity}%`;
     }
     function persist() {
       try { save(contact.id,value); apply(root,contact.id); status('Saved on this device.'); }
@@ -134,34 +121,66 @@
     }
     panel.querySelectorAll('select, input:not([type=file])').forEach(input => input.addEventListener('input', () => {
       if (input.type === 'radio' && !input.checked) return;
-      value[input.name] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
+      if (!window.IFChatSpeakerStyle.updateInput(input,value)) value[input.name] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
       persist();
     }, {signal}));
-    const imageVersions = {background:0,avatarFrame:0};
+    if (contact.kind === 'group') {
+      let avatarRevision = 0;
+      const avatarStatus = text => panel.querySelector('[data-group-avatar-status]').textContent = text;
+      function saveGroupAvatar(photo) {
+        const next = {...value, groupAvatar:photo};
+        try { save(contact.id, next); }
+        catch { throw Error('Could not save. Your previous avatar is kept.'); }
+        value.groupAvatar = photo;
+        const markup = window.IFMessagesView.avatar(contact, true);
+        root.querySelector('.chat-thread-header > .chat-avatar').outerHTML = markup;
+        panel.querySelector('.chat-preview-message > .chat-avatar').outerHTML = markup;
+        avatarStatus('Saved on this device.');
+      }
+      panel.querySelector('[name=groupAvatar]').addEventListener('change', async event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        const revision = ++avatarRevision;
+        if (!file) return;
+        avatarStatus('Opening photo…');
+        try {
+          const photo = await window.IFAvatarImages.read(file);
+          if (signal.aborted || revision !== avatarRevision) return;
+          saveGroupAvatar(photo);
+        } catch (error) {
+          if (!signal.aborted && revision === avatarRevision) avatarStatus(error.message || 'Could not save this photo.');
+        }
+      }, {signal});
+      panel.querySelector('[data-group-avatar-reset]').onclick = () => {
+        avatarRevision++;
+        try { saveGroupAvatar(null); }
+        catch { avatarStatus('Could not save. Your previous avatar is kept.'); }
+      };
+    }
+    window.IFChatSpeakerStyle.bindFrames(panel,value,persist,status,signal);
+    const imageVersions = {background:0};
     async function changeImage(event) {
       const name = event.target.name;
       const file = event.target.files[0];
       event.target.value = '';
       const revision = ++imageVersions[name];
       if (!file) return;
-      const frame = name === 'avatarFrame';
-      const types = frame ? ['image/png','image/webp'] : ['image/png','image/jpeg','image/webp'];
-      if (!types.includes(file.type) || file.size > 8 * 1024 * 1024) { status(frame ? 'Choose PNG or WebP under 8 MB.' : 'Choose PNG, JPEG or WebP under 8 MB.'); return; }
+      const types = ['image/png','image/jpeg','image/webp'];
+      if (!types.includes(file.type) || file.size > 8 * 1024 * 1024) { status('Choose PNG, JPEG or WebP under 8 MB.'); return; }
       const url = URL.createObjectURL(file);
       try {
         const image = new Image(); image.src = url; await image.decode();
         if (signal.aborted || revision !== imageVersions[name]) return;
-        const scale = Math.min(1,(frame ? 512 : 1200) / Math.max(image.width,image.height));
+        const scale = Math.min(1,1200 / Math.max(image.width,image.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
         canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-        value[name] = canvas.toDataURL(frame ? 'image/png' : 'image/jpeg',.85); persist();
+        value[name] = canvas.toDataURL('image/jpeg',.85); persist();
       } catch { if (!signal.aborted) status('This photo could not be opened.'); }
       finally { URL.revokeObjectURL(url); }
     }
-    for (const name of ['background','avatarFrame']) panel.querySelector(`[name=${name}]`).addEventListener('change',changeImage,{signal});
+    for (const name of ['background']) panel.querySelector(`[name=${name}]`).addEventListener('change',changeImage,{signal});
     panel.querySelector('[data-background-reset]').onclick = () => { imageVersions.background++; value.background = null; persist(); };
-    panel.querySelector('[data-frame-reset]').onclick = () => { imageVersions.avatarFrame++; value.avatarFrame = null; persist(); };
     panel.querySelector('[data-style-close]').onclick = () => { close(); onClose(); };
     panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); onClose(); } }, {signal});
     if (group) window.IFCompanionOrder.bind(panel.querySelector('[data-member-order]'), group, status, signal);

@@ -29,7 +29,7 @@
       ${window.IFContactUsage.markup(contact.id)}
       <div class="contacts-paper"><span class="contacts-section-label">INSTRUCTIONS</span><p>Personality and assigned prompt books</p><button type="button" class="contacts-text-button" data-contact-action="preview">Preview instructions <span aria-hidden="true">↗</span></button></div>
       ${window.IFConversationFiles.markup(contact)}
-      <button type="button" class="contacts-text-button contacts-delete" data-contact-action="delete">Delete profile</button>
+      <button type="button" class="contacts-text-button contacts-delete" data-contact-action="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg><span>Delete profile</span></button>
       <p class="contacts-footnote">Only this contact’s history is used in their window.</p></div><p class="contacts-status" role="status"></p></section>`;
   }
   function field(label, name, value, placeholder = '', options = '') {

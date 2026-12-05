@@ -23,7 +23,9 @@
   }
 
   function avatar(contact, small = false) {
-    const face = contact.custom ? (contact.avatar ? `<img src="${escapeText(contact.avatar)}" alt="">` : escapeText(Array.from(contact.name)[0])) : contact.kind === 'group' ? icon('heart') : '';
+    const photo = contact.kind === 'group' ? window.IFChatAppearance?.get(contact.id).groupAvatar : contact.avatar;
+    const face = photo ? `<img src="${escapeText(photo)}" alt="">`
+      : contact.custom ? escapeText(Array.from(contact.name)[0]) : contact.kind === 'group' ? icon('heart') : '';
     return `<span class="chat-avatar ${contact.portrait}${small ? ' chat-avatar-small' : ''}" aria-hidden="true">${face}</span>`;
   }
 
