@@ -103,7 +103,7 @@
       const headerActions = selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? categoryId ? categoryActions : privateActions : '';
       const search = `<label class="notes-search">${window.IFMessagesView.icon('search')}<input name="noteQuery" type="search" maxlength="200" value="${esc(query)}" aria-label="Search notes" placeholder="Search notes"></label>`;
       const header = timelinePage
-        ? `<header class="notes-timeline-top"><div class="notes-timeline-top-row"><button type="button" class="notes-category-back" data-notes-back aria-label="Back to categories">${window.IFMessagesView.icon('back')}</button>${timeline().weekControls()}${categories().picker(categoryId, categoryPickerOpen)}</div>${timeline().calendar(week, selectedDay, calendarNotes, true)}${categoryId === 'chat' ? `<div class="notes-chat-filter">${conversations(allHuman)}</div>` : ''}</header>`
+        ? `<header class="notes-timeline-top"><div class="notes-timeline-top-row"><button type="button" class="notes-category-back" data-notes-back aria-label="Back to categories">${window.IFMessagesView.icon('back')}</button>${timeline().weekControls(week, selectedDay)}${categories().picker(categoryId, categoryPickerOpen)}</div>${timeline().calendar(week, selectedDay, calendarNotes, true)}${categoryId === 'chat' ? `<div class="notes-chat-filter">${conversations(allHuman)}</div>` : ''}</header>`
         : `<header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${headerActions}</header>`;
       let content;
       if (categoryHome) content = categories().cards();

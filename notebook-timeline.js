@@ -31,15 +31,20 @@
     const month = `${first.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})} – ${last.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})} · ${last.getFullYear()}`;
     return `<div class="notes-calendar" aria-label="${month}">${compact ? '' : `<div class="notes-week-heading"><button type="button" data-notes-week="-1" aria-label="Previous week">‹</button><span>${month}</span><button type="button" data-notes-week="1" aria-label="Next week">›</button><button type="button" data-notes-all aria-pressed="${!selectedDay}">All</button></div>`}<div class="notes-week-days" aria-label="Week dates">${days}</div></div>`;
   }
-  function weekControls() {
-    return '<div class="notes-week-inline"><button type="button" data-notes-week="-1" aria-label="Previous week">‹</button><button type="button" data-notes-all>All</button><button type="button" data-notes-week="1" aria-label="Next week">›</button></div>';
+  function weekControls(start, selectedDay) {
+    const date = new Date((selectedDay || start) + 'T12:00:00');
+    if (!selectedDay) date.setDate(date.getDate() + 6);
+    const month = date.toLocaleDateString('en-US', {month: 'short', year: 'numeric'});
+    return `<div class="notes-week-inline"><button type="button" data-notes-week="-1" aria-label="Previous week">‹</button><button type="button" data-notes-all aria-label="${month} · Show all dates">${month}</button><button type="button" data-notes-week="1" aria-label="Next week">›</button></div>`;
   }
   function matches(notes, selectedDay) {
     return selectedDay ? notes.filter(note => dayKey(note.at) === selectedDay) : notes;
   }
   function markup(notes, card) {
-    let previous = '';
-    return `<div class="notes-timeline"><div class="notes-timeline-row notes-compose-row"><time>now</time><button type="button" data-notes-new aria-label="Write a new note"><svg viewBox="0 0 130 40" aria-hidden="true"><path d="m9 23 16-17c2-2 7 3 5 5L14 28l-7 2 2-7Zm13-14 6 6M7 31l7-3M36 27c10-12 15 12 25 0s15 12 25 0 15 12 25 0"/></svg></button></div>${notes.map(note => {
+    const today = new Date();
+    let previous = dayKey(today);
+    const todayLabel = today.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+    return `<div class="notes-timeline"><h3 class="notes-day-heading">${esc(todayLabel)}</h3><div class="notes-timeline-row notes-compose-row"><time>now</time><button type="button" data-notes-new aria-label="Write a new note"><svg viewBox="0 0 130 40" aria-hidden="true"><path d="m9 23 16-17c2-2 7 3 5 5L14 28l-7 2 2-7Zm13-14 6 6M7 31l7-3M36 27c10-12 15 12 25 0s15 12 25 0 15 12 25 0"/></svg></button></div>${notes.map(note => {
       const date = new Date(note.at);
       const key = dayKey(date);
       const heading = key === previous ? '' : `<h3 class="notes-day-heading">${esc(key ? date.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : 'Date unknown')}</h3>`;
