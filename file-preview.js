@@ -50,21 +50,24 @@
     document.addEventListener('keydown', onKeydown, true);
 
     try {
-      let item = await window.IFFileStore.get(id);
-      const blob = await window.IFFileStore.blob(id);
+      let item = id ? await window.IFFileStore.get(id) : {id: '', name: '', description: '', type: 'image/'};
+      const blob = id ? await window.IFFileStore.blob(id) : null;
       const text = ['text/plain', 'text/html'].includes(item.type) ? await blob.text() : '';
       const shares = await window.IFFileStore.read('shares');
-      const galleryEnabled = options.allowStickerCollection && item.type.startsWith('image/');
+      const galleryEnabled = options.photoGallery === true;
+      const canCollect = options.allowStickerCollection && item.type.startsWith('image/');
       if (closed) return close;
       if (!galleryEnabled && !['text/plain', 'text/html'].includes(item.type)) objectUrl = URL.createObjectURL(blob);
       const card = dialog.querySelector('.file-preview-card');
+      card.classList.toggle('sticker-gallery', galleryEnabled);
       card.innerHTML = `${closeButton}<h3 hidden>${esc(item.name)}</h3>
         <div class="file-preview-content">${galleryEnabled ? '<div data-photo-gallery></div>' : mediaMarkup(item, objectUrl, text)}</div>
-        <p class="file-preview-source">${esc(window.IFFileStore.sourceLabel(item.source))}</p>
+        <p class="file-preview-source">${item.id ? esc(window.IFFileStore.sourceLabel(item.source)) : ''}</p>
         <div data-preview-shares>${shareMarkup(shares.filter(share => share.fileId === id))}</div>
         <form data-file-preview-details><label>Name<input name="name" value="${esc(item.name)}" required maxlength="180"></label>
-        <label>Description<textarea name="description" rows="2" maxlength="500">${esc(item.description)}</textarea></label><div class="file-preview-actions"><button type="submit">Save details</button>
-        ${galleryEnabled ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}</div></form>
+        <label>Description<textarea name="description" rows="2" maxlength="500">${esc(item.description)}</textarea></label>${galleryEnabled ? '<div class="file-preview-actions">' : ''}<button type="submit" ${item.id ? '' : 'disabled'}>Save details</button>
+        ${galleryEnabled ? '<button type="button" data-collect-file' + (item.id ? '' : ' disabled') + '>Add to stickers</button></div>' : ''}</form>
+        ${canCollect && !galleryEnabled ? '<button type="button" data-collect-file>Add to stickers</button>' : ''}
         <p class="file-preview-status" role="status"></p>`;
       card.querySelector('[data-file-preview-close]').addEventListener('click', close);
       card.querySelector('[data-collect-file]')?.addEventListener('click', async event => {
@@ -109,6 +112,7 @@
           card.querySelector('.file-preview-source').textContent = window.IFFileStore.sourceLabel(item.source);
           card.querySelector('[data-preview-shares]').innerHTML = shareMarkup(shares.filter(share => share.fileId === item.id));
           card.querySelector('.file-preview-status').textContent = '';
+          card.querySelectorAll('.file-preview-actions button').forEach(button => { button.disabled = false; });
         }, error => { card.querySelector('.file-preview-status').textContent = error.message; });
         if (closed) release(); else releaseGallery = release;
       }

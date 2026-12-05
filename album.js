@@ -94,6 +94,17 @@
   async function addPhotos() {
     const target = book();
     const current = generation;
+    if (target.id === 'stickers') {
+      await window.IFFilePreview.open(root, currentPhoto()?.id || '', {
+        allowStickerCollection: true, photoGallery: true,
+        onClose: () => {
+          if (current !== generation || !root || target.id !== book().id) return;
+          loadPhotos().then(() => { if (current === generation && root) update(); })
+            .catch(error => { if (current === generation && root) root.querySelector('.album-status').textContent = error.message; });
+        }
+      });
+      return;
+    }
     await window.IFAlbumPhotoPicker.open(root, target, async message => {
       if (current !== generation || !root || target.id !== book().id) return;
       books = window.IFCollections.books();
@@ -112,18 +123,27 @@
     const display = root.querySelector('.album-display');
     const current = generation;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let outgoing, incoming;
     try {
-      if (!reduced) await display.animate([{transform:'translateX(0)', opacity:1}, {transform:`translateX(${-direction * 75}%)`, opacity:0}], {duration:280, easing:'ease-in'}).finished;
+      if (!reduced) {
+        outgoing = display.animate([{transform:'translateX(0)', opacity:1}, {transform:`translateX(${-direction * 75}%)`, opacity:0}], {duration:280, easing:'ease-in', fill:'forwards'});
+        await outgoing.finished;
+      }
       if (current !== generation) return;
       bookIndex = next;
       index = 0;
       await loadPhotos();
       if (current !== generation) return;
       update();
-      if (!reduced) await display.animate([{transform:`translateX(${direction * 75}%)`, opacity:0}, {transform:'translateX(0)', opacity:1}], {duration:380, easing:'ease-out'}).finished;
+      if (!reduced) {
+        incoming = display.animate([{transform:`translateX(${direction * 75}%)`, opacity:0}, {transform:'translateX(0)', opacity:1}], {duration:380, easing:'ease-out', fill:'forwards'});
+        await incoming.finished;
+      }
     } catch (error) {
       if (current === generation && root) root.querySelector('.album-status').textContent = error.message;
     } finally {
+      outgoing?.cancel();
+      incoming?.cancel();
       if (current === generation) { switching = false; update(); }
     }
   }
