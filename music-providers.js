@@ -1,8 +1,7 @@
 /* Provider responses become the same small track format consumed by IF. */
 (() => {
   const store = () => window.IFMusicStore;
-  /* Saved official credentials choose the NetEase OpenAPI; without them the app uses device-local direct mode. */
-  const direct = () => { try { return store().neteaseAccess().source === 'none'; } catch { return false; } };
+  const direct = () => store().neteaseMode() === 'direct';
   async function audius(path, signal, query = {}) {
     const key = store().secret('audius').apiKey;
     if (!key) throw Error('Save your Audius API key first.');
@@ -11,16 +10,19 @@
     if (!result || result.error) throw Error('Audius rejected the request. Check your API key and access.');
     return result.data;
   }
-  async function check(provider, signal) {
+  async function check(provider, signal, mode) {
     if (provider === 'netease') {
-      if (direct()) {
-        const message = await window.IFMusicDirect.status(signal);
-        if (window.IFMusicDirect.signedIn()) store().markConnected(provider, true);
+      const selected = mode || store().neteaseMode();
+      if (selected === 'direct') return window.IFMusicDirect.status(signal);
+      if (selected !== 'openapi') throw Error('Choose Direct or OpenAPI.');
+      try {
+        const message = await window.IFMusicNetEase.check(signal);
+        store().updateNeteaseConnection('openapi', {connected:true});
         return message;
+      } catch (error) {
+        if (!signal?.aborted) store().updateNeteaseConnection('openapi', {connected:false});
+        throw error;
       }
-      const message = await window.IFMusicNetEase.check(signal);
-      store().markConnected(provider, true);
-      return message;
     }
     await audius('/tracks/trending',signal,{limit:1});
     store().markConnected(provider,true);

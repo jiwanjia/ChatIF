@@ -55,7 +55,7 @@
     try {
       change(state => {
         state.connections[provider] = provider === 'audius' ? {name:'Audius', connected:false}
-          : {name:'NetEase Cloud Music', appId:String(metadata.appId).trim(), device:metadata.device, connected:false};
+          : {...state.connections.netease, name:'NetEase Cloud Music', appId:String(metadata.appId).trim(), device:metadata.device, connected:false, openapiConnected:false};
       });
     } catch {
       window.IFCredentials.set('music', provider, before);
@@ -64,6 +64,26 @@
   }
   function setSecret(provider, update) {
     window.IFCredentials.set('music', provider, JSON.stringify({...secret(provider), ...update}));
+  }
+  function neteaseMode() {
+    const selected = read().connections.netease?.mode;
+    if (selected === 'direct' || selected === 'openapi') return selected;
+    if (/(?:^|;\s*)MUSIC_U=[^;]+/.test(String(secret('netease-local').cookie || ''))) return 'direct';
+    return neteaseAccess().source === 'saved' ? 'openapi' : 'direct';
+  }
+  function updateNeteaseConnection(mode, {select = false, connected} = {}) {
+    if (!['direct','openapi'].includes(mode)) throw Error('Choose Direct or OpenAPI.');
+    try {
+      change(state => {
+        const connection = state.connections.netease || {name:'NetEase Cloud Music'};
+        if (select) connection.mode = mode;
+        if (typeof connected === 'boolean') connection[mode + 'Connected'] = connected;
+        state.connections.netease = connection;
+      });
+    } catch {
+      throw Error('Could not save the NetEase connection state. Previous settings and credentials are kept.');
+    }
+    window.dispatchEvent(new CustomEvent('if-music-connection-change'));
   }
   function create(name) {
     name = String(name || '').trim().slice(0, 80);
@@ -124,7 +144,7 @@
       return id;
     });
   }
-  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, neteaseAccess, create, rename, destroy, add, remove, exportPlaylist, importPlaylist,
+  window.IFMusicStore = {read, track, identity, safeUrl, secret, setSecret, saveConnection, neteaseAccess, neteaseMode, updateNeteaseConnection, create, rename, destroy, add, remove, exportPlaylist, importPlaylist,
     markConnected(provider, connected) { change(state => { if (state.connections[provider]) state.connections[provider].connected = connected; }); },
     deviceId() { return change(state => state.deviceId); }};
 })();

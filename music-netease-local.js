@@ -8,7 +8,7 @@
     catch { return {}; }
   }
   function cookie() { return String(secret().cookie || ''); }
-  function signedIn() { return cookie().includes('MUSIC_U='); }
+  function signedIn() { return /(?:^|;\s*)MUSIC_U=[^;]+/.test(cookie()); }
   function nickname() { return String(secret().nickname || ''); }
   function csrf() {
     const match = cookie().match(/(?:^|;\s*)__csrf=([^;]+)/);
@@ -16,7 +16,9 @@
   }
   async function weapi(path, params, signal) {
     if (!signedIn()) throw Error('Sign in with NetEase Cloud Music first (Connections).');
-    const result = await window.IFMusicNetwork.native('weapi', {path, params:JSON.stringify(params), cookie:cookie(), csrf:csrf()}, {signal});
+    const requestCookie = cookie();
+    const result = await window.IFMusicNetwork.native('weapi', {path, params:JSON.stringify(params), cookie:requestCookie, csrf:csrf()}, {signal});
+    if (cookie() !== requestCookie) throw Error('NetEase login changed during the request. Try again.');
     const httpStatus = Number(result?.status);
     if (!Number.isInteger(httpStatus) || httpStatus < 100 || httpStatus > 599) throw Error('NetEase direct mode returned no valid HTTP status.');
     if (httpStatus < 200 || httpStatus >= 300) throw Error(`NetEase direct request failed (HTTP ${httpStatus}). Please try again later.`);
@@ -26,7 +28,10 @@
     if (!data || typeof data !== 'object' || Array.isArray(data) || !['number', 'string'].includes(typeof data.code) || String(data.code).trim() === '') throw Error('NetEase direct mode returned an unexpected response.');
     const code = Number(data.code);
     if (!Number.isInteger(code)) throw Error('NetEase direct mode returned an unexpected response.');
-    if (code === 301) throw Error('NetEase sign-in expired. Open Connections and sign in again.');
+    if (code === 301) {
+      store().updateNeteaseConnection('direct', {connected:false});
+      throw Error('NetEase sign-in expired. Open Connections and sign in again.');
+    }
     if (code === -460) throw Error('NetEase refused this network. Try again later.');
     if (code !== 200) throw Error(`NetEase direct request failed (code ${code}).`);
     return data;
@@ -34,7 +39,7 @@
   async function signIn(signal) {
     const result = await window.IFMusicNetwork.native('signIn', {}, {signal, timeoutMs:310000});
     if (!result.signedIn || !signedIn()) throw Error('NetEase login was not saved. Please try Sign in again.');
-    store().markConnected('netease', true);
+    store().updateNeteaseConnection('direct', {select:true, connected:true});
     return 'Signed in.';
   }
   async function beginLogin(signal) {
@@ -57,8 +62,8 @@
       const raw = String(data.cookie || '');
       if (!raw.includes('MUSIC_U=')) throw Error('NetEase returned no sign-in cookie. Try again.');
       store().setSecret(secretKey, {cookie: raw, loginKey:'', loginExpiresAt:0});
-      store().markConnected('netease', true);
-      const name = await status(signal, true).catch(() => '');
+      store().updateNeteaseConnection('direct', {select:true, connected:false});
+      const name = await status(signal, true);
       const saved = name.startsWith('Signed in ·') ? name.slice(12).trim() : '';
       if (saved) store().setSecret(secretKey, {nickname: saved});
       return name.startsWith('Signed in ·') ? name : 'Signed in.';
@@ -72,21 +77,26 @@
     throw Error('Authorization check failed. Return to IF to retry.');
   }
   async function status(signal, silent = false) {
+    const checkedCookie = cookie();
     if (!signedIn()) {
+      store().updateNeteaseConnection('direct', {connected:false});
       if (silent) return 'Not signed in';
       return 'Not signed in · use Direct sign-in below.';
     }
     try {
       const data = await weapi('nuser/account/get', {}, signal);
+      const accountId = Number(data?.account?.id || data?.profile?.userId || 0);
+      if (!Number.isFinite(accountId) || accountId <= 0) throw Error('NetEase did not verify an account for this saved login. Sign in again.');
+      store().updateNeteaseConnection('direct', {connected:true});
       return data?.profile?.nickname ? `Signed in · ${data.profile.nickname}` : 'Signed in';
     } catch (error) {
-      if (error?.message?.includes('expired')) return 'Sign-in expired · sign in again.';
+      if (!signal?.aborted && cookie() === checkedCookie) store().updateNeteaseConnection('direct', {connected:false});
       throw error;
     }
   }
   function logout() {
     store().setSecret(secretKey, {cookie: '', nickname: '', loginKey:'', loginExpiresAt:0});
-    store().markConnected('netease', false);
+    store().updateNeteaseConnection('direct', {connected:false});
   }
   async function search(query, signal, offset = 0) {
     const data = await weapi('cloudsearch/get/web', {s:query, type:1, limit:20, offset}, signal);

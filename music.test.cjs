@@ -19,6 +19,7 @@ function fixture(names = ['credential-store','music-store','music-lyrics','music
     pause() { this.paused=true; this.dispatchEvent(new Event('pause')); }
   }
   const context = vm.createContext({window, crypto:webcrypto, URL, URLSearchParams, AbortController, DOMException,
+    document:{visibilityState:'visible', addEventListener() {}},
     TextEncoder, TextDecoder, Uint8Array, atob, btoa, setTimeout, clearTimeout, setInterval, clearInterval, CustomEvent, Audio:FakeAudio,
     localStorage:{getItem:key=>values.get(key) || null, setItem(key,value) { if (fail && key === 'if.music.v1') throw Error('quota'); values.set(key,value); }, removeItem:key=>values.delete(key)}});
   for (const name of names) vm.runInContext(fs.readFileSync(name+'.js','utf8'),context);
@@ -281,7 +282,7 @@ test('music forms hydrate saved inputs and never clear them on save', () => {
   const nodes = ['privateKey','appSecret'].map(name => ({dataset:{musicSaved:name}}));
   const form = {dataset:{musicConnection:'netease'}, elements:fields, isConnected:true,
     querySelectorAll:selector => selector === '[data-music-saved]' ? nodes : [fields.privateKey,fields.appSecret],
-    querySelector:() => status, closest:() => ({querySelector:() => summary})};
+    querySelector:selector => selector === '.music-connection-status' ? status : null, closest:() => ({querySelector:() => summary})};
   const container = {querySelectorAll:() => [form], addEventListener:(name,listener) => {listeners[name]=listener;}};
   const submit = () => listeners.submit({target:{closest:() => form},preventDefault(){}});
   w.IFMusicConnections.bind(container);
@@ -415,7 +416,7 @@ test('direct mode signs in on this device and searches through native weapi', as
       assert.match(input.body,/key=direct-key/);
       return {status:200,body:JSON.stringify({code:803,cookie:'MUSIC_U=fixture-user; __csrf=fixture-csrf'})};
     }
-    if(input.path==='nuser/account/get') return {status:200,body:JSON.stringify({code:200,profile:{nickname:'Yue'}})};
+    if(input.path==='nuser/account/get') return {status:200,body:JSON.stringify({code:200,profile:{userId:42,nickname:'Yue'}})};
     if(input.path==='cloudsearch/get/web') return {status:200,body:JSON.stringify({code:200,result:{songs:[{id:42,name:'Direct song',ar:[{name:'A'}],al:{name:'B',picUrl:'http://p1.music.126.net/c.jpg'},dt:1000}]}})};
     if(input.path==='song/enhance/player/url') return {status:200,body:JSON.stringify({code:200,data:[{url:'http://m10.music.126.net/a.mp3'}]})};
     if(input.path==='song/lyric') return {status:200,body:JSON.stringify({code:200,lrc:{lyric:'[00:01.00]Hello'}})};
@@ -469,7 +470,7 @@ function connectionButtons(w, context, provider = 'netease') {
     querySelectorAll:() => [],
     closest:() => ({querySelector:() => summary})};
   w.IFMusicConnections.bind({querySelectorAll:() => [form],addEventListener:(name,listener) => {listeners[name] = listener;}});
-  return {status,login,directState,directLogin,directLogout,form,async click(attribute) {
+  return {status,login,summary,directState,directLogin,directLogout,form,async click(attribute) {
     const button = {hasAttribute:name => name === attribute};
     listeners.click({target:{closest:selector => selector === 'button' ? button : form}});
     await new Promise(resolve => setImmediate(resolve));
@@ -505,6 +506,8 @@ test('direct mode reports transport and response failures without exposing or de
 
 test('native direct sign-in keeps saved credentials and fetches versioned lyrics', async () => {
   const {w} = fixture(['credential-store','music-store','music-lyrics','music-network','music-netease-local']);
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-official-key'});
+  w.IFMusicStore.updateNeteaseConnection('openapi',{select:true,connected:true});
   w.IFAndroidMusic = nativeMock(w, input => {
     assert.equal(input.path, 'song/lyric');
     assert.deepEqual(JSON.parse(input.params), {id:'42',tv:-1,lv:-1,rv:-1,kv:-1,_nmclfl:1});
@@ -516,6 +519,10 @@ test('native direct sign-in keeps saved credentials and fetches versioned lyrics
     setImmediate(() => w.IFMusicNativeResult(id, Buffer.from(JSON.stringify({signedIn:true})).toString('base64')));
   };
   assert.equal(await w.IFMusicDirect.signIn(), 'Signed in.');
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,true);
+  assert.equal(w.IFMusicStore.read().connections.netease.openapiConnected,true);
+  assert.equal(w.IFMusicStore.neteaseAccess().privateKey,'saved-official-key');
   assert.equal(w.IFMusicDirect.signedIn(), true);
   assert.equal(w.IFMusicStore.secret('netease-local').cookie, 'MUSIC_U=fixture-user');
   assert.equal((await w.IFMusicDirect.lyrics({id:'42'})).lines[0].text, 'Hello');
@@ -531,7 +538,7 @@ test('new users can check and authorize the official connection through buttons'
   w.IFMusicNetEase.pollLogin = async key => { calls.push(key); return 'Authorized'; };
   const ui = connectionButtons(w,context);
   await ui.click('data-music-check');
-  assert.equal(ui.status.textContent,'Connected');
+  assert.equal(ui.status.textContent,'OpenAPI · Connected');
   await ui.click('data-music-authorize');
   assert.match(ui.login.innerHTML,/Check authorization/);
   await ui.click('data-music-poll');
@@ -542,7 +549,7 @@ test('new users can check and authorize the official connection through buttons'
   assert.equal(values.get('if.music.v1'),undefined);
 });
 
-test('direct sign-in starts an automatic check and leaves one button at a time', async () => {
+test('direct sign-in starts an automatic check and keeps the sign-in retry available', async () => {
   const {w,context,values} = fixture();
   const calls = [];
   let signedIn = false;
@@ -563,7 +570,8 @@ test('direct sign-in starts an automatic check and leaves one button at a time',
   assert.ok(calls.includes('poll:direct-key'));
   assert.equal(ui.status.textContent,'Signed in.');
   assert.equal(ui.login.innerHTML,'');
-  assert.equal(ui.directLogin.hidden,true);
+  assert.equal(ui.directLogin.hidden,false);
+  assert.equal(ui.directLogin.textContent,'Sign in again');
   assert.equal(ui.directLogout.hidden,false);
   await ui.click('data-music-direct-logout');
   assert.equal(calls[calls.length-1],'logout');
@@ -583,7 +591,7 @@ test('NetEase button failures preserve saved credentials and report the actual e
   }};
   const ui = connectionButtons(w,context);
   await ui.click('data-music-check');
-  assert.equal(ui.status.textContent,'Fixture service unavailable');
+  assert.equal(ui.status.textContent,'OpenAPI: Fixture service unavailable');
   assert.deepEqual(Array.from(values.entries()),before);
 });
 
@@ -604,6 +612,158 @@ test('music forms always show NetEase credential fields and direct sign-in', () 
   assert.match(markup,/Direct mode/);
   assert.doesNotMatch(markup,/<label hidden>/);
   assert.doesNotMatch(markup,/built into this app/);
+});
+
+test('legacy dual credentials route Direct modules through mocked native transport, never OpenAPI', async () => {
+  const {w,values} = fixture(['credential-store','music-store','music-lyrics','music-network','music-netease','music-netease-local','music-providers']);
+  const privateKey = generateKeyPairSync('rsa',{modulusLength:1024}).privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey});
+  w.IFMusicStore.setSecret('netease',{anonymousToken:'saved-guest',accessToken:'saved-user'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=saved-direct; __csrf=saved-csrf'});
+  const playlist = w.IFMusicStore.create('Keep playlist');
+  w.IFMusicStore.add(playlist,[song]);
+  const savedOfficial = values.get('if.credentials.v1.music.netease');
+  const seen = [];
+  w.IFAndroidMusic = nativeMock(w, input => {
+    seen.push(input);
+    if (input.url) return {status:200,body:JSON.stringify({code:301,message:'用户未授权当前接口'})};
+    if (input.path === 'nuser/account/get') return {status:200,body:JSON.stringify({code:200,profile:{userId:42,nickname:'Yue'}})};
+    if (input.path === 'cloudsearch/get/web') return {status:200,body:JSON.stringify({code:200,result:{songs:[{id:42,name:'Direct song'}]}})};
+    if (input.path === 'song/enhance/player/url') return {status:200,body:JSON.stringify({code:200,data:[{url:'https://audio.test/direct.mp3'}]})};
+    return {status:200,body:JSON.stringify({code:200,lrc:{lyric:'[00:01.00]Direct lyric'}})};
+  });
+  assert.equal(w.IFMusicProviders.direct(),true);
+  assert.equal(await w.IFMusicProviders.check('netease'),'Signed in · Yue');
+  const found = await w.IFMusicProviders.search('netease','query');
+  assert.equal(found[0].title,'Direct song');
+  assert.equal((await w.IFMusicProviders.stream(found[0])).url,'https://audio.test/direct.mp3');
+  assert.equal((await w.IFMusicProviders.lyrics(found[0])).lines[0].text,'Direct lyric');
+  assert.deepEqual(seen.map(input => input.path),['nuser/account/get','cloudsearch/get/web','song/enhance/player/url','song/lyric']);
+  assert.ok(seen.every(input => input.cookie === 'MUSIC_U=saved-direct; __csrf=saved-csrf'));
+  await assert.rejects(w.IFMusicProviders.check('netease',undefined,'openapi'),/profile check failed.*301/);
+  assert.equal(new URL(seen.at(-1).url).hostname,'openapi.music.163.com');
+  assert.ok(new URL(seen.at(-1).url).pathname.includes('profile'));
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,true);
+  assert.equal(w.IFMusicStore.read().connections.netease.openapiConnected,false);
+  assert.equal(values.get('if.credentials.v1.music.netease'),savedOfficial);
+  assert.equal(w.IFMusicStore.exportPlaylist(playlist).tracks[0].id,song.id);
+});
+
+test('explicit NetEase mode persists across reload and controls every music operation', async () => {
+  const {w,context,values} = fixture(['credential-store','music-store','music-providers']);
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=saved-direct'});
+  const before = values.get('if.credentials.v1.music.netease-local');
+  const calls = [];
+  function provider(name) {
+    return {search:async () => {calls.push(name + ':search');return [];},
+      stream:async () => {calls.push(name + ':stream');return {};},
+      lyrics:async () => {calls.push(name + ':lyrics');return {kind:'timed'};}};
+  }
+  w.IFMusicDirect = provider('direct');
+  w.IFMusicNetEase = provider('openapi');
+  for (const mode of ['openapi','direct']) {
+    w.IFMusicStore.updateNeteaseConnection(mode,{select:true});
+    vm.runInContext(fs.readFileSync('music-store.js','utf8'),context);
+    assert.equal(w.IFMusicStore.neteaseMode(),mode);
+    await w.IFMusicProviders.search('netease','query');
+    await w.IFMusicProviders.stream({provider:'netease',id:'42',playable:true});
+    await w.IFMusicProviders.lyrics({provider:'netease',id:'42'});
+  }
+  assert.deepEqual(calls,['openapi:search','openapi:stream','openapi:lyrics','direct:search','direct:stream','direct:lyrics']);
+  w.IFMusicStore.updateNeteaseConnection('direct',{connected:true});
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,true);
+  assert.equal(values.get('if.credentials.v1.music.netease-local'),before);
+});
+
+test('Direct expiry never reports verified login or silently falls back to saved OpenAPI', async () => {
+  const {w,context,values} = fixture(['credential-store','music-store','music-lyrics','music-network','music-netease-local','music-providers']);
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=expired'});
+  w.IFMusicStore.updateNeteaseConnection('direct',{select:true,connected:true});
+  w.IFMusicStore.updateNeteaseConnection('openapi',{connected:true});
+  const before = values.get('if.credentials.v1.music.netease-local');
+  w.IFMusicNetEase = {check:async () => {throw Error('wrong official check');}, search:async () => {throw Error('wrong official search');}};
+  const ui = connectionButtons(w,context);
+  w.IFAndroidMusic = nativeMock(w, () => ({status:200,body:JSON.stringify({code:301})}));
+  await ui.click('data-music-direct-check');
+  assert.match(ui.status.textContent,/Direct:.*expired/);
+  assert.match(ui.summary.textContent,/Direct.*not checked/);
+  assert.equal(ui.directState.textContent,'Saved login · not checked');
+  assert.equal(ui.directLogin.hidden,false);
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,false);
+  assert.equal(w.IFMusicStore.read().connections.netease.openapiConnected,true);
+  await assert.rejects(w.IFMusicProviders.search('netease','query'),/expired/);
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  assert.equal(values.get('if.credentials.v1.music.netease-local'),before);
+  w.IFAndroidMusic = nativeMock(w, () => ({status:200,body:JSON.stringify({code:200,profile:null})}));
+  await assert.rejects(w.IFMusicProviders.check('netease'),/did not verify an account/);
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,false);
+  w.IFMusicConnections.unmount();
+});
+
+test('mode buttons and scoped checks keep the active summary independent of the other login', async () => {
+  const {w,context,values} = fixture();
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=saved-direct'});
+  w.IFMusicStore.updateNeteaseConnection('openapi',{select:true});
+  w.IFMusicDirect = {signedIn:()=>true,nickname:()=>''};
+  const calls = [];
+  w.IFMusicProviders = {check:async (provider,signal,mode) => {calls.push(mode);return 'Checked';}};
+  const ui = connectionButtons(w,context);
+  const official = values.get('if.credentials.v1.music.netease');
+  const direct = values.get('if.credentials.v1.music.netease-local');
+  assert.match(ui.summary.textContent,/^OpenAPI/);
+  await ui.click('data-music-direct-check');
+  assert.equal(ui.status.textContent,'Direct · Checked');
+  assert.equal(w.IFMusicStore.neteaseMode(),'openapi');
+  await ui.click('data-music-check');
+  assert.deepEqual(calls,['direct','openapi']);
+  await ui.click('data-music-use-direct');
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  assert.match(ui.summary.textContent,/^Direct/);
+  await ui.click('data-music-use-openapi');
+  assert.equal(w.IFMusicStore.neteaseMode(),'openapi');
+  assert.match(ui.summary.textContent,/^OpenAPI/);
+  assert.equal(values.get('if.credentials.v1.music.netease'),official);
+  assert.equal(values.get('if.credentials.v1.music.netease-local'),direct);
+  w.IFMusicConnections.unmount();
+});
+
+test('mode storage failure retains previous settings and unreadable credentials never select OpenAPI', async () => {
+  const {w,values,fail} = fixture(['credential-store','music-store','music-providers']);
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=saved-direct'});
+  w.IFMusicStore.updateNeteaseConnection('direct',{select:true});
+  const before = Array.from(values.entries());
+  fail();
+  assert.throws(() => w.IFMusicStore.updateNeteaseConnection('openapi',{select:true}),/Could not save/);
+  assert.deepEqual(Array.from(values.entries()),before);
+  assert.equal(w.IFMusicStore.neteaseMode(),'direct');
+  const unreadable = fixture(['credential-store','music-store','music-providers']);
+  unreadable.w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey:'saved-key'});
+  unreadable.values.set('if.credentials.v1.music.netease-local','{broken');
+  unreadable.w.IFMusicNetEase = {search:async () => {throw Error('wrong fallback');}};
+  await assert.rejects(unreadable.w.IFMusicProviders.search('netease','query'),/credential storage/);
+});
+
+test('successful official authorization selects OpenAPI without removing the saved Direct login', async () => {
+  const {w,values} = fixture();
+  const privateKey = generateKeyPairSync('rsa',{modulusLength:1024}).privateKey.export({format:'pem',type:'pkcs8'});
+  w.IFMusicStore.saveConnection('netease',{appId:'saved-app'},{privateKey});
+  w.IFMusicStore.setSecret('netease',{anonymousToken:'saved-guest'});
+  w.IFMusicStore.setSecret('netease-local',{cookie:'MUSIC_U=saved-direct'});
+  w.IFMusicStore.updateNeteaseConnection('direct',{select:true,connected:true});
+  const direct = values.get('if.credentials.v1.music.netease-local');
+  w.IFMusicNetwork = {request:async () => ({code:200,data:{status:803,accessToken:{accessToken:'authorized',refreshToken:'refresh'}}})};
+  await w.IFMusicNetEase.pollLogin('key');
+  assert.equal(w.IFMusicStore.neteaseMode(),'openapi');
+  assert.equal(w.IFMusicStore.read().connections.netease.openapiConnected,true);
+  assert.equal(w.IFMusicStore.read().connections.netease.directConnected,true);
+  assert.equal(values.get('if.credentials.v1.music.netease-local'),direct);
 });
 
 test('external media bridge reports state and forwards controls without network', () => {

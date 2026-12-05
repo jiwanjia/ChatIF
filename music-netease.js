@@ -139,7 +139,7 @@
       const auth = result.accessToken;
       if (!auth?.accessToken || auth.accessToken === 'null') throw Error('Authorization returned no user token.');
       store().setSecret('netease',{accessToken:auth.accessToken, refreshToken:auth.refreshToken});
-      store().markConnected('netease',true);
+      store().updateNeteaseConnection('openapi', {select:true, connected:true});
       return 'Authorized. You can search and listen.';
     }
     if (result.status === 801) return 'Waiting for you to open the authorization link.';
