@@ -88,6 +88,30 @@ test('local week navigation crosses month/year boundaries and All retains older 
   assert.equal(timeline.dayKey('invalid'), '');
 });
 
+test('photo picker reuses identical bytes and source digests without duplicating imports on retry', async () => {
+  const records = new Map([['old', {id: 'old', name: 'Old name', size: 3, type: 'image/png', blob: new Blob(['abc'])}]]);
+  let added = 0, failMetadata = false;
+  const window = {IFFileStore: {
+    blob: async id => records.get(id).blob,
+    add: async file => { const item = {id: 'new-' + ++added, size: file.size, type: 'image/png', blob: file}; records.set(item.id, item); return item; },
+    read: async (_table, id) => records.get(id),
+    put: async (_table, item) => { if (failMetadata) throw Error('Not saved'); records.set(item.id, item); }
+  }};
+  vm.runInContext(fs.readFileSync('album-photo-picker.js', 'utf8'), vm.createContext({window, crypto: webcrypto}));
+  const items = [...records.values()], imports = new Map(), hashes = new Map();
+  const file = new Blob(['abc']);
+  assert.equal((await window.IFAlbumPhotoPicker.importPhoto(file, items, imports, hashes)).id, 'old');
+  assert.equal(added, 0);
+  const different = new Blob(['xyz']);
+  failMetadata = true;
+  await assert.rejects(window.IFAlbumPhotoPicker.importPhoto(different, items, imports, hashes), /Not saved/);
+  failMetadata = false;
+  const retried = await window.IFAlbumPhotoPicker.importPhoto(different, items, imports, hashes);
+  assert.equal(added, 1);
+  assert.equal((await window.IFAlbumPhotoPicker.importPhoto(new Blob(['xyz']), items, imports, hashes)).id, retried.id);
+  assert.equal(added, 1);
+});
+
 test('Start Tomato uses the note title, rejects active timers and never changes the note', () => {
   const f = fixture(), p = f.window.IFPomodoro;
   const note = {author: 'user', title: 'Read a chapter'};

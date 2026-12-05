@@ -70,7 +70,9 @@
 .notes-entry .notes-text { font-size:13px; line-height:1.9; margin:14px 0; }
 .notes-entry-heading .notes-open { margin:0; padding:0; border:0; background:none; text-align:left; font-family:inherit; font-size:11px; line-height:1.6; color:inherit; opacity:.65; }
 .notes-entry textarea { display:block; width:100%; min-height:66px; padding:11px; resize:vertical; background:#ffffff50; border:1px solid #7d967d25; border-radius:12px; font-family:inherit; font-size:13px; line-height:1.8; color:inherit; }
-.notes-entry form button { margin-top:7px; }
+.notes-entry form button { margin-top:22px; }
+.notes-shell :is(.notes-entry textarea,.notes-editor textarea):focus { outline-offset:-2px; }
+.notes-editor > button[type=submit] { margin-top:18px; }
 .notes-companion-select { padding:8px 0; border:0; background:none; color:inherit; font:13px Georgia,serif; }
 .notes-owner-picker[hidden] { display:none; }
 .notes-mode-help, .notes-editor-help { margin:8px 0 18px; font-size:10px; line-height:1.75; opacity:.68; }

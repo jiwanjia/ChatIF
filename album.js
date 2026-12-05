@@ -27,7 +27,6 @@
     root.querySelector('.album-feature-photo').alt = photo?.title || '';
     root.querySelector('.album-shell').classList.toggle('is-open', opened);
     root.querySelector('.album-date').textContent = photo ? photo.sample ? 'A little collection · Sample' : window.IFFileStore.sourceLabel(photo.source) : 'Your book is ready to fill';
-    root.querySelector('[data-album-collect]').hidden = !opened || !photo || !!photo.sample || book().id === 'stickers';
     root.querySelector('.album-caption').textContent = photo?.title || '';
     root.querySelector('.album-counter').textContent = `${String(photos.length ? index + 1 : 0).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
     root.querySelector('[data-album-step="-1"]').disabled = index === 0;
@@ -44,6 +43,7 @@
     root.querySelector('[data-book-next]').disabled = switching || bookIndex === books.length - 1;
     root.querySelector('.album-book-nav').hidden = opened;
     root.querySelector('[data-album-add]').disabled = switching;
+    root.querySelector('[data-album-add]').hidden = opened && book().id === 'stickers';
     const link = root.querySelector('[data-book-notes]');
     link.hidden = !opened || !book().categoryId;
     link.textContent = book().categoryId ? `Notes · ${window.IFCollections.category(book().categoryId).name} ↗` : '';
@@ -93,31 +93,15 @@
 
   async function addPhotos() {
     const target = book();
-    const items = await window.IFFileStore.list({images: true});
-    if (!root || target !== book()) return;
-    const savedImports = new Map();
-    const dialog = window.IFCollectionDialog.open(root, 'Add photo', `<label>Import photos<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label><div class="collection-photo-options">${items.map(item => `<label><input type="checkbox" name="existing" value="${esc(item.id)}">${esc(item.name)}</label>`).join('')}</div>`, 'Add photos', async form => {
-      const ids = [...form.querySelectorAll('[name=existing]:checked')].map(input => input.value);
-      for (const file of form.elements.photos.files) {
-        if (!savedImports.has(file)) savedImports.set(file, await window.IFFileStore.add(file));
-        ids.push(savedImports.get(file).id);
-      }
-      if (!ids.length) throw Error('Choose photos to add.');
-      if (target.id === 'stickers') {
-        for (const id of ids) {
-          const item = await window.IFFileStore.get(id);
-          await window.IFStickers.collect(id, item.name.slice(0,80), item.description || item.name);
-        }
-      } else if (target.id !== 'photo') {
-        await window.IFCollections.addFiles(target.id, ids);
-        books = window.IFCollections.books();
-      }
+    const current = generation;
+    await window.IFAlbumPhotoPicker.open(root, target, async message => {
+      if (current !== generation || !root || target.id !== book().id) return;
+      books = window.IFCollections.books();
       await loadPhotos();
       index = 0;
       update();
-      root.querySelector('.album-status').textContent = 'Saved on this device · Also available in PHOTO';
+      root.querySelector('.album-status').textContent = message;
     });
-    dialog.querySelector('[name=photos]').onchange = () => savedImports.clear();
   }
 
   async function switchBook(direction) {
@@ -188,7 +172,7 @@
     root.querySelectorAll('[data-album-step]').forEach(button => button.addEventListener('click', () => step(Number(button.dataset.albumStep))));
     const tools = document.createElement('div');
     tools.className = 'album-file-tools';
-    tools.innerHTML = '<button type="button" data-album-add>+ Add</button><button type="button" data-album-collect hidden>Add to stickers</button><span class="album-file-status" role="status"></span>';
+    tools.innerHTML = '<button type="button" data-album-add>+ Add</button>';
     root.querySelector('.album-shell').append(tools);
     tools.querySelector('[data-album-add]').onclick = () => {
       if (!opened) addBook();
@@ -200,16 +184,6 @@
       const id = book().categoryId;
       document.querySelector('.app[data-app=notes]').click();
       window.IFNotebook.openCategory(id);
-    };
-    tools.querySelector('[data-album-collect]').onclick = () => {
-      const photo = currentPhoto();
-      if (!photo || photo.sample) return;
-      const overlay = document.createElement('section');
-      overlay.className = 'attachment-panel';
-      overlay.innerHTML = '<button type="button">Close photo details</button><div></div>';
-      root.append(overlay);
-      window.IFFiles.mount(overlay.querySelector('div'), photo.id);
-      overlay.querySelector('button').onclick = () => { window.IFFiles.unmount(); overlay.remove(); };
     };
     const stage = root.querySelector('.album-stage');
     const display = root.querySelector('.album-display');

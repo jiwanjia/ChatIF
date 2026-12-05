@@ -1,6 +1,6 @@
 /* In-page menus preserve the existing API form's values and change events. */
 (() => {
-  const selector = '.api-settings-page select, .voice-model-choices select';
+  const selector = '.api-settings-page select, .voice-model-choices select, .notes-shell select, .album-shell select, .collection-dialog select';
   const controls = new WeakMap();
   let nextId = 0;
   let opened;
