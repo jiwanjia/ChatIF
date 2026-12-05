@@ -39,7 +39,7 @@
     root.querySelector('.album-controls').hidden = !opened || photos.length < 2;
     root.querySelector('.album-caption').hidden = !opened;
     root.querySelector('.album-hint').textContent = opened ? 'Swipe softly, one memory at a time.' : 'Little things, softly kept.';
-    root.querySelector('[data-book-name]').textContent = `<${book().name}>`;
+    root.querySelector('[data-book-name]').textContent = `《${book().name}》`;
     root.querySelector('[data-book-prev]').disabled = switching || bookIndex === 0;
     root.querySelector('[data-book-next]').disabled = switching || bookIndex === books.length - 1;
     root.querySelector('.album-book-nav').hidden = opened;

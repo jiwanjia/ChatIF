@@ -32,3 +32,7 @@
 ## Follow-up: category add and back placement
 
 月月要求进入每个分类后右上角仍为 +，用于新增条目；返回上一级可放 Notes 下方、分类名左侧。本次采用分类行左侧 SVG 返回箭头，右上角 + 复用现有新增私人笔记入口，撤下列表内重复的 New private note 文字按钮。分类总览的 + 仍新增分类，条目详情/编辑的 Back 保持原用途。仅修改 notebook.js/css，不改存储；语法与定向 diff 核对，不新增测试、浏览器或 APK。精确提交并推送本轮文件，保留原并行改动，追加本机共享日志。
+
+## Follow-up: Photo book title
+
+按月月要求，Photo 书名从 13px 普通字改为 16px 加粗，名称外围改用《》。仅修改 album.js/css 的书名展示，语法与定向 diff 核对，不新增测试、浏览器或 APK；精确提交推送，追加本机共享日志。
