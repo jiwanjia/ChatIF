@@ -44,6 +44,8 @@
     root.querySelector('[data-book-next]').disabled = switching || bookIndex === books.length - 1;
     root.querySelector('.album-book-nav').hidden = opened;
     root.querySelector('[data-album-add]').disabled = switching;
+    root.querySelector('[data-album-manage]').hidden = !opened;
+    root.querySelector('[data-album-manage]').disabled = switching;
     const link = root.querySelector('[data-book-notes]');
     link.hidden = !opened || !book().categoryId;
     link.textContent = book().categoryId ? `Notes · ${window.IFCollections.category(book().categoryId).name} ↗` : '';
@@ -192,11 +194,20 @@
     root.querySelectorAll('[data-album-step]').forEach(button => button.addEventListener('click', () => step(Number(button.dataset.albumStep))));
     const tools = document.createElement('div');
     tools.className = 'album-file-tools';
-    tools.innerHTML = '<button type="button" data-album-add>+ Add</button><button type="button" data-album-collect hidden>Add to stickers</button>';
+    tools.innerHTML = `<div class="album-book-actions"><button type="button" data-album-add>+ Add</button><button type="button" data-album-manage aria-label="Manage photos" title="Manage photos">${window.IFCollectionManager.icon}</button></div><button type="button" data-album-collect hidden>Add to stickers</button>`;
     root.querySelector('.album-shell').append(tools);
     tools.querySelector('[data-album-add]').onclick = () => {
       if (!opened) addBook();
       else addPhotos().catch(error => { if (root) root.querySelector('.album-status').textContent = error.message; });
+    };
+    tools.querySelector('[data-album-manage]').onclick = () => {
+      const target = book();
+      const current = generation;
+      window.IFCollectionManager.photos(root, target, async () => {
+        if (current !== generation || !root || target.id !== book().id) return;
+        await loadPhotos();
+        if (current === generation && root) update();
+      }).catch(error => { if (root) root.querySelector('.album-status').textContent = error.message; });
     };
     tools.querySelector('[data-album-collect]').onclick = () => {
       const photo = currentPhoto();

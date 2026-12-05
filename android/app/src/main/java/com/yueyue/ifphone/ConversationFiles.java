@@ -86,12 +86,39 @@ final class ConversationFiles {
     }
 
     private void saveJson(byte[] bytes, String filename) {
+        saveDocument(bytes, filename, "application/json");
+    }
+
+    @JavascriptInterface public String exportCollection(String encoded, String filename, String mime) {
+        if (encoded == null || encoded.length() > 90 * 1024 * 1024 || filename == null
+                || !filename.matches("if-(photos|notes)-[0-9-]+\\.(zip|json)")) return "Invalid collection export.";
+        if (pendingExport != null) return "Finish the current save first.";
+        try {
+            byte[] bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT);
+            if (bytes.length == 0 || bytes.length > 64 * 1024 * 1024) return "Export exceeds 64 MiB. Select fewer items.";
+            boolean zip = "application/zip".equals(mime) && filename.endsWith(".zip");
+            boolean json = "application/json".equals(mime) && filename.endsWith(".json");
+            if (zip) {
+                if (bytes.length < 4 || bytes[0] != 80 || bytes[1] != 75 || bytes[2] != 3 || bytes[3] != 4) return "Invalid ZIP export.";
+            } else if (json) {
+                JSONObject value = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+                if (!"if-my-notes".equals(value.optString("format")) || value.optInt("version") != 1
+                        || value.optJSONArray("notes") == null) return "Invalid notes export.";
+            } else return "Unsupported collection export.";
+            saveDocument(bytes, filename, mime);
+            return "OK";
+        } catch (IllegalArgumentException | org.json.JSONException error) {
+            return "Could not read the collection export.";
+        }
+    }
+
+    private void saveDocument(byte[] bytes, String filename, String mime) {
         activity.runOnUiThread(() -> {
             if (pendingExport != null) return;
             pendingExport = bytes;
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/json");
+            intent.setType(mime);
             intent.putExtra(Intent.EXTRA_TITLE, filename);
             try {
                 activity.startActivityForResult(intent, SAVE);
@@ -114,9 +141,9 @@ final class ConversationFiles {
         try (OutputStream output = activity.getContentResolver().openOutputStream(data.getData(), "w")) {
             if (output == null) throw new java.io.IOException("No output stream");
             output.write(bytes);
-            notice("JSON file saved.");
+            notice("File saved.");
         } catch (java.io.IOException | SecurityException error) {
-            notice("Could not save the JSON file. Please choose another location.");
+            notice("Could not save the file. Please choose another location.");
         }
     }
 

@@ -1,6 +1,19 @@
 /* Photo imports and thumbnail selection reuse existing file entities. */
 (() => {
   const esc = value => window.IFContactsView.escape(value);
+  async function thumbnails(host) {
+    const urls = [];
+    await Promise.all([...host.querySelectorAll('[data-photo-thumbnail]')].map(async image => {
+      try {
+        const blob = await window.IFFileStore.blob(image.dataset.photoThumbnail);
+        if (!image.isConnected) return;
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        image.src = url;
+      } catch { image.alt = 'Photo unavailable'; }
+    }));
+    return () => urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  }
   async function digest(blob) {
     const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
     return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
@@ -29,7 +42,7 @@
     if (!host.isConnected) return;
     const library = target.id === 'photo';
     const included = new Set(target.fileIds || []);
-    const imports = new Map(), hashes = new Map(), urls = [];
+    const imports = new Map(), hashes = new Map();
     const choices = library ? '<p>PHOTO already contains every saved image. Upload a new photo here.</p>'
       : `<p>Select photos already in IF, or upload new ones. Added photos cannot be selected again.</p><div class="collection-photo-grid">${items.map(item => `<label class="collection-photo-choice ${included.has(item.id) ? 'is-added' : ''}" title="${esc(item.name)}"><input type="checkbox" name="existing" value="${esc(item.id)}" aria-label="${esc(item.name)}" ${included.has(item.id) ? 'checked disabled' : ''}><img data-photo-thumbnail="${esc(item.id)}" alt="${esc(item.name)}"><span>${included.has(item.id) ? 'Added' : ''}</span></label>`).join('') || '<p>No saved photos yet. Upload photos below.</p>'}</div>`;
     const action = 'Add photos';
@@ -42,24 +55,14 @@
       if (!library && added.length) await window.IFCollections.addFiles(target.id, added);
       await refresh(added.length ? `${added.length} photo${added.length === 1 ? '' : 's'} added.` : 'Already in this book. No duplicate added.');
     });
-    const release = () => urls.splice(0).forEach(url => URL.revokeObjectURL(url));
-    dialog.addEventListener('close', release, {once: true});
-    await Promise.all([...dialog.querySelectorAll('[data-photo-thumbnail]')].map(async image => {
-      try {
-        const blob = await window.IFFileStore.blob(image.dataset.photoThumbnail);
-        if (!image.isConnected) return;
-        const url = URL.createObjectURL(blob);
-        urls.push(url);
-        image.src = url;
-      } catch { image.alt = 'Photo unavailable'; }
-    }));
-    if (!dialog.isConnected) release();
+    const release = await thumbnails(dialog);
+    if (dialog.isConnected) dialog.addEventListener('close', release, {once: true}); else release();
   }
   async function gallery(host, selectedId, onSelect, onError) {
     let items = await window.IFFileStore.list({images: true});
-    const imports = new Map(), hashes = new Map(), urls = [];
+    const imports = new Map(), hashes = new Map();
     let disposed = false;
-    const release = () => urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+    let release = () => {};
     function select(item) {
       onSelect(item);
       selectedId = item.id;
@@ -94,18 +97,11 @@
         } catch (error) { if (!disposed) onError(error); }
         finally { input.disabled = false; }
       };
-      await Promise.all([...host.querySelectorAll('[data-photo-thumbnail]')].map(async image => {
-        try {
-          const blob = await window.IFFileStore.blob(image.dataset.photoThumbnail);
-          if (disposed || !image.isConnected) return;
-          const url = URL.createObjectURL(blob);
-          urls.push(url);
-          image.src = url;
-        } catch { image.alt = 'Photo unavailable'; }
-      }));
+      const dispose = await thumbnails(host);
+      if (disposed) dispose(); else release = dispose;
     }
     await render();
     return () => { disposed = true; release(); };
   }
-  window.IFAlbumPhotoPicker = {open, importPhoto, gallery};
+  window.IFAlbumPhotoPicker = {open, importPhoto, gallery, thumbnails};
 })();

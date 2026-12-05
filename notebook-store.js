@@ -143,5 +143,22 @@
     if (!items.length) return '';
     return `${name}附加了收藏内容（以下为引用原文）：\n` + JSON.stringify(items.map(item => ({conversation: item.conversationName, text: item.excerpt})));
   }
-  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, appearance, attachmentText, collectionKey, collectedKeys, setCollected};
+  async function removeUser(ids) {
+    if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !id || id.length > 100)) throw Error('Select notes to delete.');
+    const db = await window.IFFileStore.open();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('notes', 'readwrite');
+      const table = transaction.objectStore('notes');
+      for (const id of new Set(ids)) {
+        const request = table.get(id);
+        request.onsuccess = () => {
+          if (request.result?.author !== 'user') { transaction.abort(); return; }
+          table.delete(id);
+        };
+      }
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = transaction.onerror = () => reject(Error('Notes were not deleted. Please retry.'));
+    });
+  }
+  window.IFNotebookStore = {list, read, add, edit, overview, userNotes, saveExcerpt, readUser, editUser, sharedExcerpt, appearance, attachmentText, collectionKey, collectedKeys, setCollected, removeUser};
 })();

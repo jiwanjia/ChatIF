@@ -103,7 +103,7 @@
       const picker = human ? categoryId ? `<div class="notes-picker-row"><button type="button" class="notes-category-back" data-notes-back aria-label="Back to categories">${window.IFMessagesView.icon('back')}</button>${categories().picker(categoryId, categoryPickerOpen)}${categoryId === 'chat' ? conversations(allHuman) : ''}</div>` : '' : `<button type="button" class="notes-companion-select" data-notes-picker>${esc(profile?.name || 'Choose companion')} ⌄</button><div class="companion-orbit notes-owner-picker" ${pickerOpen ? '' : 'hidden'}>${profiles.map(item => `<button type="button" data-note-profile="${esc(item.id)}" aria-pressed="${item.id === profileId}" aria-label="${esc(item.name)}${item.archived ? ' · archived' : ''}">${window.IFCompanionOrder.portrait(item)}</button>`).join('')}</div>`;
       releaseCovers();
       const categoryHome = human && !categoryId && !selected && !editing;
-      const privateActions = `<div class="notes-header-actions"><button type="button" data-add-category aria-label="Add category">${window.IFMessagesView.icon('plus')}</button><button type="button" data-category-appearance aria-label="Category appearance">${window.IFMessagesView.icon('clothing')}</button></div>`;
+      const privateActions = `<div class="notes-header-actions"><button type="button" data-add-category aria-label="Add category">${window.IFMessagesView.icon('plus')}</button><button type="button" data-category-appearance aria-label="Category appearance">${window.IFMessagesView.icon('clothing')}</button><button type="button" data-notes-manage aria-label="Manage My notes" title="Manage My notes">${window.IFCollectionManager.icon}</button></div>`;
       const categoryActions = '';
       const timelinePage = human && categoryId && !selected && !editing;
       const headerActions = selected || editing ? '<button type="button" class="contacts-text-button" data-notes-back>Back</button>' : human ? categoryId ? categoryActions : privateActions : '';
@@ -168,6 +168,10 @@
     else if (button.hasAttribute('data-add-category')) categories().edit(root, '', render);
     else if (button.hasAttribute('data-edit-category')) categories().edit(root, button.dataset.editCategory, render);
     else if (button.hasAttribute('data-category-appearance')) categories().appearance(root, render);
+    else if (button.hasAttribute('data-notes-manage')) {
+      try { await window.IFCollectionManager.notes(root, render); }
+      catch (error) { status(error.message); }
+    }
     else if (button.hasAttribute('data-category-picker')) { categoryPickerOpen = !categoryPickerOpen; root.querySelector('.notes-category-options').hidden = !categoryPickerOpen; button.setAttribute('aria-expanded', String(categoryPickerOpen)); }
     else if (button.hasAttribute('data-category')) { categoryId = button.dataset.category; selectedDay = ''; conversationId = ''; categoryPickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
     else if (button.hasAttribute('data-note-tomato')) {

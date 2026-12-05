@@ -63,5 +63,24 @@
     const ids = new Set(book.fileIds);
     return files.filter(item => ids.has(item.id));
   }
-  window.IFCollections = {categories, category, saveCategory, books, addBook, addFiles, photos};
+  function planCategories(names) {
+    const value = read();
+    const before = JSON.stringify(value);
+    const ids = new Map();
+    for (const name of names) {
+      const label = title(name);
+      let item = value.categories.find(item => item.name === label);
+      if (!item) {
+        item = {id: crypto.randomUUID(), name: label};
+        value.categories.push(item);
+      }
+      ids.set(label, item.id);
+    }
+    return {value, before, ids};
+  }
+  function commitCategories(plan) {
+    if (JSON.stringify(read()) !== plan.before) throw Error('Categories changed during import. Please retry.');
+    if (JSON.stringify(plan.value) !== plan.before) save(plan.value);
+  }
+  window.IFCollections = {categories, category, saveCategory, books, addBook, addFiles, photos, planCategories, commitCategories};
 })();
