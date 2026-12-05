@@ -1,4 +1,5 @@
 .notes-shell h2 { font: italic 36px/1.1 Georgia,serif; margin: 7px 0 0; }
+.notes-shell .notes-header-actions [data-notes-manage] { display:flex; align-items:center; gap:3px; width:auto; padding-inline:4px; font-size:11px; }
 .notes-filters { display: flex; gap: 8px; margin: 12px 0 20px; }
 .notes-filters button { flex: 1; padding: 11px 5px; border: 1px solid transparent; border-radius: 18px; background: #ffffff60; font-size: 11px; }
 .notes-filters button[aria-pressed=true] { border-color: rgb(var(--if-accent-rgb, 113 139 114)); }

@@ -3,10 +3,10 @@
 [data-app="photo"] .panel-header > span { font: italic 13px Georgia,serif; }
 [data-app="photo"] .panel-content { padding: 0; min-height: 0; overflow: hidden; display: flex; }
 .album-shell { display: flex; flex-direction: column; width: 100%; min-height: 0; text-align: center; padding: 16px 12px 8px; color: #78665d; }
-.album-file-tools { display: flex; justify-content: center; gap: 12px; flex-shrink: 0; }
+.album-file-tools { display: flex; flex-wrap:wrap; justify-content: center; gap: 0 12px; flex-shrink: 0; }
 .album-file-tools button { border: 0; background: transparent; padding: 10px 8px; color: #907766; font-size: 10px; }
-.album-book-actions { display:flex; flex-direction:column; align-items:center; }
-.album-book-actions [data-album-manage] { display:grid; place-items:center; width:34px; height:30px; padding:4px; }
+.album-book-actions { display:contents; }
+.album-book-actions [data-album-manage] { display:flex; justify-content:center; align-items:center; gap:3px; order:1; flex:0 0 100%; height:30px; padding:4px; }
 .album-book-actions svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; }
 .album-file-tools [hidden] { display: none; }
 .album-file-tools .album-file-status { font-size: 10px; }

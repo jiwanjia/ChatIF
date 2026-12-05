@@ -1,7 +1,7 @@
 /* One selection dialog for Photo books and My notes. */
 (() => {
   const esc = value => window.IFContactsView.escape(value);
-  const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>';
+  const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg><span>Subtract</span>';
   const date = () => new Date().toISOString().slice(0, 10);
   async function photos(host, book, refresh) {
     return open(host, {
