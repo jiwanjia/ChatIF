@@ -90,3 +90,39 @@
 /* Keep the new/edit private-note resize corner visible, like saved note fields. */
 .notes-editor textarea { padding:11px; border:1px solid #7d967d25; border-radius:8px; }
 .notes-editor textarea::-webkit-resizer { width:15px; height:15px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15'%3E%3Cpath d='M3 12 12 3M8 12l4-4' fill='none' stroke='%237d967d' stroke-width='1'/%3E%3C/svg%3E") center/15px 15px no-repeat; }
+
+.notes-categories { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:15px 12px; padding:22px 0; }
+.notes-category { position:relative; min-width:0; height:74px; border:1px solid rgb(var(--if-accent-rgb,113 139 114) / .25); border-radius:19px; background:rgb(var(--if-soft-rgb,212 223 206) / .32); overflow:hidden; }
+.notes-category > button:first-child { width:100%; height:100%; padding:14px 42px 14px 16px; text-align:left; background:none; border:0; color:inherit; font:italic 21px Georgia,serif; overflow-wrap:anywhere; }
+.notes-category [data-edit-category] { position:absolute; right:7px; top:22px; width:29px; height:30px; border:0; background:none; color:inherit; }
+.notes-category svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.15; stroke-linecap:round; stroke-linejoin:round; }
+.notes-category.has-cover { border:0; background:none; }
+.notes-category.has-cover > button:first-child { padding:0; }
+.notes-category img { width:100%; height:100%; object-fit:cover; }
+.notes-category.has-cover [data-edit-category] { background:#f6f6efdd; border-radius:50%; }
+.notes-header-actions { display:flex; gap:10px; align-self:center; }
+.notes-header-actions button { width:30px; height:32px; padding:4px; border:0; background:none; color:inherit; }
+.notes-header-actions svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.4; }
+.notes-picker-row { display:flex; gap:15px; flex-wrap:wrap; align-items:center; }
+.notes-picker-row .notes-mode-help { display:none; }
+.notes-picker-row .notes-owner-picker { flex-basis:100%; }
+.notes-category-switch { display:contents; }
+.notes-category-options { display:flex; flex-basis:100%; flex-wrap:wrap; gap:8px; padding-bottom:9px; }
+.notes-category-options[hidden] { display:none; }
+.notes-category-options button { border:1px solid rgb(var(--if-accent-rgb,113 139 114) / .25); border-radius:13px; padding:8px 15px; background:#ffffff60; color:inherit; font:12px Georgia,serif; overflow-wrap:anywhere; max-width:100%; }
+.notes-category-options [aria-pressed=true] { background:rgb(var(--if-soft-rgb,212 223 206) / .7); }
+.notes-entry-actions { display:flex; gap:18px; }
+.notes-editor select { width:100%; border:1px solid #7d967d25; border-radius:10px; background:#ffffff60; color:inherit; padding:10px; }
+.collection-dialog { box-sizing:border-box; width:min(340px,calc(100% - 30px)); max-height:85%; overflow:auto; border:1px solid rgb(var(--if-border-rgb,221 226 216)); border-radius:23px; padding:22px; color:rgb(var(--if-ink-rgb,53 78 67)); background:rgb(var(--if-panel-rgb,246 246 239)); }
+.collection-dialog::backdrop { background:#182c264c; }
+.collection-dialog form { display:grid; gap:15px; }
+.collection-dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.collection-dialog h3 { font:italic 25px Georgia,serif; margin:0; }
+.collection-dialog [data-close] { background:none; border:0; color:inherit; font-size:22px; }
+.collection-dialog label { display:grid; gap:8px; font-size:12px; }
+.collection-dialog :is(input:not([type=checkbox]),select) { box-sizing:border-box; width:100%; min-width:0; padding:11px; border:1px solid #7d967d35; border-radius:10px; background:#fff6; color:inherit; font:13px system-ui,sans-serif; }
+.collection-dialog p { font-size:11px; line-height:1.7; margin:0; }
+.collection-dialog [role=status] { color:#98655a; }
+.collection-dialog button[type=submit] { padding:12px; border:0; border-radius:14px; background:rgb(var(--if-accent-rgb,113 139 114)); color:#fff; }
+.collection-photo-options { display:grid; gap:9px; max-height:190px; overflow:auto; }
+.collection-photo-options label { display:flex; align-items:center; overflow-wrap:anywhere; }

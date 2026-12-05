@@ -223,5 +223,17 @@
     return {mode: state.mode, status: state.status, remaining_seconds: Math.ceil(state.remaining / 1000), completed: state.completed,
       title: state.title, tasks: state.tasks, persistence: notice || 'saved', background_alarm: Boolean(window.IFAndroidReminder)};
   }
-  window.IFPomodoro = {mount, unmount() { root = undefined; }, tick, tool, focusTask};
+  function startNote(note) {
+    if (note?.author !== 'user' || typeof note.title !== 'string' || !note.title.trim()) throw Error('Save a titled private note first.');
+    tick();
+    if (isActive()) throw Error('Reset the current timer before starting a note.');
+    dismissReminder();
+    const previousTitle = state.title;
+    const previousTask = state.activeTaskId;
+    state.title = note.title.trim().slice(0, 120);
+    state.activeTaskId = null;
+    try { return tool({action: 'start', mode: 'focus'}); }
+    catch (error) { state.title = previousTitle; state.activeTaskId = previousTask; throw error; }
+  }
+  window.IFPomodoro = {startNote, mount, unmount() { root = undefined; }, tick, tool, focusTask};
 })();

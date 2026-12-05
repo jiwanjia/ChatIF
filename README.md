@@ -764,3 +764,12 @@ Latest authorized Personal package: [IF 0.9.3-test](.tmp/android/IF-0.9.3-person
 
 
 Personal package 0.9.4-test (code66): [download APK](.tmp/android/IF-0.9.4-personal-test.apk), 17,408,287 bytes. Includes the current UI/connection/reading updates, group avatars, independent speaker appearance, themed Tools/common app titles and latest composer SVG offsets. Offline build, original signing identity, 203 source/staged/APK assets and local download checks passed; actual Android/provider behavior awaits device acceptance. No General APK or Photo/Notes expansion. [Package evidence](docs/2026-12-05-package-0.9.4.md).
+
+
+## Photo books and My Notes categories · source preview
+
+Photo keeps the existing book model, with adjacent-book swipe transitions and PHOTO / STICKERS live collections. + Add creates a book while closed, or imports/selects photos while open. Custom books keep shared file references; an optional linked notebook opens its My Notes category without copying content. New stickers use the imported filename as an initial name/description and remain editable through the existing sticker controls.
+
+My Notes opens a two-column life / meal / chat / work category grid, with rename pens, + category and clothing-icon cover selection. Existing private notes appear in chat through a read-time default; companion notes remain separate. Category pages retain paper cards/search/editing, and chat retains its conversation filter. Category covers share the existing Files image store. Each user note can Start Tomato using its current title, with active timers protected; later note edits affect the next start only.
+
+20 focused Node checks passed. Isolated 390px CLI checks exercised category creation/rename/cover, note save/edit/reopen, save-failure draft retention and retry, category/conversation filters, book creation/swipe, photo/sticker references, linked-category navigation, Tomato title and reload persistence. No APK/version update or phone acceptance. Scope: [Photo/Notes plan](docs/2026-12-05-photo-notes-collections.md).
