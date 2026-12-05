@@ -11,3 +11,13 @@
 .little-room:not([data-shared-glass=true]) .app-panel { top:0; padding-top:38px; }
 .little-room:not([data-shared-glass=true]) .phone-home.is-app-open > .status-bar { position:relative; z-index:3; }
 .little-room:not([data-shared-glass=true]) .phone-home:has(.chat-thread) > .app-panel { padding-top:0; }
+
+/* Existing upper-left app titles share one format; content headings stay local. */
+.little-room .phone-home .app-panel .panel-content > h2,
+.little-room .phone-home .app-panel .panel-content :is(.contacts-heading h2,.music-heading h2,.calls-directory > header h2,.files-shell > header > h2,.pomodoro-shell > h2,.tools-shell > header > h2,.worldbook-heading > span) {
+  font:italic 400 32px/1.2 Georgia,"Times New Roman",serif;
+  letter-spacing:0;
+}
+.little-room .phone-home .app-panel[data-app=settings] .panel-content > h2::after,
+.little-room .phone-home .app-panel .panel-content :is(.files-shell > header > h2,.pomodoro-shell > h2,.worldbook-heading > span)::after { content:'.'; }
+.little-room .phone-home .app-panel .panel-content :is(.contacts-heading h2,.music-heading h2,.tools-shell > header > h2) > span { color:inherit; opacity:.55; }
