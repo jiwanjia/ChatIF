@@ -42,13 +42,15 @@
     const background = human ? timeline().background(note) : '';
     const appearance = background ? `has-background notes-ink-${note.backgroundInk === 'light' ? 'light' : 'dark'}` : '';
     if (compact) return `<button type="button" class="contacts-paper notes-card ${appearance}" data-note-id="${esc(note.id)}">${background}<strong>${esc(note.title || name)}</strong><time>${esc(new Date(note.at).toLocaleString())}</time><span>${esc(body || '')}</span></button>`;
-    return `<article class="contacts-paper notes-entry ${appearance}">${background}<div class="notes-entry-heading"><button type="button" class="notes-open" data-note-id="${esc(note.id)}">${esc(heading)}</button>${human ? '<button type="button" class="notes-background-button" data-note-background-edit aria-label="Change note background"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></button>' : ''}</div>${!human || note.excerpt ? `<p class="notes-text">${esc(body || '')}</p>` : ''}
-      ${human ? `${note.text ? `<p class="notes-text notes-written-text">${esc(note.text)}</p>` : ''}<div class="notes-entry-actions"><button type="button" class="contacts-text-button" data-note-edit>Edit note</button><button type="button" class="contacts-text-button" data-note-tomato>Start Tomato</button></div>` : ''}
-      ${!compact && note.source?.messageId ? '<button type="button" class="contacts-text-button" data-note-source>View original conversation ↗</button>' : ''}
+    return `<article class="contacts-paper notes-entry"><div class="notes-entry-heading"><button type="button" class="notes-open" data-note-id="${esc(note.id)}">${esc(heading)}</button></div><p class="notes-text">${esc(body || '')}</p>
+      ${note.source?.messageId ? '<button type="button" class="contacts-text-button" data-note-source>View original conversation ↗</button>' : ''}
       </article>`;
   }
   function editor(note) {
-    return `<form class="notes-editor"><h3>Note</h3><p class="notes-editor-help">Companions with Notebook enabled can search and read your latest written notes. They cannot change them.</p><label class="contacts-field"><span>Title</span><input name="noteTitle" maxlength="120" required value="${esc(note?.title || '')}"></label><label class="contacts-field"><span>Category</span><select name="noteCategory">${window.IFCollections.categories().map(item => `<option value="${esc(item.id)}" ${item.id === (note?.categoryId || (note ? 'chat' : categoryId)) ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="contacts-field"><span>Private note</span><textarea name="noteText" rows="8" maxlength="8000" placeholder="Write inside the grid…">${esc(note?.text || '')}</textarea></label><button type="submit" class="contacts-primary">Save note</button></form>`;
+    const background = note ? timeline().background(note) : '';
+    const appearance = background ? `has-background notes-ink-${note.backgroundInk === 'light' ? 'light' : 'dark'}` : '';
+    const savedHeader = note ? `<div class="contacts-paper notes-entry ${appearance}">${background}<div class="notes-entry-heading"><time>${esc(new Date(note.at).toLocaleString())}</time><button type="button" class="notes-background-button" data-note-background-edit aria-label="Change note background"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></button></div>${note.excerpt ? `<p class="notes-text">${esc(note.excerpt)}</p>` : ''}</div>` : '';
+    return `<form class="notes-editor"><h3>Note</h3>${savedHeader}<p class="notes-editor-help">Companions with Notebook enabled can search and read your latest written notes. They cannot change them.</p><label class="contacts-field"><span>Title</span><input name="noteTitle" maxlength="120" required value="${esc(note?.title || '')}"></label><label class="contacts-field"><span>Category</span><select name="noteCategory">${window.IFCollections.categories().map(item => `<option value="${esc(item.id)}" ${item.id === (note?.categoryId || (note ? 'chat' : categoryId)) ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="contacts-field"><span>Private note</span><textarea name="noteText" rows="8" maxlength="8000" placeholder="Write inside the grid…">${esc(note?.text || '')}</textarea></label><button type="submit" class="contacts-primary">Save note</button>${note ? `<div class="notes-entry-actions"><button type="button" class="contacts-text-button" data-note-tomato>Start Tomato</button>${note.source?.messageId ? '<button type="button" class="contacts-text-button" data-note-source>View original conversation ↗</button>' : ''}</div>` : ''}</form>`;
   }
   function conversations(notes) {
     const items = new Map();
@@ -107,7 +109,7 @@
         : `<header class="contacts-heading"><div><p class="contacts-kicker">LITTLE THINGS TO KEEP</p><h2>Notes<span>.</span></h2></div>${headerActions}</header>`;
       let content;
       if (categoryHome) content = categories().cards();
-      else if (editing) content = editor(note);
+      else if (editing || (human && note)) content = editor(note);
       else if (note) content = entry(note);
       else content = search + (human ? timeline().markup(notes, item => entry(item,true))
         : `<div class="notes-list">${notes.map(item => entry(item,true)).join('') || '<p class="contacts-footnote">Nothing here yet.</p>'}</div>`)
@@ -124,14 +126,14 @@
       root.querySelector('.notes-editor')?.addEventListener('submit', async event => {
         event.preventDefault();
         const form = event.currentTarget;
-        const button = form.querySelector('button');
+        const button = form.querySelector('button[type=submit]');
         button.disabled = true;
         try {
           const title = form.elements.noteTitle.value;
           const text = form.elements.noteText.value;
           const saved = selected ? await notebook().editUser(selected, title, text, form.elements.noteCategory.value) : await notebook().add('', {title, text, author: 'user', categoryId: form.elements.noteCategory.value});
           if (current !== generation || !root) return;
-          categoryId = saved.categoryId || 'chat'; selected = saved.id; editing = false; await render(); status('Saved privately.');
+          categoryId = saved.categoryId || 'chat'; selected = saved.id; editing = true; await render(); status('Saved privately.');
         } catch (error) { if (current === generation) status(error.message); }
         finally { button.disabled = false; }
       });
@@ -145,7 +147,15 @@
     if (button.hasAttribute('data-note-background-edit')) {
       try {
         const note = await readSelected();
-        await timeline().appearance(root, note, render);
+        const form = root.querySelector('.notes-editor');
+        const draft = new FormData(form);
+        await timeline().appearance(root, note, async () => {
+          await render();
+          const editorForm = root?.querySelector('.notes-editor');
+          if (selected !== note.id || !editorForm) return;
+          for (const name of ['noteTitle', 'noteCategory', 'noteText']) editorForm.elements[name].value = draft.get(name);
+          editorForm.elements.noteCategory.dispatchEvent(new Event('change'));
+        });
       } catch (error) { status(error.message); }
     }
     else if (button.hasAttribute('data-note-day')) { selectedDay = button.dataset.noteDay; shown = 20; render(); }
@@ -166,11 +176,10 @@
     else if (button.hasAttribute('data-notes-picker')) { pickerOpen = !pickerOpen; root.querySelector('.notes-owner-picker').hidden = !pickerOpen; }
     else if (button.dataset.noteProfile) { profileId = button.dataset.noteProfile; pickerOpen = false; selected = undefined; shown = 20; render(); }
     else if (button.hasAttribute('data-note-conversation')) { conversationId = button.dataset.noteConversation; pickerOpen = false; selected = undefined; shown = 20; render(); }
-    else if (button.dataset.noteId) { selected = button.dataset.noteId; editing = false; render(); }
+    else if (button.dataset.noteId) { selected = button.dataset.noteId; editing = author === 'user'; render(); }
     else if (button.dataset.noteAuthor) { author = button.dataset.noteAuthor; selectedDay = ''; categoryId = ''; conversationId = ''; pickerOpen = false; selected = undefined; query = ''; shown = 20; render(); }
     else if (button.hasAttribute('data-notes-new')) { selected = undefined; editing = true; render(); }
     else if (button.hasAttribute('data-notes-back')) { if (!selected && !editing && author === 'user') categoryId = ''; selected = undefined; editing = false; render(); }
-    else if (button.hasAttribute('data-note-edit')) { editing = true; render(); }
     else if (button.hasAttribute('data-notes-more')) { shown += 20; render(); }
     else if (button.hasAttribute('data-note-source')) {
       try {
