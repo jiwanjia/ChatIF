@@ -4,7 +4,7 @@
   const esc = value => window.IFContactsView.escape(value);
   const pen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16 10-11c1-1 4 2 3 3L8 19l-4 1 1-4Zm8-9 3 3M4 20l4-1M4 22c5-2 10 1 16-1"/></svg>';
   function cards() {
-    return `<div class="notes-categories">${store().categories().map(item => `<div class="notes-category ${item.coverFileId ? 'has-cover' : ''}"><button type="button" data-category="${esc(item.id)}" aria-label="Open ${esc(item.name)}">${item.coverFileId ? `<img data-category-cover="${esc(item.coverFileId)}" alt="${esc(item.name)}">` : `<span>${esc(item.name)}</span>`}</button><button type="button" data-edit-category="${esc(item.id)}" aria-label="Edit ${esc(item.name)}">${pen}</button></div>`).join('')}</div>`;
+    return `<div class="notes-categories">${store().categories().map(item => `<div class="notes-category ${item.coverFileId ? 'has-cover' : ''}"><button type="button" data-category="${esc(item.id)}" aria-label="Open ${esc(item.name)}">${item.coverFileId ? `<img data-category-cover="${esc(item.coverFileId)}" alt="">` : ''}<span>${esc(item.name)}</span></button><button type="button" data-edit-category="${esc(item.id)}" aria-label="Edit ${esc(item.name)}">${pen}</button></div>`).join('')}</div>`;
   }
   function picker(id, expanded) {
     const item = store().category(id);
@@ -19,7 +19,7 @@
   }
   function appearance(host, refresh) {
     let savedFile;
-    const dialog = window.IFCollectionDialog.open(host, 'Category appearance', `<label>Category<select name="category">${store().categories().map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label><label>Cover photo<input name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label><p>The photo replaces the category frame.</p>`, 'Save cover', async form => {
+    const dialog = window.IFCollectionDialog.open(host, 'Category appearance', `<label>Category<select name="category">${store().categories().map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label><label>Cover photo<input name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label><p>The image stretches to fill the category area, with the name on top. Transparent PNGs keep their shape.</p>`, 'Save cover', async form => {
       if (!savedFile) savedFile = await window.IFFileStore.add(form.elements.cover.files[0]);
       const item = store().category(form.elements.category.value);
       store().saveCategory(item.id, item.name, savedFile.id);

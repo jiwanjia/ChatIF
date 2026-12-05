@@ -96,10 +96,10 @@
 .notes-category > button:first-child { width:100%; height:100%; padding:14px 42px 14px 16px; text-align:left; background:none; border:0; color:inherit; font:italic 21px Georgia,serif; overflow-wrap:anywhere; }
 .notes-category [data-edit-category] { position:absolute; right:7px; top:22px; width:29px; height:30px; border:0; background:none; color:inherit; }
 .notes-category svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.15; stroke-linecap:round; stroke-linejoin:round; }
-.notes-category.has-cover { border:0; background:none; }
-.notes-category.has-cover > button:first-child { padding:0; }
-.notes-category img { width:100%; height:100%; object-fit:cover; }
-.notes-category.has-cover [data-edit-category] { background:#f6f6efdd; border-radius:50%; }
+.notes-category.has-cover { border-color:transparent; border-radius:0; background:none; overflow:visible; }
+.notes-category.has-cover > button:first-child { position:relative; text-align:center; padding-inline:16px; }
+.notes-category img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.notes-category.has-cover > button:first-child span { position:relative; text-shadow:0 1px 3px #fff9; pointer-events:none; }
 .notes-header-actions { display:flex; gap:10px; align-self:center; }
 .notes-header-actions button { width:30px; height:32px; padding:4px; border:0; background:none; color:inherit; }
 .notes-header-actions svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.4; }
