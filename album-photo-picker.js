@@ -62,5 +62,57 @@
     }));
     if (!dialog.isConnected) release();
   }
-  window.IFAlbumPhotoPicker = {open, importPhoto};
+  async function gallery(host, selectedId, onSelect, onError) {
+    let items = await window.IFFileStore.list({images: true});
+    const imports = new Map(), hashes = new Map(), urls = [];
+    let disposed = false;
+    const release = () => urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+    function select(item) {
+      onSelect(item);
+      selectedId = item.id;
+      host.querySelectorAll('[data-gallery-photo]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.galleryPhoto === selectedId));
+      });
+    }
+    async function render() {
+      if (disposed || !host.isConnected) return;
+      release();
+      host.classList.add('collection-photo-grid', 'file-preview-gallery');
+      host.innerHTML = `<label class="collection-photo-choice photo-gallery-upload" aria-label="Upload photos from device" title="Upload photos from device"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="16" height="16" rx="3"/><path d="M3 7v12a2 2 0 0 0 2 2h12M6 15l4-4 4 4 3-3 3 3"/><circle cx="10" cy="8" r="1"/></svg><input type="file" name="galleryPhotos" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label>${items.map(item => `<button type="button" class="collection-photo-choice" data-gallery-photo="${esc(item.id)}" aria-label="${esc(item.name)}" aria-pressed="${item.id === selectedId}"><img data-photo-thumbnail="${esc(item.id)}" alt="${esc(item.name)}"></button>`).join('')}`;
+      host.querySelectorAll('[data-gallery-photo]').forEach(button => {
+        button.onclick = () => select(items.find(item => item.id === button.dataset.galleryPhoto));
+      });
+      const upload = host.querySelector('input');
+      // A fresh chooser must accept the same file again after a failed import.
+      upload.onclick = () => { upload.value = ''; };
+      upload.onchange = async event => {
+        const input = event.currentTarget;
+        input.disabled = true;
+        try {
+          let first;
+          for (const file of input.files) {
+            if (disposed || !host.isConnected) return;
+            const saved = await importPhoto(file, items, imports, hashes);
+            first ||= saved;
+          }
+          items = await window.IFFileStore.list({images: true});
+          await render();
+          if (!disposed && host.isConnected && first) select(items.find(item => item.id === first.id));
+        } catch (error) { if (!disposed) onError(error); }
+        finally { input.disabled = false; }
+      };
+      await Promise.all([...host.querySelectorAll('[data-photo-thumbnail]')].map(async image => {
+        try {
+          const blob = await window.IFFileStore.blob(image.dataset.photoThumbnail);
+          if (disposed || !image.isConnected) return;
+          const url = URL.createObjectURL(blob);
+          urls.push(url);
+          image.src = url;
+        } catch { image.alt = 'Photo unavailable'; }
+      }));
+    }
+    await render();
+    return () => { disposed = true; release(); };
+  }
+  window.IFAlbumPhotoPicker = {open, importPhoto, gallery};
 })();

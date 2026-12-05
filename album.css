@@ -74,7 +74,7 @@
 .album-shell.is-open .album-status { font-size:9px; }
 .album-file-tools [hidden] { display:none!important; }
 .collection-photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:300px; overflow:auto; padding:2px; }
-.collection-dialog .collection-photo-choice { position:relative; display:block; aspect-ratio:1; min-width:0; border:1px solid #8884; border-radius:10px; overflow:hidden; background:#8881; cursor:pointer; }
+.collection-photo-choice { position:relative; display:block; aspect-ratio:1; min-width:0; border:1px solid #8884; border-radius:10px; overflow:hidden; background:#8881; cursor:pointer; }
 .collection-photo-choice img { display:block; width:100%; height:100%; object-fit:cover; }
 .collection-photo-choice input { position:absolute; z-index:1; right:4px; top:4px; width:17px; height:17px; margin:0; accent-color:#323232; }
 .collection-photo-choice span { position:absolute; left:0; right:0; bottom:0; background:#111a; color:white; text-align:center; font:10px/1.5 system-ui,sans-serif; }

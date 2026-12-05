@@ -39,6 +39,17 @@
 .file-preview-card input, .file-preview-card textarea { min-width:0; width:100%; padding:11px; border:1px solid #acbca980; border-radius:12px; background:#fffc; color:inherit; font:inherit; font-size:12px; box-sizing:border-box; }
 .file-preview-card form > button, .file-preview-card > button { padding:10px 13px; background:#fff9; border:0; border-radius:12px; color:inherit; }
 .file-preview-status { min-height:1.7em; }
+.file-preview-actions { display:flex; flex-wrap:wrap; gap:14px; margin-top:20px; }
+.file-preview-card .file-preview-actions button { min-height:43px; padding:11px 16px; border:1px solid #999; border-radius:12px; background:#fff; color:#222; font:inherit; font-size:12px; cursor:pointer; }
+.file-preview-card .file-preview-actions [data-collect-file] { background:#222; color:#fff; border-color:#222; }
+.file-preview-actions button:disabled { opacity:.5; cursor:wait; }
+.file-preview-gallery { max-height:280px; overscroll-behavior:contain; align-content:start; }
+.file-preview-gallery .collection-photo-choice { padding:0; }
+.file-preview-gallery .collection-photo-choice[aria-pressed=true] { outline:2px solid #222; outline-offset:-3px; }
+.file-preview-gallery .collection-photo-choice img { height:100%; object-fit:cover; border-radius:0; }
+.file-preview-card .photo-gallery-upload { display:grid; place-items:center; margin:0; color:#333; background:#fff; border:1px dashed #999; }
+.photo-gallery-upload svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+.photo-gallery-upload input { display:none; }
 .attachment-panel { position: absolute; inset: 48px 0 0; background: rgb(var(--if-panel-rgb,229 236 223)); z-index: 6; border-radius: 18px; padding: 14px; overflow: auto; }
 .attachment-panel > header { display: flex; justify-content: space-between; align-items: center; }
 .attachment-panel h3 { font: 24px Georgia,serif; }
