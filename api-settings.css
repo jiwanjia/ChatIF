@@ -53,7 +53,7 @@
 .api-model-status { margin:0; overflow-wrap:anywhere; }
 .api-settings-page .model-refresh,.voice-model-choices .model-refresh { position:relative; display:flex; justify-content:center; width:100%; min-height:43px; box-sizing:border-box; padding:12px 42px; border:1px solid rgb(var(--if-accent-rgb,113 139 114) / .5); border-radius:13px; background:#fff9; color:inherit; font:inherit; font-size:12px; line-height:1.5; cursor:pointer; transition:transform .12s,background .12s; -webkit-tap-highlight-color:transparent; }
 .model-refresh:active { transform:scale(.97); background:rgb(var(--if-soft-rgb,212 223 206) / .65)!important; }
-.model-refresh .model-refresh-result { position:absolute; right:15px; top:50%; margin-top:-11px; width:22px; height:22px; font:700 19px/22px system-ui,sans-serif; }
+.model-refresh .model-refresh-result { position:absolute; left:0; top:-23px; margin:0; width:22px; height:22px; text-align:left; font:700 19px/22px system-ui,sans-serif; }
 .model-refresh[data-load-state=loading] { opacity:1!important; cursor:wait; }
 .model-refresh[data-load-state=loading] .model-refresh-result { animation:model-refresh-spin .8s linear infinite; }
 .model-refresh[data-load-state=success] .model-refresh-result { color:#278348; }
