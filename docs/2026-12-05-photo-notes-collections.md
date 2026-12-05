@@ -28,3 +28,7 @@
 ## Follow-up: transparent category shapes
 
 月月澄清分类 Appearance：上传图片拉伸填满原分类位置，保留 PNG 透明部分，以图片本身的轮廓取代矩形框；分类文字始终叠在图片上，原矩形点击范围不变。本次仅修改 notebook-categories.js 的文字叠层与说明、notebook.css 的 fill/透明底/无圆角裁切；不改存储或其他功能。只做语法与定向 diff 检查，不新增测试、浏览器验收或 APK。精确提交推送本次文件，原未提交内容保留；共享 DEVLOG 为本机忽略日志，追加事实但不强制加入 Git。
+
+## Follow-up: category add and back placement
+
+月月要求进入每个分类后右上角仍为 +，用于新增条目；返回上一级可放 Notes 下方、分类名左侧。本次采用分类行左侧 SVG 返回箭头，右上角 + 复用现有新增私人笔记入口，撤下列表内重复的 New private note 文字按钮。分类总览的 + 仍新增分类，条目详情/编辑的 Back 保持原用途。仅修改 notebook.js/css，不改存储；语法与定向 diff 核对，不新增测试、浏览器或 APK。精确提交并推送本轮文件，保留原并行改动，追加本机共享日志。
