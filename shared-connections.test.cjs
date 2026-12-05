@@ -89,6 +89,26 @@ test('legacy migration merges identical credentials across chat/voice but keeps 
   assert.equal(w.IFModelPresets.list().length, 2);
 });
 
+test('saving a direct contact promotes only that contact immediately and is idempotent', () => {
+  const {w} = fixture();
+  const a = w.IFContactsStore.save({...defaults, name: 'Direct A', voiceBaseUrl: defaults.baseUrl});
+  const b = w.IFContactsStore.save({...defaults, name: 'Direct B'});
+  w.IFCredentials.set('chat', a.id, 'fixture-direct');
+  w.IFCredentials.set('voice', a.id, 'fixture-direct');
+  w.IFCredentials.set('chat', b.id, 'fixture-other');
+  assert.equal(w.IFConnections.migrate(a), '');
+  const saved = w.IFContactsStore.get(a.id);
+  assert.ok(saved.chatConnectionId);
+  assert.equal(saved.chatConnectionId, saved.voiceConnectionId);
+  assert.equal(w.IFConnections.key('voice', a.id), 'fixture-direct');
+  assert.equal(saved.model, a.model);
+  assert.equal(saved.voiceModel, a.voiceModel);
+  assert.equal(w.IFContactsStore.get(b.id).chatConnectionId, '');
+  assert.equal(w.IFModelPresets.list().length, 1);
+  w.IFConnections.migrate(saved);
+  assert.equal(w.IFModelPresets.list().length, 1);
+});
+
 test('voice-only accounts need no chat model; legacy adapters retain their exact speech protocol', async () => {
   for (const provider of ['elevenlabs', 'deepseek']) {
     let request;

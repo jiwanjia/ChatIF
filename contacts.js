@@ -173,8 +173,8 @@
         if (!draft.voiceConnectionId) window.IFVoiceAPI.setKey(selected, voiceSessions.get(draft.id || 'new') ?? window.IFVoiceAPI.key(selected));
       } catch (error) { draft.id = selected; status(error.message); return; }
       let presetWarning = '';
-      try { if (!store.notice() && !draft.apiPreset && contact.baseUrl) window.IFModelPresets.save(contact, window.IFChatAPI.key(selected)); }
-      catch { presetWarning = 'Profile saved; the model preset could not be saved.'; }
+      try { presetWarning = window.IFConnections.migrate(contact); }
+      catch { presetWarning = 'Profile saved; automatic API connection setup could not finish. Your direct settings are kept.'; }
       if (!draft.id && voiceSessions.has('new')) { voiceSessions.set(selected, voiceSessions.get('new')); voiceSessions.delete('new'); }
       if (!draft.id && sessions.has('new')) { sessions.set(selected, sessions.get('new')); sessions.delete('new'); }
       draft = undefined;

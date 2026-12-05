@@ -25,10 +25,10 @@
     const profile = window.IFContactsStore?.get(id);
     return account(profile, kind)?.key ?? window.IFCredentials.get(kind, id);
   }
-  function migrate() {
+  function migrate(contact) {
     const store = window.IFContactsStore;
     const warnings = [];
-    for (const original of store.list()) {
+    for (const original of contact ? [contact] : store.list()) {
       const profile = {...original};
       let changed = false;
       for (const kind of ['chat', 'voice']) {
