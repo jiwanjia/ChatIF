@@ -113,14 +113,14 @@
     const current = generation;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
-      if (!reduced) await display.animate([{transform:'translateX(0)', opacity:1}, {transform:`translateX(${-direction * 75}%)`, opacity:0}], {duration:180, easing:'ease-in'}).finished;
+      if (!reduced) await display.animate([{transform:'translateX(0)', opacity:1}, {transform:`translateX(${-direction * 75}%)`, opacity:0}], {duration:280, easing:'ease-in'}).finished;
       if (current !== generation) return;
       bookIndex = next;
       index = 0;
       await loadPhotos();
       if (current !== generation) return;
       update();
-      if (!reduced) await display.animate([{transform:`translateX(${direction * 75}%)`, opacity:0}, {transform:'translateX(0)', opacity:1}], {duration:240, easing:'ease-out'}).finished;
+      if (!reduced) await display.animate([{transform:`translateX(${direction * 75}%)`, opacity:0}, {transform:'translateX(0)', opacity:1}], {duration:380, easing:'ease-out'}).finished;
     } catch (error) {
       if (current === generation && root) root.querySelector('.album-status').textContent = error.message;
     } finally {
